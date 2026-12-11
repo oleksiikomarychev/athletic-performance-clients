@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/models/coach_review.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class ReviewCard extends StatelessWidget {
   final CoachReview review;
@@ -30,12 +31,9 @@ class ReviewCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          radius: 20,
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        borderRadius: BorderRadius.circular(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

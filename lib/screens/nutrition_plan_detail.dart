@@ -8,6 +8,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import 'nutrition_plan_create.dart';
@@ -155,12 +156,9 @@ class _SessionTelemetryCard extends StatelessWidget {
         ? dateRaw.split('T').first
         : 'N/A';
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: instrument.deloadAura,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.hero,
+      accentColor: instrument.deloadAura,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -347,9 +345,8 @@ class _NutritionEntriesModule extends StatelessWidget {
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

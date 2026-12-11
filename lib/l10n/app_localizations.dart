@@ -3410,7 +3410,7 @@ abstract class AppLocalizations {
   /// No description provided for @envBadgeCnsStorm.
   ///
   /// In en, this message translates to:
-  /// **'CNS STORM'**
+  /// **'PEAK ZONE'**
   String get envBadgeCnsStorm;
 
   /// No description provided for @envBadgeDeload.
@@ -3428,7 +3428,7 @@ abstract class AppLocalizations {
   /// No description provided for @envIdleSnarky.
   ///
   /// In en, this message translates to:
-  /// **'The barbell will not lift itself. Pick a target.'**
+  /// **'System ready. Select a workout to begin.'**
   String get envIdleSnarky;
 
   /// No description provided for @envLiveTacticalPeak.
@@ -3446,31 +3446,31 @@ abstract class AppLocalizations {
   /// No description provided for @envLiveSnarkyPeak.
   ///
   /// In en, this message translates to:
-  /// **'Clock is ticking. Conquer {peak} and quit whining.'**
+  /// **'Session in progress · Peak {peak}'**
   String envLiveSnarkyPeak(Object peak);
 
   /// No description provided for @envLiveSnarky.
   ///
   /// In en, this message translates to:
-  /// **'Stopwatch is running. Less talk, more reps.'**
+  /// **'Active session in progress · Focus mode'**
   String get envLiveSnarky;
 
   /// No description provided for @envStormTacticalWithTonnage.
   ///
   /// In en, this message translates to:
-  /// **'Peak {detail} · Volume {tonnage} · High CNS load'**
+  /// **'Peak {detail} · Volume {tonnage} · High intensity'**
   String envStormTacticalWithTonnage(Object detail, Object tonnage);
 
   /// No description provided for @envStormTactical.
   ///
   /// In en, this message translates to:
-  /// **'Peak {detail} · Peak CNS load'**
+  /// **'Peak {detail} · Peak intensity'**
   String envStormTactical(Object detail);
 
   /// No description provided for @envStormSnarky.
   ///
   /// In en, this message translates to:
-  /// **'Peak {detail}. CNS is begging for mercy — turn it up.'**
+  /// **'Peak {detail} · High intensity'**
   String envStormSnarky(Object detail);
 
   /// No description provided for @envDeloadLightZone.
@@ -3494,7 +3494,7 @@ abstract class AppLocalizations {
   /// No description provided for @envDeloadSnarky.
   ///
   /// In en, this message translates to:
-  /// **'Resort mode ({rpe}). Do not even think about adding plates.'**
+  /// **'Deload phase · {rpe} · Recovery'**
   String envDeloadSnarky(Object rpe);
 
   /// No description provided for @envWorkTacticalPeakTonnage.
@@ -3506,7 +3506,7 @@ abstract class AppLocalizations {
   /// No description provided for @envWorkSnarkyPeak.
   ///
   /// In en, this message translates to:
-  /// **'Working corridor: {peak}. Discipline beats ego.'**
+  /// **'Work zone · Peak {peak}'**
   String envWorkSnarkyPeak(Object peak);
 
   /// No description provided for @envWorkTacticalSets.
@@ -3524,7 +3524,7 @@ abstract class AppLocalizations {
   /// No description provided for @envWorkSnarkySets.
   ///
   /// In en, this message translates to:
-  /// **'{sets} working sets. Boring? That is called progress.'**
+  /// **'Work zone · {sets} sets'**
   String envWorkSnarkySets(Object sets);
 
   /// No description provided for @envWorkTacticalReady.
@@ -3536,7 +3536,7 @@ abstract class AppLocalizations {
   /// No description provided for @envWorkSnarkyReady.
   ///
   /// In en, this message translates to:
-  /// **'{prefix}Clean slate. Load it properly.'**
+  /// **'{prefix}Work zone · Ready to launch'**
   String envWorkSnarkyReady(Object prefix);
 
   /// No description provided for @unitKgValue.
@@ -3764,13 +3764,13 @@ abstract class AppLocalizations {
   /// No description provided for @interfaceMakerSnarkyTitle.
   ///
   /// In en, this message translates to:
-  /// **'CARROT-style briefing'**
+  /// **'Compact load summary'**
   String get interfaceMakerSnarkyTitle;
 
   /// No description provided for @interfaceMakerSnarkySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Snarky load summary instead of dry tactical'**
+  /// **'Concise intensity summary in the session card'**
   String get interfaceMakerSnarkySubtitle;
 
   /// No description provided for @interfaceMakerSlotsSection.

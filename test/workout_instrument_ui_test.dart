@@ -8,6 +8,7 @@ import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/config/theme/app_theme.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/models/calendar_plan_summary.dart';
@@ -992,7 +993,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 450));
         expect(tester.takeException(), isNull);
 
-        // Max Border Depth = 1 inside WorkoutHeroInstrumentCard (outer card only).
+        // Max Border Depth = 1 inside WorkoutHeroInstrumentCard (outer InstrumentSurface only).
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutHeroInstrumentCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final heroContainers = tester.widgetList<Container>(
           find.descendant(
             of: find.byType(WorkoutHeroInstrumentCard),
@@ -1005,9 +1013,16 @@ void main() {
               d.border != null &&
               d.shape == BoxShape.rectangle;
         }).toList();
-        expect(heroBorders.length, 1);
+        expect(heroBorders, isEmpty);
 
-        // Max Border Depth = 1 inside WorkoutLibraryInstrumentModule (outer card only).
+        // Max Border Depth = 1 inside WorkoutLibraryInstrumentModule (outer InstrumentSurface only).
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutLibraryInstrumentModule),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final libContainers = tester.widgetList<Container>(
           find.descendant(
             of: find.byType(WorkoutLibraryInstrumentModule),
@@ -1020,7 +1035,7 @@ void main() {
               d.border != null &&
               d.shape == BoxShape.rectangle;
         }).toList();
-        expect(libBorders.length, 1);
+        expect(libBorders, isEmpty);
 
         // Tapping a matrix cell switches the spark wave immediately.
         await tester.tap(find.text('REPS'));
@@ -1180,6 +1195,13 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(Card), findsNothing);
 
+        expect(
+          find.descendant(
+            of: find.byType(ToolResultCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final toolBorders = tester
             .widgetList<Container>(
               find.descendant(
@@ -1194,8 +1216,15 @@ void main() {
                   d.shape == BoxShape.rectangle;
             })
             .toList();
-        expect(toolBorders.length, 1);
+        expect(toolBorders, isEmpty);
 
+        expect(
+          find.descendant(
+            of: find.byType(ReviewCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final reviewBorders = tester
             .widgetList<Container>(
               find.descendant(
@@ -1210,7 +1239,7 @@ void main() {
                   d.shape == BoxShape.rectangle;
             })
             .toList();
-        expect(reviewBorders.length, 1);
+        expect(reviewBorders, isEmpty);
       },
     );
 

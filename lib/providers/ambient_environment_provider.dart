@@ -60,7 +60,42 @@ class TrainingEnvironmentData {
       isIdle = true,
       badgeLabel = 'WORK ZONE',
       tacticalBriefing = 'System ready. Select a session or configure the grid.',
-      carrotSnarkBriefing = 'The barbell will not lift itself. Pick a target.';
+      carrotSnarkBriefing = 'System ready. Select a workout to begin.';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingEnvironmentData &&
+          state == other.state &&
+          peakRpe == other.peakRpe &&
+          avgRpe == other.avgRpe &&
+          peakIntensity == other.peakIntensity &&
+          peakWeight == other.peakWeight &&
+          peakReps == other.peakReps &&
+          totalSets == other.totalSets &&
+          totalTonnage == other.totalTonnage &&
+          contextLabel == other.contextLabel &&
+          isIdle == other.isIdle &&
+          badgeLabel == other.badgeLabel &&
+          tacticalBriefing == other.tacticalBriefing &&
+          carrotSnarkBriefing == other.carrotSnarkBriefing;
+
+  @override
+  int get hashCode => Object.hash(
+    state,
+    peakRpe,
+    avgRpe,
+    peakIntensity,
+    peakWeight,
+    peakReps,
+    totalSets,
+    totalTonnage,
+    contextLabel,
+    isIdle,
+    badgeLabel,
+    tacticalBriefing,
+    carrotSnarkBriefing,
+  );
 
   Color accentColor(InstrumentTheme theme) {
     switch (state) {
@@ -211,19 +246,19 @@ class TrainingEnvironmentData {
             ? 'Session in progress · Peak $peakSetSnippet'
             : 'Active session in progress · Focus mode';
         snarky = peakSetSnippet != null
-            ? 'Clock is ticking. Conquer $peakSetSnippet and quit whining.'
-            : 'Stopwatch is running. Less talk, more reps.';
+            ? 'Session in progress · Peak $peakSetSnippet'
+            : 'Active session in progress · Focus mode';
         break;
       case TrainingEnvironmentState.cnsStorm:
-        badgeLabel = 'CNS STORM';
+        badgeLabel = 'PEAK ZONE';
         final detail = peakSetSnippet ??
             (peakIntensity != null
                 ? '${peakIntensity.round()}% 1RM'
                 : 'RPE ${(peakRpe ?? 9.0).toStringAsFixed(1)}');
         tactical = tonnageSnippet != null
-            ? 'Peak $detail · Volume $tonnageSnippet · High CNS load'
-            : 'Peak $detail · Peak CNS load';
-        snarky = 'Peak $detail. CNS is begging for mercy — turn it up.';
+            ? 'Peak $detail · Volume $tonnageSnippet · High intensity'
+            : 'Peak $detail · Peak intensity';
+        snarky = 'Peak $detail · High intensity';
         break;
       case TrainingEnvironmentState.deload:
         badgeLabel = 'DELOAD';
@@ -233,23 +268,23 @@ class TrainingEnvironmentData {
         tactical = tonnageSnippet != null
             ? 'Recovery · $rpeLabel · Volume $tonnageSnippet'
             : 'Deload phase · $rpeLabel · Adaptation';
-        snarky = 'Resort mode ($rpeLabel). Do not even think about adding plates.';
+        snarky = 'Deload phase · $rpeLabel · Recovery';
         break;
       case TrainingEnvironmentState.workingVolume:
         badgeLabel = 'WORK ZONE';
         if (peakSetSnippet != null && tonnageSnippet != null) {
           tactical = 'Peak $peakSetSnippet · Working volume $tonnageSnippet';
-          snarky = 'Working corridor: $peakSetSnippet. Discipline beats ego.';
+          snarky = 'Work zone · Peak $peakSetSnippet';
         } else if (totalSets > 0) {
           tactical =
               'Work zone · $totalSets sets${tonnageSnippet != null ? ' · $tonnageSnippet' : ''}';
-          snarky = '$totalSets working sets. Boring? That is called progress.';
+          snarky = 'Work zone · $totalSets sets';
         } else {
           final prefix = (contextLabel != null && contextLabel.trim().isNotEmpty)
               ? '${contextLabel.trim()} · '
               : '';
           tactical = '${prefix}Work zone · Ready to launch';
-          snarky = '${prefix}Clean slate. Load it properly.';
+          snarky = '${prefix}Work zone · Ready to launch';
         }
         break;
     }

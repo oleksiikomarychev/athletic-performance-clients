@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
@@ -12,6 +14,8 @@ import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/scroll_depth_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/providers/plan_catalog_provider.dart';
 import 'package:workout_app/services/service_locator.dart';
@@ -30,8 +34,85 @@ class CalendarPlansScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
+  static const double _collapseScrollDistance = 84.0;
+  static const double _compactPillMinHeight = 48.0;
+
   final _search = TextEditingController();
+  final _searchFocusNode = FocusNode();
+  final _scrollController = ScrollController();
+  final _collapseProgress = ValueNotifier<double>(0.0);
+  final _zoneTopY = ValueNotifier<double>(0.0);
+  final _zoneBottomY = ValueNotifier<double>(0.0);
+  final _headerKey = GlobalKey();
+
+  double? _measuredExpandedHeaderHeight;
+  double _cachedExpandedHeight = 0.0;
+  double _cachedCompactBottomY = 0.0;
+  double _cachedTopInsetCompact = 0.0;
+  bool _disableAnimations = false;
+  bool _measureScheduled = false;
   int? _openingPlanId;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    _searchFocusNode.addListener(_onSearchFocusChanged);
+  }
+
+  void _onScroll() {
+    final offset = _scrollController.hasClients
+        ? _scrollController.offset.clamp(0.0, double.infinity)
+        : 0.0;
+    final t = _disableAnimations
+        ? (offset > 24.0 ? 1.0 : 0.0)
+        : (offset / _collapseScrollDistance).clamp(0.0, 1.0);
+    _collapseProgress.value = t;
+    _syncZoneBounds(t);
+  }
+
+  void _onSearchFocusChanged() {
+    if (!_searchFocusNode.hasFocus) return;
+    if (!_scrollController.hasClients || _scrollController.offset <= 1.0) {
+      return;
+    }
+    if (_disableAnimations) {
+      _scrollController.jumpTo(0);
+      return;
+    }
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _syncZoneBounds(double t) {
+    final currentBottom =
+        lerpDouble(_cachedExpandedHeight, _cachedCompactBottomY, t) ??
+        _cachedCompactBottomY;
+    _zoneTopY.value = _cachedTopInsetCompact + 6.0;
+    _zoneBottomY.value = currentBottom + 20.0;
+  }
+
+  void _scheduleExpandedHeaderMeasure() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (!mounted) return;
+      if (_collapseProgress.value > 0.02) return;
+      final renderObject = _headerKey.currentContext?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) return;
+      final measured = renderObject.size.height;
+      final previous = _measuredExpandedHeaderHeight;
+      if (previous == null || (measured - previous).abs() > 0.5) {
+        setState(() {
+          _measuredExpandedHeaderHeight = measured;
+        });
+      }
+    });
+  }
 
   Future<Map<String, dynamic>?> _buildChatContext() async {
     final plans = (ref.read(planCatalogProvider).page.items)
@@ -68,6 +149,13 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _searchFocusNode.removeListener(_onSearchFocusChanged);
+    _scrollController.dispose();
+    _searchFocusNode.dispose();
+    _collapseProgress.dispose();
+    _zoneTopY.dispose();
+    _zoneBottomY.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -124,8 +212,13 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
       context,
       initial: ref.read(planCatalogProvider),
     );
-    if (mounted && filters != null)
+    if (mounted && filters != null) {
+      if (_scrollController.hasClients && _scrollController.offset > 0) {
+        _scrollController.jumpTo(0);
+      }
+      _measuredExpandedHeaderHeight = null;
       await ref.read(planCatalogProvider.notifier).setFilters(filters);
+    }
   }
 
   @override
@@ -133,12 +226,81 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
     final catalog = ref.watch(planCatalogProvider);
     final controller = ref.read(planCatalogProvider.notifier);
     final dimensions = UiDimensions.of(context);
+    final theme = Theme.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final topInsetFull = AmbientScaffoldShell.topContentInset(context);
+    final topInsetCompact = AmbientScaffoldShell.topContentInset(
+      context,
+      extra: 4,
+    );
+    final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
+    final compactBottomY = topInsetCompact + _compactPillMinHeight;
+    final fallbackExpandedHeight =
+        topInsetFull +
+        56.0 +
+        dimensions.rowGap +
+        (catalog.filterCount > 0 ? 48.0 : 0.0) +
+        (!catalog.loading && catalog.error == null
+            ? 24.0 + dimensions.rowGap
+            : 0.0);
+    final expandedHeaderHeight =
+        _measuredExpandedHeaderHeight ?? fallbackExpandedHeight;
+
+    _disableAnimations = disableAnimations;
+    _cachedTopInsetCompact = topInsetCompact;
+    _cachedCompactBottomY = compactBottomY;
+    _cachedExpandedHeight = expandedHeaderHeight;
+    _syncZoneBounds(_collapseProgress.value);
+    if (_collapseProgress.value <= 0.02) {
+      _scheduleExpandedHeaderMeasure();
+    }
+
+    final showCompactCount =
+        !catalog.loading &&
+        catalog.error == null &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.35;
+
+    final searchField = TextField(
+      key: const ValueKey('catalog_search_field'),
+      controller: _search,
+      focusNode: _searchFocusNode,
+      onChanged: controller.setQuery,
+      onSubmitted: (_) => controller.refresh(),
+      decoration: InputDecoration(
+        hintText: l10nFallbackHint(context),
+        filled: false,
+        fillColor: Colors.transparent,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 11,
+        ),
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: catalog.query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: AppLocalizations.of(context).plansClearSearchTooltip,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _search.clear();
+                  controller.setQuery('');
+                },
+              ),
+      ),
+    );
 
     return AssistantChatHost(
       contextBuilder: _buildChatContext,
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.navPlans,
             onTitleTap: openChat,
@@ -159,210 +321,359 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
           ),
           body: ResponsiveContainer(
             maxWidth: Breakpoints.maxContentWidthWide,
-            child: Column(
+            child: Stack(
               children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  dimensions.pagePadding,
-                  dimensions.rowGap,
-                  dimensions.pagePadding,
-                  dimensions.rowGap,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    radius: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _search,
-                          onChanged: controller.setQuery,
-                          onSubmitted: (_) => controller.refresh(),
-                          decoration: InputDecoration(
-                            hintText: l10n.plansSearchHint,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 12,
+                Positioned.fill(
+                  child: RefreshIndicator(
+                    edgeOffset: expandedHeaderHeight,
+                    onRefresh: controller.refresh,
+                    child: catalog.loading
+                        ? Padding(
+                            padding: EdgeInsets.only(
+                              top: expandedHeaderHeight,
+                              bottom: bottomInset,
                             ),
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: catalog.query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: l10n.plansClearSearchTooltip,
-                                    style: IconButton.styleFrom(
-                                      minimumSize: const Size(48, 48),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.padded,
-                                    ),
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () {
-                                      _search.clear();
-                                      controller.setQuery('');
-                                    },
+                            child: const LoadingIndicator(),
+                          )
+                        : catalog.error != null && catalog.page.items.isEmpty
+                        ? ListView(
+                            controller: _scrollController,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              dimensions.pagePadding,
+                              expandedHeaderHeight,
+                              dimensions.pagePadding,
+                              bottomInset,
+                            ),
+                            children: [
+                              ErrorMessage(
+                                message: l10n.plansLoadError(
+                                  catalog.error.toString(),
+                                ),
+                                onRetry: controller.refresh,
+                              ),
+                            ],
+                          )
+                        : Responsive.isWide(context) &&
+                              catalog.page.items.isNotEmpty
+                        ? _buildWideCatalogList(
+                            context,
+                            catalog,
+                            controller,
+                            dimensions,
+                            expandedHeaderHeight,
+                            bottomInset,
+                            disableAnimations,
+                          )
+                        : ListView.separated(
+                            controller: _scrollController,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(
+                              dimensions.pagePadding,
+                              expandedHeaderHeight,
+                              dimensions.pagePadding,
+                              bottomInset,
+                            ),
+                            itemCount: catalog.page.items.isEmpty
+                                ? 1
+                                : catalog.page.items.length +
+                                      (catalog.hasMore ? 1 : 0),
+                            separatorBuilder: (_, _) =>
+                                SizedBox(height: dimensions.rowGap),
+                            itemBuilder: (context, index) {
+                              if (catalog.page.items.isEmpty) {
+                                return ScrollDepthItem(
+                                  scrollListenable: _scrollController,
+                                  zoneTopY: _zoneTopY,
+                                  zoneBottomY: _zoneBottomY,
+                                  disableAnimations: disableAnimations,
+                                  child: EmptyState(
+                                    icon: Icons.search_off,
+                                    title: l10n.plansEmptyTitle,
+                                    description: l10n.plansEmptyDescription,
                                   ),
+                                );
+                              }
+                              if (index == catalog.page.items.length) {
+                                return ScrollDepthItem(
+                                  scrollListenable: _scrollController,
+                                  zoneTopY: _zoneTopY,
+                                  zoneBottomY: _zoneBottomY,
+                                  disableAnimations: disableAnimations,
+                                  child: catalog.loadingMore
+                                      ? const Center(
+                                          child: CircularProgressIndicator(),
+                                        )
+                                      : TextButton(
+                                          onPressed: controller.loadMore,
+                                          child: Text(
+                                            catalog.error == null
+                                                ? l10n.actionLoadMore
+                                                : l10n.actionLoadFailedRetry,
+                                          ),
+                                        ),
+                                );
+                              }
+                              final plan = catalog.page.items[index];
+                              return ScrollDepthItem(
+                                scrollListenable: _scrollController,
+                                zoneTopY: _zoneTopY,
+                                zoneBottomY: _zoneBottomY,
+                                disableAnimations: disableAnimations,
+                                child: Column(
+                                  children: [
+                                    CalendarPlanCard(
+                                      key: ValueKey(plan.id),
+                                      plan: plan,
+                                      onTap: () => _openPlan(plan),
+                                    ),
+                                    if (_openingPlanId == plan.id)
+                                      const LinearProgressIndicator(),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Badge(
-                        isLabelVisible: catalog.filterCount > 0,
-                        label: Text(
-                          '${catalog.filterCount}',
-                          style: InstrumentTheme.tabular(
-                            const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                        child: IconButton(
-                          tooltip: l10n.plansFiltersTooltip,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                          ),
-                          onPressed: _showFilters,
-                          icon: const Icon(Icons.tune),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-              ),
-              if (catalog.filterCount > 0)
-                Padding(
-                  padding: EdgeInsets.only(bottom: dimensions.rowGap),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: dimensions.pagePadding,
-                    ),
-                    child: Row(
-                      children: [
-                        for (final facet in catalog.filters.entries)
-                          for (final value in facet.value)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: KeyedSubtree(
+                    key: _headerKey,
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _collapseProgress,
+                      child: searchField,
+                      builder: (context, t, fieldChild) {
+                        final topPadding =
+                            lerpDouble(topInsetFull, topInsetCompact, t) ??
+                            topInsetFull;
+                        final horizontalPadding =
+                            lerpDouble(
+                              dimensions.pagePadding,
+                              dimensions.pagePadding + 6,
+                              t,
+                            ) ??
+                            dimensions.pagePadding;
+                        final pillRadius = lerpDouble(18.0, 24.0, t) ?? 18.0;
+                        final pillVerticalPad = lerpDouble(4.0, 0.0, t) ?? 4.0;
+                        final pillHorizontalPad = lerpDouble(6.0, 4.0, t) ?? 6.0;
+                        final metaFade = (1.0 - t * 1.75).clamp(0.0, 1.0);
+                        final chipsFactor = (1.0 - t * 1.2).clamp(0.0, 1.0);
+                        final countFactor = (1.0 - t * 1.3).clamp(0.0, 1.0);
+                        final bottomGap =
+                            (lerpDouble(dimensions.rowGap, 0.0, t) ?? 0.0).clamp(
+                              0.0,
+                              dimensions.rowGap,
+                            );
+                        final compactReveal = ((t - 0.18) / 0.52).clamp(
+                          0.0,
+                          1.0,
+                        );
+
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                             Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: InputChip(
-                                label: Text(
-                                  catalogFilterLabel(facet.key, value, l10n),
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPadding,
+                                topPadding,
+                                horizontalPadding,
+                                (dimensions.rowGap * (1.0 - t)).clamp(
+                                  0.0,
+                                  dimensions.rowGap,
                                 ),
-                                onDeleted: () {
-                                  final next = {
-                                    for (final e in catalog.filters.entries)
-                                      e.key: {...e.value},
-                                  };
-                                  next[facet.key]!.remove(value);
-                                  controller.setFilters(next);
-                                },
+                              ),
+                              child: InstrumentSurface(
+                                tier: GlassTier.hero,
+                                constraints: const BoxConstraints(
+                                  minHeight: _compactPillMinHeight,
+                                ),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: pillHorizontalPad,
+                                  vertical: pillVerticalPad,
+                                ),
+                                borderRadius: BorderRadius.circular(pillRadius),
+                                child: Row(
+                                  children: [
+                                    Expanded(child: fieldChild!),
+                                    if (showCompactCount && compactReveal > 0)
+                                      Opacity(
+                                        opacity: compactReveal,
+                                        child: Align(
+                                          widthFactor: compactReveal,
+                                          alignment: Alignment.centerRight,
+                                          child: Container(
+                                            margin: const EdgeInsets.only(
+                                              right: 4,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: theme
+                                                  .colorScheme
+                                                  .surfaceContainerHighest
+                                                  .withValues(alpha: 0.45),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              '${catalog.page.total}',
+                                              style: InstrumentTheme.tabular(
+                                                InstrumentTheme.microLabel(
+                                                  context,
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    const SizedBox(width: 4),
+                                    Badge(
+                                      isLabelVisible: catalog.filterCount > 0,
+                                      label: Text(
+                                        '${catalog.filterCount}',
+                                        style: InstrumentTheme.tabular(
+                                          const TextStyle(fontSize: 11),
+                                        ),
+                                      ),
+                                      child: IconButton(
+                                        tooltip: l10n.plansFiltersTooltip,
+                                        style: IconButton.styleFrom(
+                                          minimumSize: const Size(48, 48),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.padded,
+                                        ),
+                                        onPressed: _showFilters,
+                                        icon: const Icon(Icons.tune),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                        TextButton(
-                          onPressed: () => controller.setFilters({}),
-                          child: Text(l10n.interfaceMakerReset),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (!catalog.loading && catalog.error == null)
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: dimensions.pagePadding,
-                    vertical: 2,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.plansFoundCount(catalog.page.total),
-                      style: InstrumentTheme.tabular(
-                        Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ) ??
-                            const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: controller.refresh,
-                  child: catalog.loading
-                      ? const LoadingIndicator()
-                      : catalog.error != null && catalog.page.items.isEmpty
-                      ? ErrorMessage(
-                          message: l10n.plansLoadError(catalog.error.toString()),
-                          onRetry: controller.refresh,
-                        )
-                      : Responsive.isWide(context) &&
-                            catalog.page.items.isNotEmpty
-                      ? _buildWideCatalogList(
-                          context,
-                          catalog,
-                          controller,
-                          dimensions,
-                        )
-                      : ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(
-                            dimensions.pagePadding,
-                            dimensions.rowGap,
-                            dimensions.pagePadding,
-                            AmbientScaffoldShell.bottomContentInset(context),
-                          ),
-                          itemCount: catalog.page.items.isEmpty
-                              ? 1
-                              : catalog.page.items.length +
-                                    (catalog.hasMore ? 1 : 0),
-                          separatorBuilder: (_, _) =>
-                              SizedBox(height: dimensions.rowGap),
-                          itemBuilder: (context, index) {
-                            if (catalog.page.items.isEmpty)
-                              return EmptyState(
-                                icon: Icons.search_off,
-                                title: l10n.plansEmptyTitle,
-                                description: l10n.plansEmptyDescription,
-                              );
-                            if (index == catalog.page.items.length)
-                              return catalog.loadingMore
-                                  ? const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
-                                  : TextButton(
-                                      onPressed: controller.loadMore,
-                                      child: Text(
-                                        catalog.error == null
-                                            ? l10n.actionLoadMore
-                                            : l10n.actionLoadFailedRetry,
+                            if (catalog.filterCount > 0 && chipsFactor > 0.01)
+                              ClipRect(
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: chipsFactor,
+                                  child: Opacity(
+                                    opacity: metaFade,
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: dimensions.rowGap,
                                       ),
-                                    );
-                            final plan = catalog.page.items[index];
-                            return Column(
-                              children: [
-                                CalendarPlanCard(
-                                  key: ValueKey(plan.id),
-                                  plan: plan,
-                                  onTap: () => _openPlan(plan),
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: dimensions.pagePadding,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            for (final facet
+                                                in catalog.filters.entries)
+                                              for (final value in facet.value)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        right: 6,
+                                                      ),
+                                                  child: InputChip(
+                                                    label: Text(
+                                                      catalogFilterLabel(
+                                                        facet.key,
+                                                        value,
+                                                        l10n,
+                                                      ),
+                                                    ),
+                                                    onDeleted: () {
+                                                      final next = {
+                                                        for (final e
+                                                            in catalog
+                                                                .filters
+                                                                .entries)
+                                                          e.key: {...e.value},
+                                                      };
+                                                      next[facet.key]!.remove(
+                                                        value,
+                                                      );
+                                                      _measuredExpandedHeaderHeight =
+                                                          null;
+                                                      controller.setFilters(
+                                                        next,
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                            TextButton(
+                                              onPressed: () {
+                                                _measuredExpandedHeaderHeight =
+                                                    null;
+                                                controller.setFilters({});
+                                              },
+                                              child: Text(
+                                                l10n.interfaceMakerReset,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                if (_openingPlanId == plan.id)
-                                  const LinearProgressIndicator(),
-                              ],
-                            );
-                          },
-                        ),
+                              ),
+                            if (!catalog.loading &&
+                                catalog.error == null &&
+                                countFactor > 0.01)
+                              ClipRect(
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: countFactor,
+                                  child: Opacity(
+                                    opacity: metaFade,
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: dimensions.pagePadding,
+                                        vertical: 2,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          l10n.plansFoundCount(
+                                            catalog.page.total,
+                                          ),
+                                          style: InstrumentTheme.tabular(
+                                            theme.textTheme.bodySmall?.copyWith(
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                  fontWeight: FontWeight.w600,
+                                                ) ??
+                                                const TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (bottomGap > 0) SizedBox(height: bottomGap),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
             ),
           ),
         );
@@ -370,11 +681,17 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
     );
   }
 
+  String l10nFallbackHint(BuildContext context) =>
+      AppLocalizations.of(context).plansSearchHint;
+
   Widget _buildWideCatalogList(
     BuildContext context,
     dynamic catalog,
     dynamic controller,
     UiDimensions dimensions,
+    double topPadding,
+    double bottomPadding,
+    bool disableAnimations,
   ) {
     final columns = Responsive.gridColumns(
       context,
@@ -387,52 +704,65 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
     final totalRows = rowCount + (catalog.hasMore ? 1 : 0);
 
     return ListView.separated(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         dimensions.pagePadding,
-        dimensions.rowGap,
+        topPadding,
         dimensions.pagePadding,
-        AmbientScaffoldShell.bottomContentInset(context),
+        bottomPadding,
       ),
       itemCount: totalRows,
       separatorBuilder: (_, _) => SizedBox(height: dimensions.rowGap),
       itemBuilder: (context, rowIndex) {
         if (rowIndex == rowCount) {
-          return catalog.loadingMore
-              ? const Center(child: CircularProgressIndicator())
-              : TextButton(
-                  onPressed: controller.loadMore,
-                  child: Text(
-                    catalog.error == null
-                        ? AppLocalizations.of(context).actionLoadMore
-                        : AppLocalizations.of(context).actionLoadFailedRetry,
+          return ScrollDepthItem(
+            scrollListenable: _scrollController,
+            zoneTopY: _zoneTopY,
+            zoneBottomY: _zoneBottomY,
+            disableAnimations: disableAnimations,
+            child: catalog.loadingMore
+                ? const Center(child: CircularProgressIndicator())
+                : TextButton(
+                    onPressed: controller.loadMore,
+                    child: Text(
+                      catalog.error == null
+                          ? AppLocalizations.of(context).actionLoadMore
+                          : AppLocalizations.of(context).actionLoadFailedRetry,
+                    ),
                   ),
-                );
+          );
         }
         final start = rowIndex * columns;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var c = 0; c < columns; c++) ...[
-              if (c > 0) SizedBox(width: dimensions.rowGap),
-              Expanded(
-                child: start + c < items.length
-                    ? Column(
-                        children: [
-                          CalendarPlanCard(
-                            key: ValueKey(items[start + c].id),
-                            plan: items[start + c],
-                            onTap: () => _openPlan(items[start + c]),
-                          ),
-                          if (_openingPlanId == items[start + c].id)
-                            const LinearProgressIndicator(),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
+        return ScrollDepthItem(
+          scrollListenable: _scrollController,
+          zoneTopY: _zoneTopY,
+          zoneBottomY: _zoneBottomY,
+          disableAnimations: disableAnimations,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) SizedBox(width: dimensions.rowGap),
+                Expanded(
+                  child: start + c < items.length
+                      ? Column(
+                          children: [
+                            CalendarPlanCard(
+                              key: ValueKey(items[start + c].id),
+                              plan: items[start + c],
+                              onTap: () => _openPlan(items[start + c]),
+                            ),
+                            if (_openingPlanId == items[start + c].id)
+                              const LinearProgressIndicator(),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
             ],
-          ],
+          ),
         );
       },
     );

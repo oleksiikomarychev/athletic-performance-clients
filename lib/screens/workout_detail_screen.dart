@@ -28,6 +28,8 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/floating_header_bar.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 import 'package:workout_app/widgets/workout_detail/workout_instrument_controls.dart';
@@ -97,13 +99,18 @@ class WorkoutDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workoutAsync = ref.watch(workoutSWRProvider(workoutId));
+    final inheritedEnv =
+        AmbientScaffoldShell.currentEnvironmentOf(context) ??
+        const TrainingEnvironmentData.idle();
 
     return workoutAsync.when(
       data: (workout) => _WorkoutDetailContent(workout: workout),
-      loading: () => const AmbientScaffoldShell(
-        body: Center(child: CircularProgressIndicator()),
+      loading: () => AmbientScaffoldShell(
+        environment: inheritedEnv,
+        body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stack) => AmbientScaffoldShell(
+        environment: inheritedEnv,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -698,22 +705,24 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       });
 
       final l10n = AppLocalizations.of(context);
-      final shouldDelete = await showDialog<bool>(
+      final shouldDelete = await showInstrumentDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.deleteExerciseTitle),
-          content: Text(l10n.removeExerciseConfirmBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.delete, style: const TextStyle(color: Colors.red)),
-            ),
-          ],
-        ),
+        eyebrow: 'EXERCISE',
+        title: l10n.deleteExerciseTitle,
+        message: l10n.removeExerciseConfirmBody,
+        accentColor: InstrumentTheme.of(context).peakEffortColor,
+        actionsBuilder: (dialogContext) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          InstrumentActionButton(
+            label: l10n.delete,
+            variant: InstrumentActionVariant.destructive,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
       );
 
       if (shouldDelete != true) {
@@ -1762,23 +1771,24 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       final setToDelete = instance.sets[setIndex];
 
       final l10n = AppLocalizations.of(context);
-      final confirm = await showDialog<bool>(
+      final confirm = await showInstrumentDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.deleteSetTitle),
-          content: Text(l10n.deleteSetConfirmMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel.toUpperCase()),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: Text(l10n.delete.toUpperCase()),
-            ),
-          ],
-        ),
+        eyebrow: 'SET',
+        title: l10n.deleteSetTitle,
+        message: l10n.deleteSetConfirmMessage,
+        accentColor: InstrumentTheme.of(context).peakEffortColor,
+        actionsBuilder: (dialogContext) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.pop(dialogContext, false),
+          ),
+          InstrumentActionButton(
+            label: l10n.delete,
+            variant: InstrumentActionVariant.destructive,
+            onPressed: () => Navigator.pop(dialogContext, true),
+          ),
+        ],
       );
 
       if (confirm != true) return;
@@ -2565,14 +2575,13 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       if (totalVolume > 0) '${totalVolume.round()} kg',
     ];
 
-    return Container(
-      margin: EdgeInsets.only(bottom: dimensions.cardPadding),
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
+    return Padding(
+      padding: EdgeInsets.only(bottom: dimensions.cardPadding),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
         accentColor: accent,
-        radius: 20,
-      ),
-      child: Column(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -2748,6 +2757,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
           }),
           if (instance.sets.isNotEmpty) const SizedBox(height: 4),
         ],
+      ),
       ),
     );
   }

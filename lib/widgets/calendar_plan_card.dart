@@ -3,6 +3,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/models/calendar_plan.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Plan Passport card aligned with the Adaptive Training Instrument design system.
 /// Displays technical plan metadata cleanly with tabular numerals and hairline borders.
@@ -70,29 +71,20 @@ class CalendarPlanCard extends StatelessWidget {
         ),
     ];
 
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: InstrumentTheme.cardDecoration(
-          context,
-          color: colors.surfaceContainerLow,
-          borderColor: plan.isActive
-              ? colors.primary.withValues(alpha: 0.45)
-              : null,
-          borderWidth: plan.isActive ? 1.5 : 1.0,
-          radius: 14,
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: dimensions.cardPadding + 2,
-                vertical: dimensions.cardPadding,
-              ),
-              child: Column(
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: plan.isActive ? colors.primary : null,
+      borderWidth: plan.isActive ? 1.5 : 1.0,
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: dimensions.cardPadding + 2,
+            vertical: dimensions.cardPadding,
+          ),
+          child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -176,15 +168,11 @@ class CalendarPlanCard extends StatelessWidget {
                         horizontal: 10,
                         vertical: 7,
                       ),
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
+                      decoration: BoxDecoration(
                         color: colors.surfaceContainerHighest.withValues(
-                          alpha: 0.45,
+                          alpha: 0.36,
                         ),
-                        borderColor: colors.outlineVariant.withValues(
-                          alpha: 0.3,
-                        ),
-                        radius: 10,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Wrap(spacing: 12, runSpacing: 5, children: metrics),
                     ),
@@ -193,8 +181,6 @@ class CalendarPlanCard extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
     );
   }
 }

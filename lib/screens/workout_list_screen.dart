@@ -11,6 +11,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -342,37 +343,30 @@ class _WorkoutListScreenState extends ConsumerState<WorkoutListScreen> {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Container(
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              accentColor: instrument.workingAura,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () async {
-                  if (nw.id == null) return;
-                  final result = await Navigator.push<bool>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          WorkoutDetailScreen(workoutId: nw.id!),
-                    ),
-                  );
-                  if (result == true && mounted) {
-                    await _refreshWorkouts();
-                  } else {
-                    await _loadNextWorkout();
-                    if (mounted) setState(() {});
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+          child: InstrumentSurface(
+            tier: GlassTier.card,
+            accentColor: instrument.workingAura,
+            padding: const EdgeInsets.all(16),
+            onTap: () async {
+              if (nw.id == null) return;
+              final result = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      WorkoutDetailScreen(workoutId: nw.id!),
+                ),
+              );
+              if (result == true && mounted) {
+                await _refreshWorkouts();
+              } else {
+                await _loadNextWorkout();
+                if (mounted) setState(() {});
+              }
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                         children: [
                           Expanded(
                             child: Text(
@@ -426,10 +420,7 @@ class _WorkoutListScreenState extends ConsumerState<WorkoutListScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-        );
+              );
       },
     );
   }
@@ -451,9 +442,8 @@ class _WorkoutCatalogModule extends StatelessWidget {
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

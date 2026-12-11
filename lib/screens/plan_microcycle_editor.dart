@@ -11,6 +11,8 @@ import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/screens/exercise_selection_screen.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class PlanMicrocycleEditor extends StatefulWidget {
   final Microcycle microcycle;
@@ -62,71 +64,87 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
     final effortCtrl = TextEditingController();
     final volumeCtrl = TextEditingController();
 
-    await showDialog<void>(
+    await showInstrumentDialog<void>(
       context: context,
-      builder: (ctx) {
-        final l10n = AppLocalizations.of(ctx);
-        return AlertDialog(
-          title: Text(l10n.microEditorMassEditTitle),
-          content: Column(
+      eyebrow: 'MICROCYCLE',
+      title: AppLocalizations.of(context).microEditorMassEditTitle,
+      content: Builder(
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx);
+          return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: intensityCtrl,
-                decoration: InputDecoration(labelText: l10n.microEditorIntensityOpt),
+                decoration: InstrumentTheme.inputDecoration(
+                  ctx,
+                  labelText: l10n.microEditorIntensityOpt,
+                ),
                 keyboardType: TextInputType.number,
               ),
+              const SizedBox(height: 10),
               TextField(
                 controller: effortCtrl,
-                decoration: InputDecoration(labelText: l10n.microEditorRpeOpt),
+                decoration: InstrumentTheme.inputDecoration(
+                  ctx,
+                  labelText: l10n.microEditorRpeOpt,
+                ),
                 keyboardType: TextInputType.number,
               ),
+              const SizedBox(height: 10),
               TextField(
                 controller: volumeCtrl,
-                decoration: InputDecoration(labelText: l10n.microEditorRepsOpt),
+                decoration: InstrumentTheme.inputDecoration(
+                  ctx,
+                  labelText: l10n.microEditorRepsOpt,
+                ),
                 keyboardType: TextInputType.number,
               ),
             ],
+          );
+        },
+      ),
+      actionsBuilder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final intensity = int.tryParse(intensityCtrl.text);
-                final effort = int.tryParse(effortCtrl.text);
-                final volume = int.tryParse(volumeCtrl.text);
-                setState(() {
-                  final ex = _editing.planWorkouts[workoutIdx].exercises[exerciseIdx];
-                  final newSets = <PlanSet>[];
-                  for (final s in ex.sets) {
-                    newSets.add(PlanSet(
-                      id: s.id,
-                      orderIndex: s.orderIndex,
-                      intensity: intensity ?? s.intensity,
-                      effort: effort ?? s.effort,
-                      volume: volume ?? s.volume,
-                      planExerciseId: s.planExerciseId,
-                    ));
-                  }
-                  _editing.planWorkouts[workoutIdx].exercises[exerciseIdx] = PlanExercise(
-                    id: ex.id,
-                    exerciseDefinitionId: ex.exerciseDefinitionId,
-                    exerciseName: ex.exerciseName,
-                    orderIndex: ex.orderIndex,
-                    planWorkoutId: ex.planWorkoutId,
-                    sets: newSets,
-                  );
-                  _markDirtyAndScheduleSave();
-                });
-                Navigator.of(ctx).pop();
-              },
-              child: Text(l10n.apply),
-            ),
-          ],
-        );
+          InstrumentActionButton(
+            label: l10n.apply,
+            onPressed: () {
+              final intensity = int.tryParse(intensityCtrl.text);
+              final effort = int.tryParse(effortCtrl.text);
+              final volume = int.tryParse(volumeCtrl.text);
+              setState(() {
+                final ex = _editing.planWorkouts[workoutIdx].exercises[exerciseIdx];
+                final newSets = <PlanSet>[];
+                for (final s in ex.sets) {
+                  newSets.add(PlanSet(
+                    id: s.id,
+                    orderIndex: s.orderIndex,
+                    intensity: intensity ?? s.intensity,
+                    effort: effort ?? s.effort,
+                    volume: volume ?? s.volume,
+                    planExerciseId: s.planExerciseId,
+                  ));
+                }
+                _editing.planWorkouts[workoutIdx].exercises[exerciseIdx] = PlanExercise(
+                  id: ex.id,
+                  exerciseDefinitionId: ex.exerciseDefinitionId,
+                  exerciseName: ex.exerciseName,
+                  orderIndex: ex.orderIndex,
+                  planWorkoutId: ex.planWorkoutId,
+                  sets: newSets,
+                );
+                _markDirtyAndScheduleSave();
+              });
+              Navigator.of(ctx).pop();
+            },
+          ),
+        ];
       },
     );
   }
@@ -266,21 +284,14 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
                 if (_dirty)
                   Padding(
                     padding: EdgeInsets.only(bottom: dimensions.rowGap),
-                    child: Container(
+                    child: InstrumentSurface(
+                      tier: GlassTier.card,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,
                       ),
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
-                        color: instrument.moderateEffortColor.withValues(
-                          alpha: 0.12,
-                        ),
-                        borderColor: instrument.moderateEffortColor.withValues(
-                          alpha: 0.45,
-                        ),
-                        radius: 10,
-                      ),
+                      accentColor: instrument.moderateEffortColor,
+                      borderRadius: const BorderRadius.all(Radius.circular(12)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -332,14 +343,10 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
     UiDimensions dimensions,
   ) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final pw = _editing.planWorkouts[wIdx];
-    return Container(
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 14,
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
@@ -388,10 +395,9 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
     return Container(
       margin: EdgeInsets.only(top: dimensions.rowGap),
       padding: EdgeInsets.all(dimensions.cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
-        radius: 12,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -668,26 +674,24 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
 
   Future<void> _confirmDeleteMicrocycle() async {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.planEditorDeleteMicrocycleTitle),
-        content: Text(
-          l10n.planEditorDeleteMicrocycleBody(_editing.name),
+      eyebrow: 'MICROCYCLE',
+      title: l10n.planEditorDeleteMicrocycleTitle,
+      message: l10n.planEditorDeleteMicrocycleBody(_editing.name),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: colors.error),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirmed != true) return;
     try {

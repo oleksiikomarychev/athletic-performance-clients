@@ -6,6 +6,7 @@ import 'package:workout_app/models/calendar_plan_summary.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 
 /// Self-contained single-contour Telemetry Passport & Wave Card for a [CalendarPlan].
@@ -148,16 +149,12 @@ class PlanPassportCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final cells = metricCells ?? _defaultCells(plan, l10n);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.hero,
+      accentColor: accent,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        width: double.infinity,
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: accent,
-          radius: 22,
-        ),
-        child: Column(
+      width: double.infinity,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -338,7 +335,6 @@ class PlanPassportCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -465,13 +461,11 @@ class PlanAnalyticsInstrumentShell extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        radius: 20,
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

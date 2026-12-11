@@ -5,6 +5,7 @@ import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 import '../models/chat_message.dart';
 import '../providers/chat_provider.dart';
@@ -320,12 +321,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       children: [
         Expanded(
           child: transparent
-              ? Container(
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: colors.surfaceContainerLow.withValues(alpha: 0.96),
-                    radius: 22,
-                  ),
+              ? InstrumentSurface(
+                  tier: GlassTier.chrome,
+                  borderRadius: const BorderRadius.all(Radius.circular(22)),
                   child: TextField(
                     controller: _inputController,
                     focusNode: _inputFocusNode,

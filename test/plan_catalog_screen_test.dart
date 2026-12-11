@@ -142,4 +142,70 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Apply'), findsOneWidget);
   });
+
+  testWidgets('collapses header widgets and fades items smoothly on scroll', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _MultiItemCatalogApi();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(api)],
+        child: MaterialApp(
+          theme: AppTheme.darkTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CalendarPlansScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Found: 12'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -260));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byTooltip('Filters'), findsOneWidget);
+  });
+}
+
+class _MultiItemCatalogApi extends ApiClient {
+  @override
+  Future<dynamic> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
+  }) async {
+    return {
+      'items': [
+        for (int i = 1; i <= 12; i++)
+          {
+            'id': i,
+            'name': 'Strength Plan $i',
+            'duration_weeks': 4 + (i % 4),
+            'primary_goal': 'strength',
+            'intended_experience_level': 'intermediate',
+            'intended_frequency_per_week': 4,
+          },
+      ],
+      'total': 12,
+      'facets': {
+        'duration_weeks': [
+          {'value': 4, 'count': 12},
+        ],
+        'goals': [
+          {'value': 'strength', 'count': 12},
+        ],
+        'frequencies': [
+          {'value': 4, 'count': 12},
+        ],
+        'levels': [
+          {'value': 'intermediate', 'count': 12},
+        ],
+      },
+    };
+  }
 }

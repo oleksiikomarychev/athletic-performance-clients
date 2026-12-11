@@ -6,6 +6,7 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -568,12 +569,9 @@ class _NutritionFormCard extends StatelessWidget {
     final theme = Theme.of(context);
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: accentColor,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accentColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

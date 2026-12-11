@@ -13,6 +13,7 @@ import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Self-contained Blueprint A hero telemetry card for the active plan's next workout.
 ///
@@ -90,16 +91,12 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
     final accent = env.accentColor(instrument);
 
     if (w == null) {
-      return ClipRRect(
+      return InstrumentSurface(
+        tier: GlassTier.hero,
+        accentColor: instrument.successColor,
         borderRadius: BorderRadius.circular(22),
-        child: Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: instrument.successColor,
-            radius: 22,
-          ),
-          padding: EdgeInsets.all(dimensions.cardPadding + 2),
-          child: Row(
+        padding: EdgeInsets.all(dimensions.cardPadding + 2),
+        child: Row(
             children: [
               Container(
                 width: 40,
@@ -158,7 +155,6 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
               ),
             ],
           ),
-        ),
       );
     }
 
@@ -197,21 +193,13 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.hero,
+      accentColor: accent,
       borderRadius: BorderRadius.circular(22),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onOpenWorkout,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            width: double.infinity,
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              accentColor: accent,
-              radius: 22,
-            ),
-            child: Column(
+      width: double.infinity,
+      onTap: widget.onOpenWorkout,
+      child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -348,19 +336,6 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                           );
                         },
                       ),
-                      if (widget.showBriefing) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          env.localizedBriefing(
-                            AppLocalizations.of(context),
-                            snarky: widget.snarkyVoice,
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -386,9 +361,6 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -892,12 +864,11 @@ class WorkoutLibraryInstrumentModule extends StatelessWidget {
     final hairline = (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        width: double.infinity,
-        decoration: InstrumentTheme.instrumentCardDecoration(context, radius: 22),
-        child: Column(
+      width: double.infinity,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1063,7 +1034,6 @@ class WorkoutLibraryInstrumentModule extends StatelessWidget {
             ],
           ],
         ),
-      ),
     );
   }
 }
@@ -1206,19 +1176,14 @@ class WorkoutLibraryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dimensions = UiDimensions.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Material(
-        color: Colors.transparent,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: math.max(0, dimensions.rowGap - 6)),
-          decoration: InstrumentTheme.instrumentCardDecoration(context, radius: 18),
-          child: _SessionInstrumentRow(
-            workout: workout,
-            onTap: onTap,
-            onDelete: onDelete,
-          ),
-        ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
+      padding: EdgeInsets.symmetric(vertical: math.max(0, dimensions.rowGap - 6)),
+      child: _SessionInstrumentRow(
+        workout: workout,
+        onTap: onTap,
+        onDelete: onDelete,
       ),
     );
   }

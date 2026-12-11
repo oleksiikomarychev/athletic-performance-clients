@@ -12,6 +12,7 @@ import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -158,13 +159,10 @@ class AthleteDetailScreen extends ConsumerWidget {
                     AmbientScaffoldShell.bottomContentInset(context),
                   ),
                   children: [
-                    Container(
-                      decoration: InstrumentTheme.instrumentCardDecoration(
-                        context,
-                        accentColor: instrument.workingAura,
-                        radius: 22,
-                      ),
-                      clipBehavior: Clip.antiAlias,
+                    InstrumentSurface(
+                      tier: GlassTier.hero,
+                      accentColor: instrument.workingAura,
+                      borderRadius: BorderRadius.circular(22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -295,11 +293,9 @@ class AthleteDetailScreen extends ConsumerWidget {
                     if (details.effortDistribution != null &&
                         details.effortDistribution!.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        decoration: InstrumentTheme.instrumentCardDecoration(
-                          context,
-                          radius: 22,
-                        ),
+                      InstrumentSurface(
+                        tier: GlassTier.card,
+                        borderRadius: BorderRadius.circular(22),
                         padding: EdgeInsets.all(dims.cardPadding),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,12 +317,9 @@ class AthleteDetailScreen extends ConsumerWidget {
                     ],
                     if (details.trend.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        decoration: InstrumentTheme.instrumentCardDecoration(
-                          context,
-                          radius: 22,
-                        ),
-                        clipBehavior: Clip.antiAlias,
+                      InstrumentSurface(
+                        tier: GlassTier.card,
+                        borderRadius: BorderRadius.circular(22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

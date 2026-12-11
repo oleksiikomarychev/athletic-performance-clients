@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 import '../../models/workout.dart';
 
@@ -21,11 +22,9 @@ class WorkoutHeader extends StatelessWidget {
         ? DateFormat('yMMMd · HH:mm').format(w.scheduledFor!.toLocal())
         : null;
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: instrument.workingAura,
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: instrument.workingAura,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

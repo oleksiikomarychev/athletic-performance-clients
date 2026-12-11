@@ -35,6 +35,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
   final Color dockBackground;
   final Color glassOrbBackground;
   final Color hairlineBorder;
+  final Color glassHighlightColor;
+  final double chromeGlassAlpha;
+  final double modalGlassAlpha;
+  final double heroGlassAlpha;
+  final double cardGlassAlpha;
 
   const InstrumentTheme({
     required this.lightEffortColor,
@@ -49,6 +54,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     this.dockBackground = InstrumentPalette.obsidianDock,
     this.glassOrbBackground = InstrumentPalette.obsidianCardLow,
     this.hairlineBorder = InstrumentPalette.obsidianHairline,
+    this.glassHighlightColor = Colors.white,
+    this.chromeGlassAlpha = 0.48,
+    this.modalGlassAlpha = 0.62,
+    this.heroGlassAlpha = 0.42,
+    this.cardGlassAlpha = 0.58,
   });
 
   static const light = InstrumentTheme(
@@ -64,6 +74,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     dockBackground: Color(0xFFF8FAFC),
     glassOrbBackground: Color(0xFFFFFFFF),
     hairlineBorder: Color(0xFFD6E0EC),
+    glassHighlightColor: Colors.white,
+    chromeGlassAlpha: 0.78,
+    modalGlassAlpha: 0.76,
+    heroGlassAlpha: 0.62,
+    cardGlassAlpha: 0.72,
   );
 
   static const dark = InstrumentTheme(
@@ -79,6 +94,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     dockBackground: InstrumentPalette.obsidianDock,
     glassOrbBackground: InstrumentPalette.obsidianCardLow,
     hairlineBorder: InstrumentPalette.obsidianHairline,
+    glassHighlightColor: Colors.white,
+    chromeGlassAlpha: 0.48,
+    modalGlassAlpha: 0.62,
+    heroGlassAlpha: 0.42,
+    cardGlassAlpha: 0.58,
   );
 
   static InstrumentTheme of(BuildContext context) {
@@ -106,54 +126,6 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
       fontWeight: FontWeight.w700,
       letterSpacing: 0.7,
       color: color ?? scheme.onSurfaceVariant,
-    );
-  }
-
-  static BoxDecoration cardDecoration(
-    BuildContext context, {
-    Color? color,
-    Color? borderColor,
-    double borderWidth = 1.0,
-    double radius = 14.0,
-  }) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final instrument = of(context);
-    final defaultBorder = theme.brightness == Brightness.dark
-        ? instrument.hairlineBorder
-        : scheme.outlineVariant.withValues(alpha: 0.55);
-    return BoxDecoration(
-      color: color ?? scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: borderColor ?? defaultBorder,
-        width: borderWidth,
-      ),
-    );
-  }
-
-  /// Single-contour outer card decoration for self-contained telemetry modules.
-  static BoxDecoration instrumentCardDecoration(
-    BuildContext context, {
-    Color? accentColor,
-    double radius = 22.0,
-    Color? fillColor,
-  }) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final instrument = of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final baseBorder = isDark
-        ? instrument.hairlineBorder
-        : scheme.outlineVariant.withValues(alpha: 0.55);
-    final resolvedBorder = accentColor != null
-        ? Color.lerp(baseBorder, accentColor, isDark ? 0.34 : 0.42)!
-        : baseBorder;
-
-    return BoxDecoration(
-      color: fillColor ?? scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: resolvedBorder, width: 1.0),
     );
   }
 
@@ -209,6 +181,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     Color? dockBackground,
     Color? glassOrbBackground,
     Color? hairlineBorder,
+    Color? glassHighlightColor,
+    double? chromeGlassAlpha,
+    double? modalGlassAlpha,
+    double? heroGlassAlpha,
+    double? cardGlassAlpha,
   }) => InstrumentTheme(
     lightEffortColor: lightEffortColor ?? this.lightEffortColor,
     moderateEffortColor: moderateEffortColor ?? this.moderateEffortColor,
@@ -222,6 +199,11 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     dockBackground: dockBackground ?? this.dockBackground,
     glassOrbBackground: glassOrbBackground ?? this.glassOrbBackground,
     hairlineBorder: hairlineBorder ?? this.hairlineBorder,
+    glassHighlightColor: glassHighlightColor ?? this.glassHighlightColor,
+    chromeGlassAlpha: chromeGlassAlpha ?? this.chromeGlassAlpha,
+    modalGlassAlpha: modalGlassAlpha ?? this.modalGlassAlpha,
+    heroGlassAlpha: heroGlassAlpha ?? this.heroGlassAlpha,
+    cardGlassAlpha: cardGlassAlpha ?? this.cardGlassAlpha,
   );
 
   @override
@@ -248,6 +230,19 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
         t,
       )!,
       hairlineBorder: Color.lerp(hairlineBorder, other.hairlineBorder, t)!,
+      glassHighlightColor: Color.lerp(
+        glassHighlightColor,
+        other.glassHighlightColor,
+        t,
+      )!,
+      chromeGlassAlpha:
+          chromeGlassAlpha + (other.chromeGlassAlpha - chromeGlassAlpha) * t,
+      modalGlassAlpha:
+          modalGlassAlpha + (other.modalGlassAlpha - modalGlassAlpha) * t,
+      heroGlassAlpha:
+          heroGlassAlpha + (other.heroGlassAlpha - heroGlassAlpha) * t,
+      cardGlassAlpha:
+          cardGlassAlpha + (other.cardGlassAlpha - cardGlassAlpha) * t,
     );
   }
 }

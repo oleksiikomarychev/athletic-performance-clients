@@ -7,6 +7,7 @@ import 'package:workout_app/models/progression_template.dart';
 import 'package:workout_app/services/progression_service.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -135,13 +136,10 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
+              InstrumentSurface(
+                tier: GlassTier.hero,
                 padding: EdgeInsets.all(dimensions.cardPadding),
-                decoration: InstrumentTheme.cardDecoration(
-                  context,
-                  color: colors.surfaceContainerLow,
-                  radius: 16,
-                ),
+                borderRadius: const BorderRadius.all(Radius.circular(20)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -162,12 +160,11 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
                         horizontal: 10,
                         vertical: 10,
                       ),
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
+                      decoration: BoxDecoration(
                         color: colors.surfaceContainerHighest.withValues(
                           alpha: 0.45,
                         ),
-                        radius: 12,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
@@ -199,13 +196,10 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
               if (template.description != null &&
                   template.description!.isNotEmpty) ...[
                 SizedBox(height: dimensions.sectionGap),
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: EdgeInsets.all(dimensions.cardPadding),
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: colors.surfaceContainerLow,
-                    radius: 14,
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(18)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

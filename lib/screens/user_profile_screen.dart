@@ -17,6 +17,8 @@ import 'package:workout_app/config/constants/route_names.dart';
 import 'dart:typed_data';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/floating_header_bar.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/activity_heatmap_colors.dart';
@@ -282,16 +284,18 @@ class UserProfileScreen extends ConsumerWidget {
     String? primaryGoal = profile.primaryDefaultGoal;
     String? trainingEnvironment = profile.trainingEnvironment;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final result = await showDialog<bool>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setState) {
             final l10n = AppLocalizations.of(ctx);
-            return AlertDialog(
-              title: Text(l10n.editProfileTitle),
-              content: SingleChildScrollView(
-                child: Column(
+            return InstrumentDialog(
+              eyebrow: 'PROFILE',
+              title: l10n.editProfileTitle,
+              content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
@@ -460,17 +464,17 @@ class UserProfileScreen extends ConsumerWidget {
                         setState(() => trainingEnvironment = value);
                       },
                     ),
-                  ],
-                ),
+                ],
               ),
               actions: [
-                TextButton(
+                InstrumentActionButton(
+                  label: l10n.cancel,
+                  variant: InstrumentActionVariant.secondary,
                   onPressed: () => Navigator.of(ctx).pop(false),
-                  child: Text(l10n.cancel),
                 ),
-                ElevatedButton(
+                InstrumentActionButton(
+                  label: l10n.save,
                   onPressed: () => Navigator.of(ctx).pop(true),
-                  child: Text(l10n.save),
                 ),
               ],
             );
@@ -841,13 +845,11 @@ class UserProfileScreen extends ConsumerWidget {
   Widget _buildStatCard(BuildContext context, String value, String label, Color color) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Container(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: color,
-        radius: 12,
-      ),
+      accentColor: color,
+      borderRadius: const BorderRadius.all(Radius.circular(16)),
       child: Column(
         children: [
           Text(
@@ -1105,29 +1107,21 @@ class UserProfileScreen extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 12,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SessionLogScreen(session: session),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        padding: const EdgeInsets.all(16),
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => SessionLogScreen(session: session),
+            ),
+          );
+        },
+        child: Row(
+          children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -1167,8 +1161,6 @@ class UserProfileScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-        ),
       ),
     );
   }
@@ -1702,14 +1694,11 @@ class _UserHistoryAnalyticsSectionState
             ? _seriesMetricKey(_seriesConfigs.first.id)
             : 'volume_sum';
 
-        return Container(
+        return InstrumentSurface(
+          tier: GlassTier.card,
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: InstrumentTheme.cardDecoration(
-            context,
-            color: colors.surfaceContainerLow,
-            radius: 16,
-          ),
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

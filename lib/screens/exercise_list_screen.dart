@@ -11,6 +11,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -394,9 +395,8 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(context),
-          clipBehavior: Clip.antiAlias,
+        InstrumentSurface(
+          tier: GlassTier.card,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

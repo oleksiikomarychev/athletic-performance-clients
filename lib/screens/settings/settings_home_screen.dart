@@ -4,6 +4,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
@@ -33,13 +34,9 @@ class SettingsHomeScreen extends StatelessWidget {
             MediaQuery.paddingOf(context).bottom + 28,
           ),
           children: [
-            Container(
-              decoration: InstrumentTheme.instrumentCardDecoration(
-                context,
-                accentColor: instrument.workingAura,
-                radius: 22,
-              ),
-              clipBehavior: Clip.antiAlias,
+            InstrumentSurface(
+              tier: GlassTier.card,
+              accentColor: instrument.workingAura,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,

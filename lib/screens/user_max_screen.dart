@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/empty_state.dart';
@@ -83,10 +85,22 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
       final data = await _fetchWeakMuscleAnalysis(useLlm: true);
       if (!mounted) return;
 
-      await showModalBottomSheet(
+      await showInstrumentBottomSheet<void>(
         context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
+        eyebrow: 'ANALYSIS',
+        title: AppLocalizations.of(context).userMaxWeakMusclesTitle,
+        heightFactor: 0.78,
+        headerActions: data['llm_enabled'] == true
+            ? [
+                Tooltip(
+                  message: AppLocalizations.of(context).userMaxLlmEnriched,
+                  child: const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Icon(Icons.smart_toy_outlined),
+                  ),
+                ),
+              ]
+            : null,
         builder: (ctx) {
           final weak = (data['weak_muscles'] as List?) ?? const [];
           final muscleStrength =
@@ -94,36 +108,13 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
               const {};
           final trends =
               (data['trend'] as Map?)?.cast<String, dynamic>() ?? const {};
-          final llmEnabled = data['llm_enabled'] == true;
           final anomalies = (data['anomalies'] as List?) ?? const [];
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.75,
-            minChildSize: 0.5,
-            builder: (_, controller) => Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 8.0,
-              ),
-              child: ListView(
-                controller: controller,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context).userMaxWeakMusclesTitle,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      if (llmEnabled)
-                        Tooltip(
-                          message: AppLocalizations.of(context).userMaxLlmEnriched,
-                          child: const Icon(Icons.smart_toy_outlined),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+          return ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 12.0,
+            ),
+            children: [
                   Text(
                     AppLocalizations.of(context).userMaxTopWeakMuscles,
                     style: Theme.of(context).textTheme.titleMedium,
@@ -203,9 +194,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         ? AppLocalizations.of(context).userMaxNoneDetected
                         : anomalies.join(', '),
                   ),
-                ],
-              ),
-            ),
+            ],
           );
         },
       );
@@ -238,28 +227,28 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
 
   Future<void> _deleteUserMax(UserMax max) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.userMaxDeleteTitle),
-        content: Text(
-          l10n.userMaxDeleteBody(
-            _exerciseTitle(max),
-            max.repMax.toString(),
-            max.maxWeight.toString(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.delete),
-          ),
-        ],
+      eyebrow: '1RM',
+      title: l10n.userMaxDeleteTitle,
+      message: l10n.userMaxDeleteBody(
+        _exerciseTitle(max),
+        max.repMax.toString(),
+        max.maxWeight.toString(),
       ),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (dialogContext) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.pop(dialogContext, false),
+        ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.pop(dialogContext, true),
+        ),
+      ],
     );
 
     if (confirmed != true) return;
@@ -292,18 +281,11 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: highlight
-            ? Color.alphaBlend(
-                instrument.successColor.withValues(alpha: 0.10),
-                colors.surfaceContainerHighest,
-              )
-            : colors.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderColor: highlight
-            ? instrument.successColor.withValues(alpha: 0.5)
-            : null,
-        radius: 10,
+            ? instrument.successColor.withValues(alpha: 0.14)
+            : colors.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
@@ -402,13 +384,10 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
           ..sort((a, b) => b.maxWeight.compareTo(a.maxWeight));
         final top = items.first;
 
-        return Container(
+        return InstrumentSurface(
+          tier: GlassTier.card,
           padding: EdgeInsets.all(dimensions.cardPadding),
-          decoration: InstrumentTheme.cardDecoration(
-            context,
-            color: colors.surfaceContainerLow,
-            radius: 16,
-          ),
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

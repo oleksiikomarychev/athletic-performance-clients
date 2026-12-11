@@ -16,6 +16,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/custom_bottom_nav_bar.dart';
 import 'package:workout_app/widgets/floating_header_bar.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -116,7 +117,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('AmbientScaffoldShell drifts cached RepaintBoundary aura lobes smoothly when active', (tester) async {
+    testWidgets('AmbientScaffoldShell morphs cached RepaintBoundary plasma aura smoothly when active', (tester) async {
       final storm = TrainingEnvironmentData.evaluate(peakRpe: 9.5);
       await tester.pumpWidget(
         MaterialApp(
@@ -131,34 +132,23 @@ void main() {
       );
 
       final auraFinder = find.byKey(const ValueKey<String>('drifting_ambient_aura'));
-      final transformsBefore = tester
-          .widgetList<Transform>(
-            find.descendant(of: auraFinder, matching: find.byType(Transform)),
-          )
-          .toList();
-      expect(transformsBefore.length, 2);
+      expect(auraFinder, findsOneWidget);
+      expect(tester.widget<CustomPaint>(auraFinder), isNotNull);
       expect(
-        find.descendant(
+        find.ancestor(
           of: auraFinder,
           matching: find.byType(RepaintBoundary),
         ),
-        findsNWidgets(2),
+        findsOneWidget,
       );
+      expect(tester.binding.hasScheduledFrame, isTrue);
 
-      final initialTx = transformsBefore.first.transform.getTranslation().x;
       await tester.pump(const Duration(seconds: 4));
-
-      final transformsAfter = tester
-          .widgetList<Transform>(
-            find.descendant(of: auraFinder, matching: find.byType(Transform)),
-          )
-          .toList();
-      final movedTx = transformsAfter.first.transform.getTranslation().x;
-      expect(movedTx, isNot(equals(initialTx)));
+      expect(tester.binding.hasScheduledFrame, isTrue);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('GlobalAmbientStage shares a single drifting aura across plain Scaffolds and pushed AmbientScaffoldShell routes', (tester) async {
+    testWidgets('GlobalAmbientStage shares a single morphing plasma aura across plain Scaffolds and pushed AmbientScaffoldShell routes', (tester) async {
       final storm = TrainingEnvironmentData.evaluate(peakRpe: 9.5);
       final live = TrainingEnvironmentData.evaluate(
         peakRpe: 9.5,
@@ -220,65 +210,99 @@ void main() {
       );
 
       expect(find.text('transparent-canvas'), findsOneWidget);
-      // Root aura contributes 2 RepaintBoundary layers.
+      expect(auraFinder, findsOneWidget);
       expect(
-        find.descendant(
+        find.ancestor(
           of: auraFinder,
           matching: find.byType(RepaintBoundary),
         ),
-        findsNWidgets(2),
+        findsOneWidget,
       );
-
-      final beforePushTx = tester
-          .widgetList<Transform>(
-            find.descendant(of: auraFinder, matching: find.byType(Transform)),
-          )
-          .first
-          .transform
-          .getTranslation()
-          .x;
 
       await tester.tap(find.text('Push Storm'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Still only 1 aura / 2 RepaintBoundary layers (not duplicated per screen) and
-      // the shared orbit continued advancing rather than resetting to 0.
+      // Still only 1 shared plasma aura (not duplicated per screen).
       expect(auraFinder, findsOneWidget);
       expect(
-        find.descendant(
-          of: auraFinder,
-          matching: find.byType(RepaintBoundary),
-        ),
-        findsNWidgets(2),
+        AmbientScaffoldShell.currentEnvironmentOf(
+          tester.element(find.text('Go Live')),
+        )?.state,
+        TrainingEnvironmentState.cnsStorm,
       );
-      final afterPushTx = tester
-          .widgetList<Transform>(
-            find.descendant(of: auraFinder, matching: find.byType(Transform)),
-          )
-          .first
-          .transform
-          .getTranslation()
-          .x;
-      expect(afterPushTx, isNot(equals(beforePushTx)));
 
-      // Entering liveExecution suppresses the shared aura; popping restores it.
+      // Entering liveExecution fades out the shared aura without destroying its morph state; popping restores it.
       await tester.tap(find.text('Go Live'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(auraFinder, findsNothing);
+      final opacityWidgetAfterLive = tester.widget<AnimatedOpacity>(
+        find.byKey(const ValueKey<String>('drifting_ambient_aura_opacity')),
+      );
+      expect(opacityWidgetAfterLive.opacity, 0.0);
 
       Navigator.of(tester.element(find.text('Live Execution'))).pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(auraFinder, findsOneWidget);
-      expect(
-        find.descendant(
-          of: auraFinder,
-          matching: find.byType(RepaintBoundary),
-        ),
-        findsNWidgets(2),
+      final opacityWidgetAfterPop = tester.widget<AnimatedOpacity>(
+        find.byKey(const ValueKey<String>('drifting_ambient_aura_opacity')),
       );
+      expect(opacityWidgetAfterPop.opacity, 1.0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GlobalAmbientStage preserves screen environment when modal bottom sheet or dialog is open', (tester) async {
+      final storm = TrainingEnvironmentData.evaluate(peakRpe: 9.5);
+      final deload = TrainingEnvironmentData.evaluate(peakRpe: 6.0);
+      expect(
+        TrainingEnvironmentData.evaluate(peakRpe: 9.5),
+        equals(storm),
+      );
+      expect(storm, isNot(equals(deload)));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.darkTheme(),
+          builder: (context, child) => GlobalAmbientStage(child: child!),
+          home: AmbientScaffoldShell(
+            environment: storm,
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const SizedBox(
+                        height: 120,
+                        child: Center(child: Text('Sheet')),
+                      ),
+                    );
+                  },
+                  child: const Text('Open Sheet'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(
+        AmbientScaffoldShell.currentEnvironmentOf(
+          tester.element(find.text('Open Sheet')),
+        )?.state,
+        TrainingEnvironmentState.cnsStorm,
+      );
+      final opacityWidget = tester.widget<AnimatedOpacity>(
+        find.byKey(const ValueKey<String>('drifting_ambient_aura_opacity')),
+      );
+      expect(opacityWidget.opacity, 1.0);
       expect(tester.takeException(), isNull);
     });
   });
@@ -485,6 +509,94 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('InstrumentSurface applies BackdropFilter for hero/modal/chrome and skips blur for card, disableAnimations, and liveExecution', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                InstrumentSurface(
+                  tier: GlassTier.hero,
+                  child: Text('Hero Glass'),
+                ),
+                InstrumentSurface(
+                  tier: GlassTier.card,
+                  child: Text('Card Glass'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.ancestor(
+          of: find.text('Hero Glass'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Card Glass'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
+
+      // Under disableAnimations, hero skips BackdropFilter too.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: InstrumentSurface(
+                tier: GlassTier.hero,
+                child: Text('Hero Reduced'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Hero Reduced'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
+
+      // Inside liveExecution, hero suppresses BackdropFilter for maximum contrast.
+      final live = TrainingEnvironmentData.evaluate(
+        peakRpe: 9.0,
+        isLiveExecution: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          builder: (context, child) => GlobalAmbientStage(child: child!),
+          home: AmbientScaffoldShell(
+            environment: live,
+            body: const InstrumentSurface(
+              tier: GlassTier.hero,
+              child: Text('Hero Live'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.ancestor(
+          of: find.text('Hero Live'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     });
   });

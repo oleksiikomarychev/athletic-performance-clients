@@ -12,6 +12,7 @@ import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import '../services/rpe_service.dart';
 
 class ExerciseWithSets {
@@ -473,10 +474,9 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: EdgeInsets.all(dimensions.cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
-        radius: 12,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,13 +907,10 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
     final colors = theme.colorScheme;
     final dimensions = UiDimensions.of(context);
 
-    return Container(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       padding: EdgeInsets.all(dimensions.cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 14,
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -964,10 +961,9 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
             final microcycle = entry.value;
             return Container(
               margin: EdgeInsets.only(bottom: dimensions.rowGap),
-              decoration: InstrumentTheme.cardDecoration(
-                context,
-                color: colors.surfaceContainer,
-                radius: 12,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: ExpansionTile(
                 shape: const Border(),

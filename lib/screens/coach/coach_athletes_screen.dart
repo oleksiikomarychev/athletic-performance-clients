@@ -15,6 +15,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -242,11 +243,9 @@ class CoachAthletesScreen extends ConsumerWidget {
                         padding: EdgeInsets.symmetric(
                           horizontal: dims.pagePadding,
                         ),
-                        child: Container(
-                          decoration: InstrumentTheme.instrumentCardDecoration(
-                            context,
-                            radius: 20,
-                          ),
+                        child: InstrumentSurface(
+                          tier: GlassTier.card,
+                          borderRadius: BorderRadius.circular(20),
                           padding: EdgeInsets.all(dims.cardPadding),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,23 +428,19 @@ class _AthleteCard extends ConsumerWidget {
     };
     final adherence = athlete.planAdherence?.clamp(0.0, 1.0).toDouble();
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: seg == 'at_risk' ? instrument.moderateEffortColor : null,
-        radius: 22,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => CoachAthletePlanScreen(
-              athleteId: athlete.athleteId,
-              athleteName: title,
-            ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: seg == 'at_risk' ? instrument.moderateEffortColor : null,
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CoachAthletePlanScreen(
+            athleteId: athlete.athleteId,
+            athleteName: title,
           ),
         ),
-        child: Column(
+      ),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -553,7 +548,6 @@ class _AthleteCard extends ConsumerWidget {
               ),
             ),
           ],
-        ),
       ),
     );
   }

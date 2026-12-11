@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/models/workout_session.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Instrument-styled card summarizing a training session with tabular timestamps,
 /// duration, completed set count, and semantic active/done status badge.
@@ -43,13 +44,11 @@ class SessionInstrumentCard extends StatelessWidget {
         : instrument.successColor;
     final completedSets = _countCompletedSets(session);
 
-    final content = Container(
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      borderRadius: BorderRadius.circular(18),
       padding: EdgeInsets.all(dimensions.cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 14,
-      ),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,10 +102,9 @@ class SessionInstrumentCard extends StatelessWidget {
           SizedBox(height: dimensions.rowGap),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: InstrumentTheme.cardDecoration(
-              context,
-              color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
-              radius: 10,
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(alpha: 0.36),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
               children: [
@@ -149,17 +147,6 @@ class SessionInstrumentCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-
-    if (onTap == null) return content;
-
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: content,
       ),
     );
   }

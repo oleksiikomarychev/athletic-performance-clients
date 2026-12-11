@@ -12,6 +12,8 @@ import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/screens/exercise_selection_screen.dart';
 import 'package:workout_app/screens/plan_microcycle_editor.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/mode_value_control.dart';
 import 'package:workout_app/screens/macros/macros_list_screen.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -99,13 +101,16 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     ExerciseDefinition? target;
     String? error;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     await showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
-          return AlertDialog(
-            title: Text(l10n.planEditorMassReplaceTitle),
+          return InstrumentDialog(
+            eyebrow: 'MASS REPLACE',
+            title: l10n.planEditorMassReplaceTitle,
             content: SizedBox(
               width: (MediaQuery.sizeOf(ctx).width - 96).clamp(0.0, 440.0),
               child: Column(
@@ -182,7 +187,10 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: dayCtrl,
-                    decoration: InputDecoration(labelText: l10n.planEditorDayFilterLabel),
+                    decoration: InstrumentTheme.inputDecoration(
+                      ctx,
+                      labelText: l10n.planEditorDayFilterLabel,
+                    ),
                     keyboardType: TextInputType.number,
                   ),
                   if (error != null) ...[
@@ -193,8 +201,13 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.cancel)),
-              FilledButton(
+              InstrumentActionButton(
+                label: l10n.cancel,
+                variant: InstrumentActionVariant.secondary,
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+              InstrumentActionButton(
+                label: l10n.planEditorPreview,
                 onPressed: () async {
                   final dayIndex = int.tryParse(dayCtrl.text);
                   if (target == null) {
@@ -212,7 +225,6 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                     dayIndex: dayIndex,
                   );
                 },
-                child: Text(l10n.planEditorPreview),
               ),
             ],
           );
@@ -287,13 +299,14 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) {
-        final l10n = AppLocalizations.of(ctx);
-        return AlertDialog(
-          title: Text(l10n.planEditorPreviewReplaceTitle),
-          content: SizedBox(
+      eyebrow: 'PREVIEW',
+      title: AppLocalizations.of(context).planEditorPreviewReplaceTitle,
+      content: Builder(
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx);
+          return SizedBox(
             width: (MediaQuery.sizeOf(ctx).width - 96).clamp(0.0, 440.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -302,27 +315,33 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                 Text(l10n.planEditorPreviewTarget(target.name)),
                 Text(l10n.planEditorPreviewTotals(totalEx, totalSets)),
                 const SizedBox(height: 8),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: diffs.map((e) => ListTile(
-                        dense: true,
-                        title: Text(e['name'] as String),
-                        subtitle: Text(
-                          l10n.planEditorPreviewMicroStats(e['ex'] as int, e['sets'] as int),
-                        ),
-                      )).toList(),
+                Column(
+                  children: diffs.map((e) => ListTile(
+                    dense: true,
+                    title: Text(e['name'] as String),
+                    subtitle: Text(
+                      l10n.planEditorPreviewMicroStats(e['ex'] as int, e['sets'] as int),
                     ),
-                  ),
+                  )).toList(),
                 ),
               ],
             ),
+          );
+        },
+      ),
+      actionsBuilder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(false),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.apply)),
-          ],
-        );
+          InstrumentActionButton(
+            label: l10n.apply,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ];
       },
     );
 
@@ -673,18 +692,15 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                 ),
                 if (_selectedMicrocycleIds.isNotEmpty) ...[
                   SizedBox(height: dimensions.rowGap),
-                  Container(
+                  InstrumentSurface(
+                    tier: GlassTier.card,
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(
                       horizontal: dimensions.cardPadding,
                       vertical: 8,
                     ),
-                    decoration: InstrumentTheme.cardDecoration(
-                      context,
-                      color: colors.primaryContainer.withValues(alpha: 0.35),
-                      borderColor: colors.primary.withValues(alpha: 0.45),
-                      radius: 12,
-                    ),
+                    accentColor: colors.primary,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 6,
@@ -748,11 +764,10 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                       final filtered =
                           meso.microcycles.where(_microHasMatch).toList();
                       if (filtered.isEmpty) return const SizedBox.shrink();
-                      return Container(
-                        decoration: InstrumentTheme.cardDecoration(
-                          context,
-                          color: colors.surfaceContainerLow,
-                          radius: 14,
+                      return InstrumentSurface(
+                        tier: GlassTier.card,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(18),
                         ),
                         child: ExpansionTile(
                           shape: const Border(),
@@ -815,17 +830,13 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                                 _selectedMicrocycleIds.contains(micro.id);
                             return Container(
                               margin: EdgeInsets.only(top: dimensions.rowGap),
-                              decoration: InstrumentTheme.cardDecoration(
-                                context,
+                              decoration: BoxDecoration(
                                 color: selected
                                     ? colors.primaryContainer
-                                        .withValues(alpha: 0.25)
+                                          .withValues(alpha: 0.25)
                                     : colors.surfaceContainerHighest
-                                        .withValues(alpha: 0.4),
-                                borderColor: selected
-                                    ? colors.primary.withValues(alpha: 0.55)
-                                    : null,
-                                radius: 10,
+                                          .withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: CheckboxListTile(
                                 controlAffinity:
@@ -940,26 +951,24 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
 
   Future<void> _confirmDeleteMesocycle(Mesocycle meso) async {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.planEditorDeleteMesocycleTitle),
-        content: Text(
-          l10n.planEditorDeleteMesocycleBody(meso.name),
+      eyebrow: 'MESOCYCLE',
+      title: l10n.planEditorDeleteMesocycleTitle,
+      message: l10n.planEditorDeleteMesocycleBody(meso.name),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: colors.error),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirmed != true) return;
     try {
@@ -986,26 +995,24 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     Microcycle micro,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.planEditorDeleteMicrocycleTitle),
-        content: Text(
-          l10n.planEditorDeleteMicrocycleBody(micro.name),
+      eyebrow: 'MICROCYCLE',
+      title: l10n.planEditorDeleteMicrocycleTitle,
+      message: l10n.planEditorDeleteMicrocycleBody(micro.name),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: colors.error),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirmed != true) return;
     try {
@@ -1056,17 +1063,19 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
       ..sort((a, b) => (unique[a] ?? '').toLowerCase().compareTo((unique[b] ?? '').toLowerCase()));
     Set<int> selectedExerciseIds = exerciseIdsSorted.toSet();
 
+    final isDarkMass = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDarkMass ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
-          return AlertDialog(
-            title: Text(l10n.planEditorMassEditTitle),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+          return InstrumentDialog(
+            eyebrow: 'MASS EDIT',
+            title: l10n.planEditorMassEditTitle,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                   ModeValueControl(
                     label: l10n.planEditorIntensity,
                     enabled: intensityEnabled,
@@ -1232,10 +1241,16 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                   Text(l10n.planEditorMassEditWarning),
                 ],
               ),
-            ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
-              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.apply)),
+              InstrumentActionButton(
+                label: l10n.cancel,
+                variant: InstrumentActionVariant.secondary,
+                onPressed: () => Navigator.of(ctx).pop(false),
+              ),
+              InstrumentActionButton(
+                label: l10n.apply,
+                onPressed: () => Navigator.of(ctx).pop(true),
+              ),
             ],
           );
         },
@@ -1353,13 +1368,16 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
         default: return FixStrategy.none;
       }
     }();
+    final isDarkPreview = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDarkPreview ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
-          return AlertDialog(
-            title: Text(l10n.planEditorMassEditPreviewTitle),
+          return InstrumentDialog(
+            eyebrow: 'MASS EDIT PREVIEW',
+            title: l10n.planEditorMassEditPreviewTitle,
             content: SizedBox(
               width: (MediaQuery.sizeOf(ctx).width - 96).clamp(0.0, 460.0),
               child: Column(
@@ -1397,31 +1415,34 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                     },
                   ),
                   const SizedBox(height: 6),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: diffs.map((d) => ListTile(
-                          dense: true,
-                          title: Text(d.name),
-                          subtitle: Text(
-                            l10n.planEditorPreviewMicroDiff(
-                              d.changedSets.toString(),
-                              d.totalSets.toString(),
-                              d.changedIntensity.toString(),
-                              d.changedEffort.toString(),
-                              d.changedVolume.toString(),
-                            ),
-                          ),
-                        )).toList(),
+                  Column(
+                    children: diffs.map((d) => ListTile(
+                      dense: true,
+                      title: Text(d.name),
+                      subtitle: Text(
+                        l10n.planEditorPreviewMicroDiff(
+                          d.changedSets.toString(),
+                          d.totalSets.toString(),
+                          d.changedIntensity.toString(),
+                          d.changedEffort.toString(),
+                          d.changedVolume.toString(),
+                        ),
                       ),
-                    ),
+                    )).toList(),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
-              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.apply)),
+              InstrumentActionButton(
+                label: l10n.cancel,
+                variant: InstrumentActionVariant.secondary,
+                onPressed: () => Navigator.of(ctx).pop(false),
+              ),
+              InstrumentActionButton(
+                label: l10n.apply,
+                onPressed: () => Navigator.of(ctx).pop(true),
+              ),
             ],
           );
         },

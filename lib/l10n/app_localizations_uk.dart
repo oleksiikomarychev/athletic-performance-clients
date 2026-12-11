@@ -1963,7 +1963,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get envBadgeLive => 'НАЖИВО';
 
   @override
-  String get envBadgeCnsStorm => 'ШТОРМ ЦНС';
+  String get envBadgeCnsStorm => 'ПІКОВА ЗОНА';
 
   @override
   String get envBadgeDeload => 'РОЗВАНТАЖЕННЯ';
@@ -1973,7 +1973,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Система готова. Оберіть сесію або налаштуйте сітку.';
 
   @override
-  String get envIdleSnarky => 'Штанга сама себе не підніме. Обирай ціль.';
+  String get envIdleSnarky => 'Сесію ще не розпочато. Оберіть тренування.';
 
   @override
   String envLiveTacticalPeak(Object peak) {
@@ -1985,26 +1985,25 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String envLiveSnarkyPeak(Object peak) {
-    return 'Таймер тікає. Підкори $peak і не скигли.';
+    return 'Сесія триває · Пік $peak';
   }
 
   @override
-  String get envLiveSnarky =>
-      'Секундомір пішов. Менше розмов, більше повторів.';
+  String get envLiveSnarky => 'Триває активна сесія · Режим фокусу';
 
   @override
   String envStormTacticalWithTonnage(Object detail, Object tonnage) {
-    return 'Пік $detail · Обʼєм $tonnage · Високе навантаження ЦНС';
+    return 'Пік $detail · Обʼєм $tonnage · Висока інтенсивність';
   }
 
   @override
   String envStormTactical(Object detail) {
-    return 'Пік $detail · Граничне навантаження ЦНС';
+    return 'Пік $detail · Пікове навантаження';
   }
 
   @override
   String envStormSnarky(Object detail) {
-    return 'Пік $detail. ЦНС просить пощади — зроби її гучніше.';
+    return 'Пік $detail · Висока інтенсивність';
   }
 
   @override
@@ -2022,7 +2021,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String envDeloadSnarky(Object rpe) {
-    return 'Режим курорту ($rpe). Навіть не думай додавати млинці.';
+    return 'Розвантажувальна фаза · $rpe · Легке відновлення';
   }
 
   @override
@@ -2032,7 +2031,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String envWorkSnarkyPeak(Object peak) {
-    return 'Робочий коридор: $peak. Дисципліна важливіша за его.';
+    return 'Робоча зона · Пік $peak';
   }
 
   @override
@@ -2047,7 +2046,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String envWorkSnarkySets(Object sets) {
-    return '$sets робочих підходів. Нудно? Це називається прогрес.';
+    return 'Робоча зона · $sets підх.';
   }
 
   @override
@@ -2057,7 +2056,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String envWorkSnarkyReady(Object prefix) {
-    return '$prefixЧистий аркуш. Навантаж його нормально.';
+    return '$prefixРобоча зона · Готово до запуску';
   }
 
   @override
@@ -2181,11 +2180,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Вимкніть для компактного режиму без графіків';
 
   @override
-  String get interfaceMakerSnarkyTitle => 'Характерний CARROT-брифінг';
+  String get interfaceMakerSnarkyTitle => 'Короткий підсумок навантаження';
 
   @override
   String get interfaceMakerSnarkySubtitle =>
-      'Саркастичне зведення замість сухої тактики';
+      'Стислий опис інтенсивності та обʼєму у картці';
 
   @override
   String get interfaceMakerSlotsSection =>

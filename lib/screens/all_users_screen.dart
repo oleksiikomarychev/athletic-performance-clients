@@ -16,6 +16,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/coach_rating_display.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -214,11 +215,9 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
         const SizedBox(height: 12),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-          child: Container(
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              radius: 20,
-            ),
+          child: InstrumentSurface(
+            tier: GlassTier.card,
+            borderRadius: BorderRadius.circular(20),
             padding: EdgeInsets.all(dims.cardPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,36 +310,31 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
         user.averageRating != null &&
         (user.reviewCount ?? 0) > 0;
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: user.coachingEnabled == true
-            ? instrument.workingAura
-            : null,
-        radius: 20,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          final currentUser = FirebaseAuth.instance.currentUser;
-          if (currentUser != null && currentUser.uid == user.userId) {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const UserProfileScreen()),
-            );
-          } else {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => PublicUserProfileScreen(
-                  userId: user.userId,
-                  initialName: user.displayName,
-                ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: user.coachingEnabled == true
+          ? instrument.workingAura
+          : null,
+      borderRadius: BorderRadius.circular(20),
+      padding: EdgeInsets.all(dims.cardPadding),
+      onTap: () {
+        final currentUser = FirebaseAuth.instance.currentUser;
+        if (currentUser != null && currentUser.uid == user.userId) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const UserProfileScreen()),
+          );
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PublicUserProfileScreen(
+                userId: user.userId,
+                initialName: user.displayName,
               ),
-            );
-          }
-        },
-        child: Padding(
-          padding: EdgeInsets.all(dims.cardPadding),
-          child: Row(
+            ),
+          );
+        }
+      },
+      child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
@@ -404,8 +398,6 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
                 ),
               ),
             ],
-          ),
-        ),
       ),
     );
   }

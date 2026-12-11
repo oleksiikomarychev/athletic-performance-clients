@@ -5,6 +5,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
@@ -178,12 +179,10 @@ class _AmplitudeTestScreenState extends State<AmplitudeTestScreen> {
             bottomInset + 24,
           ),
           children: [
-            Container(
+            InstrumentSurface(
+              tier: GlassTier.card,
               padding: const EdgeInsets.all(18),
-              decoration: InstrumentTheme.instrumentCardDecoration(
-                context,
-                accentColor: instrument.workingAura,
-              ),
+              accentColor: instrument.workingAura,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -263,12 +262,10 @@ class _AmplitudeTestScreenState extends State<AmplitudeTestScreen> {
             ),
             if (_lastStatus.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Container(
+              InstrumentSurface(
+                tier: GlassTier.card,
                 padding: const EdgeInsets.all(16),
-                decoration: InstrumentTheme.instrumentCardDecoration(
-                  context,
-                  accentColor: statusColor,
-                ),
+                accentColor: statusColor,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

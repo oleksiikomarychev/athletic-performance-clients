@@ -13,6 +13,7 @@ import 'package:workout_app/services/chat_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import '../models/calendar_plan.dart';
@@ -133,8 +134,8 @@ class DebugScreen extends StatelessWidget {
               bottomInset + 24,
             ),
             children: [
-              Container(
-                decoration: InstrumentTheme.instrumentCardDecoration(context),
+              InstrumentSurface(
+                tier: GlassTier.card,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

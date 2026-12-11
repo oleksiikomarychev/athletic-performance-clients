@@ -13,6 +13,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -64,7 +65,6 @@ class SocialFeedScreen extends ConsumerWidget {
         final l10n = AppLocalizations.of(context);
         return AmbientScaffoldShell(
           environment: env,
-          extendBody: false,
           appBar: PrimaryAppBar(
             title: l10n.workoutFeedTitle,
             onTitleTap: openChat,
@@ -124,7 +124,7 @@ class SocialFeedScreen extends ConsumerWidget {
                       0,
                       AmbientScaffoldShell.topContentInset(context),
                       0,
-                      24,
+                      AmbientScaffoldShell.bottomContentInset(context),
                     ),
                     children: [
                       CanvasPillStrip(
@@ -380,9 +380,9 @@ class _SocialPostModule extends ConsumerWidget {
         .where((e) => e.key.toString() != 'type')
         .toList();
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context, radius: 22),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      borderRadius: BorderRadius.circular(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

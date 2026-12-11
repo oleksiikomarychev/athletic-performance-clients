@@ -12,6 +12,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -277,17 +278,13 @@ class _MacroRuleCard extends StatelessWidget {
         ? instrument.successColor
         : scheme.onSurfaceVariant;
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: macro.isActive ? instrument.workingAura : null,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: macro.isActive ? instrument.workingAura : null,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
               child: Row(
@@ -372,7 +369,6 @@ class _MacroRuleCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

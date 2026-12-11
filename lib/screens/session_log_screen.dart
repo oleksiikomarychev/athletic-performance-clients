@@ -11,6 +11,7 @@ import 'package:workout_app/models/exercise_set_dto.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class SessionLogScreen extends ConsumerStatefulWidget {
   final WorkoutSession session;
@@ -106,13 +107,10 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
           body: ListView(
             padding: EdgeInsets.all(UiDimensions.of(context).pagePadding),
             children: [
-              Container(
+              InstrumentSurface(
+                tier: GlassTier.card,
                 padding: EdgeInsets.all(UiDimensions.of(context).cardPadding),
-                decoration: InstrumentTheme.cardDecoration(
-                  context,
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  radius: 14,
-                ),
+                borderRadius: const BorderRadius.all(Radius.circular(18)),
                 child: Column(
                   children: [
                     _InfoRow(
@@ -168,13 +166,10 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
+              InstrumentSurface(
+                tier: GlassTier.card,
                 padding: const EdgeInsets.all(12),
-                decoration: InstrumentTheme.cardDecoration(
-                  context,
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  radius: 12,
-                ),
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 child: Text(
                   session.progress.toString(),
                   style: InstrumentTheme.tabular(
@@ -198,15 +193,13 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
     final completed = _completedByInstance[instance.id ?? -1] ?? const <int>{};
     final sets = instance.sets;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: EdgeInsets.all(UiDimensions.of(context).cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 14,
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        padding: EdgeInsets.all(UiDimensions.of(context).cardPadding),
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -247,7 +240,8 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
                   _SetChip(set: s, completed: completed.contains(s.id)),
               ],
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -303,20 +297,15 @@ class _SetChip extends StatelessWidget {
             scheme.surfaceContainerLow,
           )
         : scheme.surfaceContainerHighest.withValues(alpha: 0.45);
-    final border = completed
-        ? instrument.successColor.withValues(alpha: 0.55)
-        : scheme.outlineVariant.withValues(alpha: 0.45);
     final icon = completed ? Icons.check_circle : Icons.radio_button_unchecked;
     final iconColor = completed
         ? instrument.successColor
         : scheme.onSurfaceVariant;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: bg,
-        borderColor: border,
-        radius: 10,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

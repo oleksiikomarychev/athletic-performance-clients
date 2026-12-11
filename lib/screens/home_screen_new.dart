@@ -178,11 +178,9 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                             Container(
                               width: 36,
                               height: 36,
-                              decoration: InstrumentTheme.cardDecoration(
-                                context,
+                              decoration: BoxDecoration(
                                 color: theme.colorScheme.primary,
-                                borderColor: theme.colorScheme.primary,
-                                radius: 10,
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 Icons.fitness_center,

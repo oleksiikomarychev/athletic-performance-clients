@@ -4,6 +4,7 @@ import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class UserProfileView extends StatelessWidget {
   final UserProfile profile;
@@ -185,14 +186,11 @@ class UserProfileView extends StatelessWidget {
                 : scheme.outlineVariant)
             .withValues(alpha: 0.65);
 
-    return Container(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       width: double.infinity,
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: enabled ? instrument.successColor : null,
-        radius: 22,
-      ),
-      clipBehavior: Clip.antiAlias,
+      accentColor: enabled ? instrument.successColor : null,
+      borderRadius: BorderRadius.circular(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

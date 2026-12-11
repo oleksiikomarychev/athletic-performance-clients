@@ -11,6 +11,7 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 Future<void> showSessionMacroSuggestion(
@@ -216,12 +217,10 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                 const SizedBox(height: 12),
               ],
               if (state.error != null) ...[
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(14),
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    accentColor: instrument.peakEffortColor,
-                  ),
+                  accentColor: instrument.peakEffortColor,
                   child: Text(
                     state.error!,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -232,12 +231,10 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                 const SizedBox(height: 12),
               ],
               if (preview != null && !supported) ...[
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(14),
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    accentColor: instrument.moderateEffortColor,
-                  ),
+                  accentColor: instrument.moderateEffortColor,
                   child: Text(
                     l10n.macroPreviewConfirmNeedsNewServer,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -260,12 +257,10 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                 const SizedBox(height: 12),
               ],
               if (missing.isNotEmpty) ...[
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(16),
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    accentColor: instrument.moderateEffortColor,
-                  ),
+                  accentColor: instrument.moderateEffortColor,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -383,9 +378,9 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
               if (supported &&
                   missing.isEmpty &&
                   preview?['set_changes_count'] == 0)
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(16),
-                  decoration: InstrumentTheme.instrumentCardDecoration(context),
                   child: Text(l10n.macroPreviewNoSetChanges),
                 ),
               for (final item in items) ...[
@@ -396,12 +391,10 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                 const SizedBox(height: 12),
               ],
               if (changes is Map && mesoResults.isEmpty) ...[
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(14),
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    accentColor: instrument.successColor,
-                  ),
+                  accentColor: instrument.successColor,
                   child: Text(
                     l10n.macroPreviewExercisesModified(
                       (changes['applied'] ?? 0).toString(),
@@ -416,14 +409,12 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                 const SizedBox(height: 12),
               ],
               for (final result in mesoResults.whereType<Map>()) ...[
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(14),
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    accentColor: result['applied'] == true
-                        ? instrument.successColor
-                        : instrument.peakEffortColor,
-                  ),
+                  accentColor: result['applied'] == true
+                      ? instrument.successColor
+                      : instrument.peakEffortColor,
                   child: Text(
                     result['applied'] == true
                         ? l10n.macroPreviewMesoAdded
@@ -496,12 +487,9 @@ class _MacroDiffGroupCard extends StatelessWidget {
     final planChanges =
         (item['plan_changes'] as List? ?? []).whereType<Map>().toList();
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: instrument.workingAura,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: instrument.workingAura,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

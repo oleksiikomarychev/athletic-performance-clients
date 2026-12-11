@@ -1949,7 +1949,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get envBadgeLive => 'LIVE';
 
   @override
-  String get envBadgeCnsStorm => 'CNS STORM';
+  String get envBadgeCnsStorm => 'PEAK ZONE';
 
   @override
   String get envBadgeDeload => 'DELOAD';
@@ -1959,8 +1959,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'System ready. Select a session or configure the grid.';
 
   @override
-  String get envIdleSnarky =>
-      'The barbell will not lift itself. Pick a target.';
+  String get envIdleSnarky => 'System ready. Select a workout to begin.';
 
   @override
   String envLiveTacticalPeak(Object peak) {
@@ -1972,25 +1971,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String envLiveSnarkyPeak(Object peak) {
-    return 'Clock is ticking. Conquer $peak and quit whining.';
+    return 'Session in progress · Peak $peak';
   }
 
   @override
-  String get envLiveSnarky => 'Stopwatch is running. Less talk, more reps.';
+  String get envLiveSnarky => 'Active session in progress · Focus mode';
 
   @override
   String envStormTacticalWithTonnage(Object detail, Object tonnage) {
-    return 'Peak $detail · Volume $tonnage · High CNS load';
+    return 'Peak $detail · Volume $tonnage · High intensity';
   }
 
   @override
   String envStormTactical(Object detail) {
-    return 'Peak $detail · Peak CNS load';
+    return 'Peak $detail · Peak intensity';
   }
 
   @override
   String envStormSnarky(Object detail) {
-    return 'Peak $detail. CNS is begging for mercy — turn it up.';
+    return 'Peak $detail · High intensity';
   }
 
   @override
@@ -2008,7 +2007,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String envDeloadSnarky(Object rpe) {
-    return 'Resort mode ($rpe). Do not even think about adding plates.';
+    return 'Deload phase · $rpe · Recovery';
   }
 
   @override
@@ -2018,7 +2017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String envWorkSnarkyPeak(Object peak) {
-    return 'Working corridor: $peak. Discipline beats ego.';
+    return 'Work zone · Peak $peak';
   }
 
   @override
@@ -2033,7 +2032,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String envWorkSnarkySets(Object sets) {
-    return '$sets working sets. Boring? That is called progress.';
+    return 'Work zone · $sets sets';
   }
 
   @override
@@ -2043,7 +2042,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String envWorkSnarkyReady(Object prefix) {
-    return '${prefix}Clean slate. Load it properly.';
+    return '${prefix}Work zone · Ready to launch';
   }
 
   @override
@@ -2167,11 +2166,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Disable for a compact view without charts';
 
   @override
-  String get interfaceMakerSnarkyTitle => 'CARROT-style briefing';
+  String get interfaceMakerSnarkyTitle => 'Compact load summary';
 
   @override
   String get interfaceMakerSnarkySubtitle =>
-      'Snarky load summary instead of dry tactical';
+      'Concise intensity summary in the session card';
 
   @override
   String get interfaceMakerSlotsSection =>

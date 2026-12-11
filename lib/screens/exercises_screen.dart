@@ -11,6 +11,8 @@ import 'package:workout_app/services/exercise_service.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/models/exercise_definition.dart';
@@ -341,15 +343,17 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     }
     _musclesFuture = Future.value(_muscles);
 
-    await showDialog(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           final l10n = AppLocalizations.of(context);
-          return AlertDialog(
-          title: Text(isEdit ? l10n.editExerciseTitle : l10n.createExerciseTitle),
-          content: SingleChildScrollView(
-            child: Column(
+          return InstrumentDialog(
+          eyebrow: 'EXERCISE',
+          title: isEdit ? l10n.editExerciseTitle : l10n.createExerciseTitle,
+          content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
@@ -611,13 +615,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 ),
               ],
             ),
-          ),
           actions: [
-            TextButton(
+            InstrumentActionButton(
+              label: l10n.cancel,
+              variant: InstrumentActionVariant.secondary,
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.cancel),
             ),
-            ElevatedButton(
+            InstrumentActionButton(
+              label: isEdit ? l10n.save : l10n.create,
               onPressed: () async {
                 final name = _nameController.text.trim();
                 if (name.isEmpty) return;
@@ -665,7 +670,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   );
                 }
               },
-              child: Text(isEdit ? l10n.save : l10n.create),
             ),
           ],
         );
@@ -677,7 +681,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final dimensions = UiDimensions.of(context);
 
     return AssistantChatHost(
@@ -747,11 +750,10 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                           SizedBox(height: dimensions.rowGap),
                       itemBuilder: (context, index) {
                         if (index == 0) {
-                          return Container(
-                            decoration: InstrumentTheme.cardDecoration(
-                              context,
-                              color: colors.surfaceContainerLow,
-                              radius: 14,
+                          return InstrumentSurface(
+                            tier: GlassTier.card,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(18),
                             ),
                             child: SwitchListTile(
                               title: Text(
@@ -801,16 +803,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: colors.surfaceContainerLow,
-        radius: 14,
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           onTap: () {
             if (exercise.id == null) return;
             Navigator.of(context).push(
@@ -832,10 +831,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
-                        color: colors.surfaceContainerHigh,
-                        radius: 10,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHigh.withValues(
+                          alpha: 0.55,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         Icons.fitness_center,
@@ -927,25 +927,24 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 
   Future<void> _confirmDeleteExercise(ExerciseDefinition exercise) async {
     final l10n = AppLocalizations.of(context);
-    final confirm = await showDialog<bool>(
+    final confirm = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.deleteExerciseQuestion),
-        content: Text(l10n.deleteExerciseConfirmBody(exercise.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+      eyebrow: 'EXERCISE',
+      title: l10n.deleteExerciseQuestion,
+      message: l10n.deleteExerciseConfirmBody(exercise.name),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirm != true) return;
     try {

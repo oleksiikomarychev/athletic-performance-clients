@@ -9,6 +9,7 @@ import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 class CoachChatScreenArgs {
@@ -180,11 +181,9 @@ class _CoachChatScreenState extends ConsumerState<CoachChatScreen> {
                             : null;
                         final metaLine =
                             '${sender.toUpperCase()} · ${createdAt != null ? df.format(createdAt.toLocal()) : 'UNKNOWN'}';
-                        return Container(
-                          decoration: InstrumentTheme.instrumentCardDecoration(
-                            context,
-                            radius: 18,
-                          ),
+                        return InstrumentSurface(
+                          tier: GlassTier.card,
+                          borderRadius: BorderRadius.circular(18),
                           padding: EdgeInsets.all(dims.cardPadding),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

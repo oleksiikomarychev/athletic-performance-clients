@@ -17,6 +17,7 @@ import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -122,12 +123,10 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
           error: (e, _) => Padding(
             padding: EdgeInsets.fromLTRB(16, topInset + 16, 16, bottomInset + 24),
             child: Center(
-              child: Container(
+              child: InstrumentSurface(
+                tier: GlassTier.card,
                 padding: const EdgeInsets.all(18),
-                decoration: InstrumentTheme.instrumentCardDecoration(
-                  context,
-                  accentColor: instrument.peakEffortColor,
-                ),
+                accentColor: instrument.peakEffortColor,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,8 +828,8 @@ class _GeneralModuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
+    return InstrumentSurface(
+      tier: GlassTier.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

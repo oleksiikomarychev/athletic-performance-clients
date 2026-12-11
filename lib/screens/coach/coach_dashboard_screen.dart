@@ -13,6 +13,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
@@ -114,13 +115,10 @@ class CoachDashboardScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Container(
-                            decoration: InstrumentTheme.instrumentCardDecoration(
-                              context,
-                              accentColor: instrument.workingAura,
-                              radius: 22,
-                            ),
-                            clipBehavior: Clip.antiAlias,
+                          InstrumentSurface(
+                            tier: GlassTier.hero,
+                            accentColor: instrument.workingAura,
+                            borderRadius: BorderRadius.circular(22),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -213,11 +211,9 @@ class CoachDashboardScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Container(
-                            decoration: InstrumentTheme.instrumentCardDecoration(
-                              context,
-                              radius: 22,
-                            ),
+                          InstrumentSurface(
+                            tier: GlassTier.card,
+                            borderRadius: BorderRadius.circular(22),
                             padding: EdgeInsets.all(dims.cardPadding),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,

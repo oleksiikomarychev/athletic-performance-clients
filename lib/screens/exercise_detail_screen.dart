@@ -7,6 +7,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -108,12 +109,9 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   bottomInset + 24,
                 ),
                 children: [
-                  Container(
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: instrument.workingAura,
-                    ),
-                    clipBehavior: Clip.antiAlias,
+                  InstrumentSurface(
+                    tier: GlassTier.card,
+                    accentColor: instrument.workingAura,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -272,9 +270,8 @@ class _RelatedExercisesModule extends StatelessWidget {
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -7,6 +7,7 @@ import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -313,13 +314,9 @@ class _LegalDocumentBody extends StatelessWidget {
       ),
       children: [
         // Single-contour document title & TL;DR overview
-        Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: instrument.workingAura,
-            radius: 22,
-          ),
-          clipBehavior: Clip.antiAlias,
+        InstrumentSurface(
+          tier: GlassTier.card,
+          accentColor: instrument.workingAura,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -406,13 +403,11 @@ class _LegalDocumentBody extends StatelessWidget {
 
         if (LegalConfig.hasPlaceholders) ...[
           SizedBox(height: dims.rowGap + 2),
-          Container(
+          InstrumentSurface(
+            tier: GlassTier.card,
             padding: EdgeInsets.all(dims.cardPadding),
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              accentColor: instrument.moderateEffortColor,
-              radius: 18,
-            ),
+            accentColor: instrument.moderateEffortColor,
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -490,12 +485,10 @@ class _LegalSectionModule extends StatelessWidget {
         ? instrument.peakEffortColor
         : instrument.workingAura;
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: isWarning ? instrument.peakEffortColor : null,
-        radius: 20,
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: isWarning ? instrument.peakEffortColor : null,
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       padding: EdgeInsets.all(dims.cardPadding + 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import 'package:workout_app/models/microcycle.dart';
 import 'package:workout_app/models/user_max.dart';
 import 'package:workout_app/src/api/plan_api.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class ApplyPlanWidget extends StatefulWidget {
   final CalendarPlan plan;
@@ -544,9 +545,6 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
     final isDark = theme.brightness == Brightness.dark;
     final accent = instrument.workingAura;
     final hairline = isDark ? instrument.hairlineBorder : scheme.outlineVariant;
-    final cardBg = isDark
-        ? InstrumentPalette.obsidianCardMid
-        : scheme.surfaceContainerLow;
 
     final filteredUserMaxes = widget.userMaxList
         .where(_isExerciseAllowed)
@@ -573,12 +571,10 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
       );
     final planExercises = _getAllPlanExercises();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? InstrumentPalette.obsidianCardLow : scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: hairline)),
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.modal,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      topBorderOnly: true,
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.78,
@@ -655,14 +651,11 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                 ),
                 if (_isApplying) ...[
                   const SizedBox(height: 12),
-                  Container(
+                  InstrumentSurface(
+                    tier: GlassTier.card,
                     padding: const EdgeInsets.all(14),
-                    decoration: InstrumentTheme.cardDecoration(
-                      context,
-                      color: cardBg,
-                      borderColor: accent.withValues(alpha: 0.5),
-                      radius: 16,
-                    ),
+                    accentColor: accent,
+                    borderRadius: BorderRadius.circular(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -692,13 +685,10 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: cardBg,
-                    radius: 20,
-                  ),
+                  borderRadius: BorderRadius.circular(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -802,13 +792,10 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: const EdgeInsets.all(14),
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: cardBg,
-                    radius: 20,
-                  ),
+                  borderRadius: BorderRadius.circular(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1102,7 +1089,7 @@ class _UserMaxGroupSelector extends StatelessWidget {
 }
 
 /// Borderless surface-stepped selection pill adhering to Max Border Depth = 1
-/// inside outer [InstrumentTheme.cardDecoration] containers.
+/// inside outer [InstrumentSurface] containers.
 class _InstrumentSelectPill extends StatelessWidget {
   final String label;
   final bool selected;

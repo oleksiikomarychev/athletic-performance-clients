@@ -17,6 +17,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -277,15 +278,12 @@ class _RelationshipModule extends ConsumerWidget {
       _ => scheme.onSurfaceVariant,
     };
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: statusLower == 'pending'
-            ? instrument.moderateEffortColor
-            : (statusLower == 'active' ? instrument.successColor : null),
-        radius: 22,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: statusLower == 'pending'
+          ? instrument.moderateEffortColor
+          : (statusLower == 'active' ? instrument.successColor : null),
+      borderRadius: BorderRadius.circular(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

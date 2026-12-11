@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/constants/theme_constants.dart';
@@ -7,6 +5,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Shared detached circular glass orb (40x40 visual contour inside >=48x48 tap target).
 class DetachedGlassOrb extends StatelessWidget {
@@ -43,19 +42,14 @@ class DetachedGlassOrb extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           IgnorePointer(
-            child: ClipOval(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  width: visualSize,
-                  height: visualSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: resolvedFill,
-                    border: Border.all(color: resolvedBorder, width: 1.0),
-                  ),
-                ),
-              ),
+            child: InstrumentSurface(
+              tier: GlassTier.chrome,
+              isCircular: true,
+              width: visualSize,
+              height: visualSize,
+              fillColor: resolvedFill,
+              borderColor: resolvedBorder,
+              child: const SizedBox.expand(),
             ),
           ),
           IconTheme(
@@ -97,30 +91,23 @@ class FloatingTitleCapsule extends StatelessWidget {
             ? instrument.hairlineBorder
             : Colors.white.withValues(alpha: 0.28));
 
-    Widget capsule = ClipRRect(
+    Widget capsule = InstrumentSurface(
+      tier: GlassTier.chrome,
       borderRadius: BorderRadius.circular(999),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: isDark || fillColor != null ? resolvedFill : null,
-            gradient: isDark || fillColor != null
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: AppGradients.blue.colors
-                        .map((c) => c.withValues(alpha: 0.86))
-                        .toList(growable: false),
-                  ),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: resolvedBorder, width: 1.0),
-          ),
-          child: child,
-        ),
-      ),
+      constraints: const BoxConstraints(minHeight: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      fillColor: isDark || fillColor != null ? resolvedFill : null,
+      fillGradient: isDark || fillColor != null
+          ? null
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: AppGradients.blue.colors
+                  .map((c) => c.withValues(alpha: 0.86))
+                  .toList(growable: false),
+            ),
+      borderColor: resolvedBorder,
+      child: child,
     );
 
     if (onTap != null) {

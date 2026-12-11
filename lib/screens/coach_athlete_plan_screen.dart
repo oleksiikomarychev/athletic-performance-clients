@@ -20,6 +20,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -168,23 +169,19 @@ class _CoachAthletePlanScreenState
     return analyticsAsync.when(
       loading: () => Padding(
         padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-        child: Container(
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           height: 220,
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            radius: 22,
-          ),
+          borderRadius: BorderRadius.circular(22),
           child: const Center(child: CircularProgressIndicator()),
         ),
       ),
       error: (err, _) => Padding(
         padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-        child: Container(
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           height: 160,
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            radius: 22,
-          ),
+          borderRadius: BorderRadius.circular(22),
           padding: EdgeInsets.all(dims.cardPadding),
           child: Center(
             child: Text(
@@ -295,13 +292,10 @@ class _CoachAthletePlanScreenState
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: instrument.workingAura,
-          radius: 22,
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: InstrumentSurface(
+        tier: GlassTier.hero,
+        accentColor: instrument.workingAura,
+        borderRadius: BorderRadius.circular(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -425,13 +419,10 @@ class _CoachAthletePlanScreenState
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: statusColor,
-          radius: 22,
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        accentColor: statusColor,
+        borderRadius: BorderRadius.circular(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -619,11 +610,9 @@ class _CoachAthletePlanScreenState
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          radius: 22,
-        ),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        borderRadius: BorderRadius.circular(22),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: TableCalendar<Workout>(
           firstDay: DateTime.utc(2020, 1, 1),
@@ -763,11 +752,9 @@ class _CoachAthletePlanScreenState
             ),
             data: (_) {
               if (selectedList.isEmpty) {
-                return Container(
-                  decoration: InstrumentTheme.instrumentCardDecoration(
-                    context,
-                    radius: 20,
-                  ),
+                return InstrumentSurface(
+                  tier: GlassTier.card,
+                  borderRadius: BorderRadius.circular(20),
                   padding: EdgeInsets.all(dims.cardPadding),
                   child: Text(
                     AppLocalizations.of(context).activePlanNoWorkoutsOnDay,
@@ -807,16 +794,12 @@ class _CoachAthletePlanScreenState
             .withValues(alpha: 0.65);
     final statusView = _statusView(workout);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: statusView.dotColor,
-        radius: 20,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _openWorkoutDetails(workout),
-        child: Column(
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: statusView.dotColor,
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => _openWorkoutDetails(workout),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -903,7 +886,6 @@ class _CoachAthletePlanScreenState
               ),
             ),
           ],
-        ),
       ),
     );
   }

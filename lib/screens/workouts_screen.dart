@@ -18,7 +18,9 @@ import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/services/workout_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -322,48 +324,66 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
     final notesController = TextEditingController();
     bool startNow = false;
 
-    await showDialog(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) {
           final l10n = AppLocalizations.of(ctx);
-          return AlertDialog(
-            title: Text(l10n.workoutsCreateTitle),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _nameController,
-                    decoration: const InputDecoration(labelText: 'Name *'),
+          return InstrumentDialog(
+            eyebrow: 'WORKOUT',
+            title: l10n.workoutsCreateTitle,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _nameController,
+                  decoration: InstrumentTheme.inputDecoration(
+                    ctx,
+                    labelText: 'Name *',
                   ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: notesController,
-                    decoration: const InputDecoration(labelText: 'Notes'),
-                    maxLines: 3,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notesController,
+                  decoration: InstrumentTheme.inputDecoration(
+                    ctx,
+                    labelText: 'Notes',
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: startNow,
-                        onChanged: (v) =>
-                            setStateDialog(() => startNow = v ?? false),
-                      ),
-                      const Text('Start now (sets started_at)'),
-                    ],
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setStateDialog(() => startNow = !startNow),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: startNow,
+                          onChanged: (v) =>
+                              setStateDialog(() => startNow = v ?? false),
+                        ),
+                        const Expanded(
+                          child: Text('Start now (sets started_at)'),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             actions: [
-              TextButton(
+              InstrumentActionButton(
+                label: l10n.cancel,
+                variant: InstrumentActionVariant.secondary,
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(l10n.cancel),
               ),
-              ElevatedButton(
+              InstrumentActionButton(
+                label: l10n.actionCreate,
                 onPressed: () async {
                   String? emptyToNull(String s) =>
                       s.trim().isEmpty ? null : s.trim();
@@ -423,13 +443,13 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                     );
                   }
                 },
-                child: Text(l10n.actionCreate),
               ),
             ],
           );
         },
       ),
     );
+    notesController.dispose();
   }
 
   void _openActivePlan() {
@@ -468,22 +488,24 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
     final workoutId = workout.id;
     if (workoutId == null) return;
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.workoutsDeleteTitle),
-        content: Text(l10n.workoutsDeleteConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+      eyebrow: 'WORKOUT',
+      title: l10n.workoutsDeleteTitle,
+      message: l10n.workoutsDeleteConfirm,
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirmed == true && mounted) {
       await ref
@@ -584,22 +606,18 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   dimensions.sectionGap,
                 ),
                 child: nextWorkoutAsync.when(
-                  loading: () => Container(
+                  loading: () => InstrumentSurface(
+                    tier: GlassTier.hero,
+                    accentColor: accent,
+                    borderRadius: BorderRadius.circular(22),
                     padding: EdgeInsets.all(dimensions.cardPadding + 8),
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: accent,
-                      radius: 22,
-                    ),
                     child: const Center(child: CircularProgressIndicator()),
                   ),
-                  error: (err, _) => Container(
+                  error: (err, _) => InstrumentSurface(
+                    tier: GlassTier.hero,
+                    accentColor: scheme.error,
+                    borderRadius: BorderRadius.circular(22),
                     padding: EdgeInsets.all(dimensions.cardPadding + 2),
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: scheme.error,
-                      radius: 22,
-                    ),
                     child: Text(
                       AppLocalizations.of(context).workoutsPlanLoadError(
                         err.toString(),

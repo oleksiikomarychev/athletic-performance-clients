@@ -14,6 +14,7 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 final myCoachesProvider = FutureProvider<List<CoachAthleteLink>>((ref) async {
@@ -146,15 +147,12 @@ class MyCoachesScreen extends ConsumerWidget {
                       coachSubscriptionStatusProvider(link.id),
                     );
 
-                    return Container(
-                      decoration: InstrumentTheme.instrumentCardDecoration(
-                        context,
-                        accentColor: statusLower == 'active'
-                            ? instrument.successColor
-                            : null,
-                        radius: 22,
-                      ),
-                      clipBehavior: Clip.antiAlias,
+                    return InstrumentSurface(
+                      tier: GlassTier.card,
+                      accentColor: statusLower == 'active'
+                          ? instrument.successColor
+                          : null,
+                      borderRadius: BorderRadius.circular(22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

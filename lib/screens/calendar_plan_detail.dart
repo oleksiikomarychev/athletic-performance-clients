@@ -24,6 +24,8 @@ import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/plan_detail/plan_instrument_widgets.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -695,20 +697,25 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
     bool submitting = false;
     String? error;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
-            final l10n = AppLocalizations.of(context);
-            return AlertDialog(
-              title: Text(l10n.planDetailNewVariantTitle),
+          builder: (dialogContext, setModalState) {
+            final l10n = AppLocalizations.of(dialogContext);
+            return InstrumentDialog(
+              eyebrow: 'VARIANT',
+              title: l10n.planDetailNewVariantTitle,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
                     controller: controller,
-                    decoration: InputDecoration(
+                    decoration: InstrumentTheme.inputDecoration(
+                      dialogContext,
                       labelText: l10n.planDetailVariantNameLabel,
                     ),
                     autofocus: true,
@@ -719,7 +726,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                       child: Text(
                         error!,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                          color: Theme.of(dialogContext).colorScheme.error,
                           fontSize: 12,
                         ),
                       ),
@@ -727,13 +734,16 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                 ],
               ),
               actions: [
-                TextButton(
+                InstrumentActionButton(
+                  label: l10n.cancel,
+                  variant: InstrumentActionVariant.secondary,
                   onPressed: submitting
                       ? null
-                      : () => Navigator.of(context).pop(),
-                  child: Text(l10n.cancel),
+                      : () => Navigator.of(dialogContext).pop(),
                 ),
-                FilledButton(
+                InstrumentActionButton(
+                  label: l10n.actionCreate,
+                  loading: submitting,
                   onPressed: submitting
                       ? null
                       : () async {
@@ -752,10 +762,13 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                               name: name,
                             );
                             if (!mounted) return;
-                            Navigator.of(context).pop();
+                            Navigator.of(dialogContext).pop();
                             await _fetchVariants();
                             if (!mounted) return;
-                            showAppSnackBar(context, l10n.planDetailVariantCreated);
+                            showAppSnackBar(
+                              context,
+                              l10n.planDetailVariantCreated,
+                            );
                           } catch (e) {
                             setModalState(() {
                               submitting = false;
@@ -763,13 +776,6 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                             });
                           }
                         },
-                  child: submitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.actionCreate),
                 ),
               ],
             );
@@ -780,12 +786,14 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
   }
 
   Future<void> _applyPlan(BuildContext context, WidgetRef ref) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     try {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: isDark ? 0.64 : 0.40),
         builder: (context) => ApplyPlanWidget(
           plan: _currentPlan,
           userMaxList: _userMaxList,
@@ -2243,13 +2251,12 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
             : colors.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        radius: 22,
-      ),
-      child: Theme(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        borderRadius: BorderRadius.circular(22),
+        child: Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           initiallyExpanded:
@@ -2313,6 +2320,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
             ],
           ],
         ),
+      ),
       ),
     );
   }

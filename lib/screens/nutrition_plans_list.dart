@@ -7,6 +7,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -185,34 +186,29 @@ class _NutritionSessionCard extends StatelessWidget {
         ? dateRaw.split('T').first
         : 'UNSCHEDULED';
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'NUTRITION · $dateLabel',
-                        style: InstrumentTheme.microLabel(
-                          context,
-                          color: instrument.deloadAura,
-                        ).copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'NUTRITION · $dateLabel',
+                  style: InstrumentTheme.microLabel(
+                    context,
+                    color: instrument.deloadAura,
+                  ).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
                       color: scheme.onSurfaceVariant,
                     ),
                   ],
@@ -252,9 +248,6 @@ class _NutritionSessionCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
     );
   }
 }

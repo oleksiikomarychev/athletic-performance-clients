@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
@@ -22,10 +21,12 @@ import 'package:workout_app/services/logger_service.dart';
 import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
@@ -145,10 +146,24 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final instrument = InstrumentTheme.of(context);
     final dimensions = UiDimensions.of(context);
 
+    final selectedKey = _dateOnly(_selectedDay ?? DateTime.now());
+    final dayWorkouts = eventsByDay[selectedKey] ?? const <Workout>[];
+    final daySets = dayWorkouts
+        .expand((w) => w.exerciseInstances.expand((e) => e.sets))
+        .toList(growable: false);
+    final hasDayTelemetry =
+        daySets.isNotEmpty ||
+        dayWorkouts.any((w) => (w.effortSession ?? 0) > 0);
     final activePlan = planAsync.valueOrNull;
-    final env = activePlan != null
-        ? TrainingEnvironmentData.fromPlan(activePlan.calendarPlan)
-        : const TrainingEnvironmentData.idle();
+    final env = hasDayTelemetry
+        ? TrainingEnvironmentData.fromSets(
+            daySets,
+            fallbackSessionRpe: dayWorkouts.first.effortSession,
+            contextLabel: dayWorkouts.first.name,
+          )
+        : (activePlan != null
+            ? TrainingEnvironmentData.fromPlan(activePlan.calendarPlan)
+            : const TrainingEnvironmentData.idle());
     final accent = env.accentColor(instrument);
 
     return AssistantChatHost(
@@ -536,27 +551,27 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final instrument = InstrumentTheme.of(context);
     final accent = env.accentColor(instrument);
     return analyticsAsync.when(
-      loading: () => Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        height: 220,
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
+      loading: () => Padding(
+        padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           accentColor: accent,
-          radius: 22,
+          borderRadius: BorderRadius.circular(22),
+          height: 220,
+          child: const LoadingIndicator(),
         ),
-        child: const LoadingIndicator(),
       ),
-      error: (error, stack) => Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        height: 220,
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
+      error: (error, stack) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           accentColor: Theme.of(context).colorScheme.error,
-          radius: 22,
-        ),
-        child: ErrorMessage(
-          message: 'Failed to load analytics: $error',
-          onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
+          borderRadius: BorderRadius.circular(22),
+          height: 220,
+          child: ErrorMessage(
+            message: 'Failed to load analytics: $error',
+            onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
+          ),
         ),
       ),
       data: (resp) {
@@ -587,15 +602,11 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final hairline = (isDark ? instrument.hairlineBorder : colors.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accent,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: accent,
-          radius: 22,
-        ),
-        child: Column(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -664,7 +675,6 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
             ],
           ],
         ),
-      ),
     );
   }
 
@@ -678,22 +688,17 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final hairline = (isDark ? instrument.hairlineBorder : colors.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          radius: 22,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildDayHeaderContent(),
-            Container(height: 1, color: hairline),
-            _buildDayListContent(eventsByDay, hairline: hairline),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildDayHeaderContent(),
+          Container(height: 1, color: hairline),
+          _buildDayListContent(eventsByDay, hairline: hairline),
+        ],
       ),
     );
   }
@@ -845,80 +850,69 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final eventsByDay = ref.read(workoutsByDayProvider);
     final day = _selectedDay ?? _dateOnly(DateTime.now());
     final workouts = eventsByDay[day] ?? const <Workout>[];
-    showModalBottomSheet(
+    showInstrumentBottomSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+      eyebrow: 'DAY SCHEDULE',
+      title: DateFormat('EEEE, MMM d, yyyy').format(day),
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(UiDimensions.of(ctx).pagePadding, 8, UiDimensions.of(ctx).pagePadding, UiDimensions.of(ctx).cardPadding),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  DateFormat('EEEE, MMM d, yyyy').format(day),
-                  style: AppTextStyles.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (workouts.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Center(
-                      child: Text(AppLocalizations.of(context).noWorkouts),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemBuilder: (ctx, i) {
-                        final w = workouts[i];
-                        final st = _statusOf(w);
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: st.dotColor,
-                            radius: 6,
-                          ),
-                          title: Text(w.name),
-                          subtitle: Text(_timeOrDate(w)),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.open_in_new),
-                            onPressed: () async {
-                              if (w.id != null) {
-                                await Navigator.of(ctx).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        WorkoutDetailScreen(workoutId: w.id!),
-                                  ),
-                                );
-                                if (!mounted) return;
-                                await _refreshAfterWorkoutChange();
-                              }
-                            },
-                          ),
-                          onTap: () async {
-                            if (w.id != null) {
-                              await Navigator.of(ctx).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      WorkoutDetailScreen(workoutId: w.id!),
-                                ),
-                              );
-                              if (!mounted) return;
-                              await _refreshAfterWorkoutChange();
-                            }
-                          },
-                        );
-                      },
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemCount: workouts.length,
-                    ),
-                  ),
-              ],
-            ),
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            UiDimensions.of(ctx).pagePadding,
+            8,
+            UiDimensions.of(ctx).pagePadding,
+            UiDimensions.of(ctx).cardPadding,
           ),
+          child: workouts.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(AppLocalizations.of(context).noWorkouts),
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  itemBuilder: (ctx, i) {
+                    final w = workouts[i];
+                    final st = _statusOf(w);
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: st.dotColor,
+                        radius: 6,
+                      ),
+                      title: Text(w.name),
+                      subtitle: Text(_timeOrDate(w)),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.open_in_new),
+                        onPressed: () async {
+                          if (w.id != null) {
+                            await Navigator.of(ctx).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    WorkoutDetailScreen(workoutId: w.id!),
+                              ),
+                            );
+                            if (!mounted) return;
+                            await _refreshAfterWorkoutChange();
+                          }
+                        },
+                      ),
+                      onTap: () async {
+                        if (w.id != null) {
+                          await Navigator.of(ctx).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  WorkoutDetailScreen(workoutId: w.id!),
+                            ),
+                          );
+                          if (!mounted) return;
+                          await _refreshAfterWorkoutChange();
+                        }
+                      },
+                    );
+                  },
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemCount: workouts.length,
+                ),
         );
       },
     );
@@ -1126,15 +1120,12 @@ extension _APAnalytics on _ActivePlanScreenState {
                 ? interfaceConfig.slots.first
                 : MetricSlot.avgRpe);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: accent,
-          radius: 22,
-        ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+      child: InstrumentSurface(
+        tier: GlassTier.hero,
+        accentColor: accent,
+        borderRadius: BorderRadius.circular(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,

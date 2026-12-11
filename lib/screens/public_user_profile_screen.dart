@@ -15,6 +15,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/coach_rating_display.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/profile_sections.dart';
 import 'package:workout_app/widgets/review_card.dart';
@@ -285,11 +286,9 @@ class PublicUserProfileScreen extends ConsumerWidget {
           ),
           data: (response) {
             if (response.reviews.isEmpty) {
-              return Container(
-                decoration: InstrumentTheme.instrumentCardDecoration(
-                  context,
-                  radius: 18,
-                ),
+              return InstrumentSurface(
+                tier: GlassTier.card,
+                borderRadius: BorderRadius.circular(18),
                 padding: EdgeInsets.all(dims.cardPadding),
                 child: Center(
                   child: Text(

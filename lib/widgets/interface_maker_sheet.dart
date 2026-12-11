@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Descriptor for a floating pill inside [CanvasPillStrip].
 @immutable
@@ -171,18 +173,11 @@ class InterfaceMakerSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? InstrumentPalette.obsidianCardLow : scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(
-          top: BorderSide(
-            color: isDark ? instrument.hairlineBorder : scheme.outlineVariant,
-          ),
-        ),
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.modal,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      topBorderOnly: true,
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.78,
@@ -239,10 +234,10 @@ class InterfaceMakerSheet extends ConsumerWidget {
                 children: InterfacePreset.values
                     .map((preset) {
                       final selected = config.preset == preset;
-                      return ChoiceChip(
-                        label: Text(preset.localizedLabel(l10n)),
+                      return InstrumentSelectablePill(
+                        label: preset.localizedLabel(l10n),
                         selected: selected,
-                        onSelected: (_) => controller.applyPreset(preset),
+                        onTap: () => controller.applyPreset(preset),
                       );
                     })
                     .toList(growable: false),
