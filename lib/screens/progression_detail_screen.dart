@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/progression_template.dart';
 import 'package:workout_app/services/progression_service.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -50,7 +52,11 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
           _error = e.toString();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка загрузки шаблона: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).templateLoadError(e.toString()),
+            ),
+          ),
         );
       }
     }
@@ -65,9 +71,10 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
         'entities': {'template_id': widget.templateId},
       },
       builder: (context, openChat) {
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           appBar: PrimaryAppBar(
-            title: 'Детали шаблона',
+            title: l10n.templateDetailsTitle,
             onTitleTap: openChat,
             showBack: true,
             actions: [
@@ -75,7 +82,7 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
                 width: 48,
                 height: 48,
                 child: IconButton(
-                  tooltip: 'Обновить',
+                  tooltip: l10n.refresh,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     tapTargetSize: MaterialTapTargetSize.padded,
@@ -98,7 +105,7 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
     }
     if (_error != null) {
       return ErrorMessage(
-        message: 'Ошибка: $_error',
+        message: AppLocalizations.of(context).errorWithDetails(_error!),
         onRetry: _loadTemplate,
       );
     }
@@ -111,7 +118,9 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
         }
         if (templateSnapshot.hasError) {
           return ErrorMessage(
-            message: 'Ошибка: ${templateSnapshot.error}',
+            message: AppLocalizations.of(context).errorWithDetails(
+              templateSnapshot.error.toString(),
+            ),
             onRetry: _loadTemplate,
           );
         }
@@ -127,13 +136,10 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
+              InstrumentSurface(
+                tier: GlassTier.hero,
                 padding: EdgeInsets.all(dimensions.cardPadding),
-                decoration: InstrumentTheme.cardDecoration(
-                  context,
-                  color: colors.surfaceContainerLow,
-                  radius: 16,
-                ),
+                borderRadius: const BorderRadius.all(Radius.circular(20)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -154,18 +160,17 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
                         horizontal: 10,
                         vertical: 10,
                       ),
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
+                      decoration: BoxDecoration(
                         color: colors.surfaceContainerHighest.withValues(
                           alpha: 0.45,
                         ),
-                        radius: 12,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
                           Expanded(
                             child: _SpecTile(
-                              label: 'INTENSITY',
+                              label: AppLocalizations.of(context).intensityUpperLabel,
                               value: '${template.intensity}%',
                             ),
                           ),
@@ -178,7 +183,7 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
                           ),
                           Expanded(
                             child: _SpecTile(
-                              label: 'REPS',
+                              label: AppLocalizations.of(context).repsUpperLabel,
                               value: template.volume?.toString() ?? '—',
                             ),
                           ),
@@ -191,18 +196,15 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
               if (template.description != null &&
                   template.description!.isNotEmpty) ...[
                 SizedBox(height: dimensions.sectionGap),
-                Container(
+                InstrumentSurface(
+                  tier: GlassTier.card,
                   padding: EdgeInsets.all(dimensions.cardPadding),
-                  decoration: InstrumentTheme.cardDecoration(
-                    context,
-                    color: colors.surfaceContainerLow,
-                    radius: 14,
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(18)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ОПИСАНИЕ',
+                        AppLocalizations.of(context).descriptionSectionHeader,
                         style: InstrumentTheme.microLabel(context),
                       ),
                       const SizedBox(height: 6),

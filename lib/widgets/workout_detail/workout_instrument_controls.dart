@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Unified compact instrument control bar combining Active Session timer/actions
 /// and Readiness scaling controls in Execution Mode.
@@ -57,33 +59,21 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
     final dimensions = UiDimensions.of(context);
     final instrument = InstrumentTheme.of(context);
 
-    final Color sessionBg = isActiveSession
-        ? Color.alphaBlend(
-            instrument.successColor.withValues(alpha: 0.10),
-            scheme.surfaceContainerLow,
-          )
-        : scheme.surfaceContainerLow;
-    final Color sessionBorder = isActiveSession
-        ? instrument.successColor.withValues(alpha: 0.45)
-        : scheme.outlineVariant.withValues(alpha: 0.45);
-
-    return Container(
-      width: double.infinity,
-      margin: EdgeInsets.fromLTRB(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
         dimensions.pagePadding,
         dimensions.rowGap,
         dimensions.pagePadding,
         dimensions.rowGap,
       ),
-      padding: EdgeInsets.all(dimensions.cardPadding),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
-        color: sessionBg,
-        borderColor: sessionBorder,
+      child: InstrumentSurface(
+        tier: GlassTier.hero,
+        width: double.infinity,
+        padding: EdgeInsets.all(dimensions.cardPadding),
+        accentColor: isActiveSession ? instrument.successColor : null,
         borderWidth: isActiveSession ? 1.5 : 1.0,
-        radius: 16,
-      ),
-      child: Column(
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -108,6 +98,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
           ],
         ],
       ),
+    ),
     );
   }
 
@@ -201,7 +192,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.play_arrow_rounded, size: 18),
-            label: const Text('Start'),
+            label: Text(AppLocalizations.of(context).actionStart),
           )
         : Wrap(
             spacing: 6,
@@ -225,7 +216,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
                   side: BorderSide(color: scheme.error.withValues(alpha: 0.6)),
                 ),
                 icon: const Icon(Icons.stop_circle_outlined, size: 16),
-                label: const Text('Cancel'),
+                label: Text(AppLocalizations.of(context).cancel),
               ),
               SizedBox(
                 width: 48,
@@ -233,7 +224,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
                 child: IconButton(
                   onPressed: isBusy ? null : onCompleteAllSets,
                   icon: const Icon(Icons.playlist_add_check_rounded, size: 22),
-                  tooltip: 'Mark all as completed',
+                  tooltip: AppLocalizations.of(context).workoutMarkAllCompletedTooltip,
                   color: instrument.successColor,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
@@ -260,7 +251,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.check_circle_outline, size: 16),
-                label: const Text('Finish'),
+                label: Text(AppLocalizations.of(context).actionFinish),
               ),
             ],
           );
@@ -330,7 +321,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
           child: IconButton(
             icon: const Icon(Icons.remove, size: 18),
             color: scheme.primary,
-            tooltip: 'Уменьшить',
+            tooltip: AppLocalizations.of(context).tooltipDecrease,
             style: IconButton.styleFrom(
               minimumSize: const Size(48, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -341,10 +332,9 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minWidth: 36),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: InstrumentTheme.cardDecoration(
-            context,
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-            radius: 8,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             readinessScore.toString(),
@@ -364,7 +354,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
           child: IconButton(
             icon: const Icon(Icons.add, size: 18),
             color: scheme.primary,
-            tooltip: 'Увеличить',
+            tooltip: AppLocalizations.of(context).workoutDetailIncreaseTooltip,
             style: IconButton.styleFrom(
               minimumSize: const Size(48, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -391,7 +381,7 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Применить'),
+              : Text(AppLocalizations.of(context).apply),
         ),
       ],
     );
@@ -516,7 +506,7 @@ class ExerciseSummaryHeader extends StatelessWidget {
               child: IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 color: scheme.error,
-                tooltip: 'Delete exercise',
+                tooltip: AppLocalizations.of(context).deleteExerciseTooltip,
                 style: IconButton.styleFrom(
                   minimumSize: const Size(48, 48),
                   tapTargetSize: MaterialTapTargetSize.padded,
@@ -661,9 +651,6 @@ class SetCapsuleRow extends StatelessWidget {
             scheme.surfaceContainerLow,
           )
         : scheme.surfaceContainerLowest.withValues(alpha: 0.45);
-    final Color rowBorder = isCompleted
-        ? instrument.successColor.withValues(alpha: 0.45)
-        : scheme.outlineVariant.withValues(alpha: 0.3);
 
     final Color rpeColor = instrument.colorForRpe(currentRpeValue, scheme);
     final bool hasRpe = currentRpeValue != null && currentRpeValue! > 0;
@@ -673,11 +660,9 @@ class SetCapsuleRow extends StatelessWidget {
         horizontal: dimensions.rowGap,
         vertical: 4,
       ),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: rowBg,
-        borderColor: rowBorder,
-        radius: 12,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Material(
         color: Colors.transparent,
@@ -771,7 +756,7 @@ class SetCapsuleRow extends StatelessWidget {
                     color: scheme.onSurfaceVariant,
                     onPressed: isBusy ? null : onDelete,
                     padding: EdgeInsets.zero,
-                    tooltip: 'Delete set',
+                    tooltip: AppLocalizations.of(context).deleteSetTooltip,
                     style: IconButton.styleFrom(
                       minimumSize: const Size(48, 48),
                       tapTargetSize: MaterialTapTargetSize.padded,

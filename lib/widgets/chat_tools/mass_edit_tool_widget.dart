@@ -5,6 +5,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/chat_provider.dart';
 import 'package:workout_app/providers/target_data_providers.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class ToolResultCard extends ConsumerWidget {
   const ToolResultCard({
@@ -36,13 +37,10 @@ class ToolResultCard extends ConsumerWidget {
         (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
             .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: accent,
-        radius: 20,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accent,
+      borderRadius: BorderRadius.circular(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

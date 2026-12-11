@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Variants for [InstrumentActionButton].
 enum InstrumentActionVariant { primary, secondary, destructive }
@@ -363,16 +364,10 @@ class InstrumentDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
-        child: Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: accentColor,
-            radius: 22,
-            fillColor: isDark
-                ? InstrumentPalette.obsidianCardLow
-                : scheme.surface,
-          ),
-          clipBehavior: Clip.antiAlias,
+        child: InstrumentSurface(
+          tier: GlassTier.modal,
+          accentColor: accentColor,
+          borderRadius: BorderRadius.circular(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -505,15 +500,10 @@ class InstrumentBottomSheetShell extends StatelessWidget {
             .withValues(alpha: isDark ? 0.85 : 0.55);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? InstrumentPalette.obsidianCardLow : scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(
-          top: BorderSide(color: hairline, width: 1.0),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.modal,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      topBorderOnly: true,
       child: SafeArea(
         top: false,
         child: Padding(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class ErrorMessage extends StatelessWidget {
   final String message;
@@ -18,14 +19,12 @@ class ErrorMessage extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Container(
+        child: InstrumentSurface(
+          tier: GlassTier.card,
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(20),
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: danger,
-            radius: 20,
-          ),
+          accentColor: danger,
+          borderRadius: BorderRadius.circular(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

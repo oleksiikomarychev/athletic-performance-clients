@@ -6,6 +6,7 @@ import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
@@ -17,7 +18,9 @@ import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/services/workout_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -321,47 +324,66 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
     final notesController = TextEditingController();
     bool startNow = false;
 
-    await showDialog(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) {
-          return AlertDialog(
-            title: const Text('Create Workout'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _nameController,
-                    decoration: const InputDecoration(labelText: 'Name *'),
+          final l10n = AppLocalizations.of(ctx);
+          return InstrumentDialog(
+            eyebrow: 'WORKOUT',
+            title: l10n.workoutsCreateTitle,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _nameController,
+                  decoration: InstrumentTheme.inputDecoration(
+                    ctx,
+                    labelText: 'Name *',
                   ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: notesController,
-                    decoration: const InputDecoration(labelText: 'Notes'),
-                    maxLines: 3,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notesController,
+                  decoration: InstrumentTheme.inputDecoration(
+                    ctx,
+                    labelText: 'Notes',
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: startNow,
-                        onChanged: (v) =>
-                            setStateDialog(() => startNow = v ?? false),
-                      ),
-                      const Text('Start now (sets started_at)'),
-                    ],
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setStateDialog(() => startNow = !startNow),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: startNow,
+                          onChanged: (v) =>
+                              setStateDialog(() => startNow = v ?? false),
+                        ),
+                        const Expanded(
+                          child: Text('Start now (sets started_at)'),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             actions: [
-              TextButton(
+              InstrumentActionButton(
+                label: l10n.cancel,
+                variant: InstrumentActionVariant.secondary,
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
               ),
-              ElevatedButton(
+              InstrumentActionButton(
+                label: l10n.actionCreate,
                 onPressed: () async {
                   String? emptyToNull(String s) =>
                       s.trim().isEmpty ? null : s.trim();
@@ -421,13 +443,13 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                     );
                   }
                 },
-                child: const Text('Create'),
               ),
             ],
           );
         },
       ),
     );
+    notesController.dispose();
   }
 
   void _openActivePlan() {
@@ -465,24 +487,25 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
   Future<void> _deleteManualWorkout(Workout workout) async {
     final workoutId = workout.id;
     if (workoutId == null) return;
-    final confirmed = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Удалить тренировку?'),
-        content: const Text(
-          'Вы уверены, что хотите удалить эту ручную тренировку?',
+      eyebrow: 'WORKOUT',
+      title: l10n.workoutsDeleteTitle,
+      message: l10n.workoutsDeleteConfirm,
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (ctx) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Отмена'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Удалить'),
-          ),
-        ],
-      ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
     );
     if (confirmed == true && mounted) {
       await ref
@@ -526,7 +549,9 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   ),
                   items: [
                     CanvasPillItem(
-                      label: InterfacePreset.powerlifter.label,
+                      label: InterfacePreset.powerlifter.localizedLabel(
+                        AppLocalizations.of(context),
+                      ),
                       selected:
                           interfaceConfig.preset == InterfacePreset.powerlifter,
                       accentColor: accent,
@@ -535,7 +560,9 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                           .applyPreset(InterfacePreset.powerlifter),
                     ),
                     CanvasPillItem(
-                      label: InterfacePreset.volume.label,
+                      label: InterfacePreset.volume.localizedLabel(
+                        AppLocalizations.of(context),
+                      ),
                       selected:
                           interfaceConfig.preset == InterfacePreset.volume,
                       accentColor: accent,
@@ -544,7 +571,9 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                           .applyPreset(InterfacePreset.volume),
                     ),
                     CanvasPillItem(
-                      label: InterfacePreset.minimalist.label,
+                      label: InterfacePreset.minimalist.localizedLabel(
+                        AppLocalizations.of(context),
+                      ),
                       selected:
                           interfaceConfig.preset == InterfacePreset.minimalist,
                       accentColor: accent,
@@ -553,12 +582,12 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                           .applyPreset(InterfacePreset.minimalist),
                     ),
                     CanvasPillItem(
-                      label: 'Сетка',
+                      label: AppLocalizations.of(context).gridPillLabel,
                       icon: Icons.grid_view_rounded,
                       onTap: () => InterfaceMakerSheet.show(context),
                     ),
                     CanvasPillItem(
-                      label: 'План',
+                      label: AppLocalizations.of(context).planPillLabel,
                       icon: Icons.calendar_today_outlined,
                       onTap: _openActivePlan,
                     ),
@@ -577,24 +606,22 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   dimensions.sectionGap,
                 ),
                 child: nextWorkoutAsync.when(
-                  loading: () => Container(
+                  loading: () => InstrumentSurface(
+                    tier: GlassTier.hero,
+                    accentColor: accent,
+                    borderRadius: BorderRadius.circular(22),
                     padding: EdgeInsets.all(dimensions.cardPadding + 8),
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: accent,
-                      radius: 22,
-                    ),
                     child: const Center(child: CircularProgressIndicator()),
                   ),
-                  error: (err, _) => Container(
+                  error: (err, _) => InstrumentSurface(
+                    tier: GlassTier.hero,
+                    accentColor: scheme.error,
+                    borderRadius: BorderRadius.circular(22),
                     padding: EdgeInsets.all(dimensions.cardPadding + 2),
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: scheme.error,
-                      radius: 22,
-                    ),
                     child: Text(
-                      'Ошибка загрузки плана: $err',
+                      AppLocalizations.of(context).workoutsPlanLoadError(
+                        err.toString(),
+                      ),
                       style: TextStyle(color: scheme.error),
                     ),
                   ),
@@ -666,11 +693,11 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
         return AmbientScaffoldShell(
           environment: env,
           appBar: PrimaryAppBar.main(
-            title: 'Тренировки',
+            title: AppLocalizations.of(context).workoutListTitle,
             onTitleTap: openChat,
             actions: [
               IconButton(
-                tooltip: 'Профиль',
+                tooltip: AppLocalizations.of(context).profile,
                 icon: const Icon(Icons.account_circle_outlined),
                 onPressed: () async {
                   await Navigator.of(context).push(

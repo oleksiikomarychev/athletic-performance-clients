@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class BottomNavBarItem {
   final IconData icon;
@@ -88,41 +88,34 @@ class CustomBottomNavBar extends StatelessWidget {
             ),
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: ClipRRect(
+              child: InstrumentSurface(
+                tier: GlassTier.chrome,
                 borderRadius: BorderRadius.circular(999),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: isDark || backgroundColor != null ? dockFill : null,
-                      gradient: isDark || backgroundColor != null
-                          ? null
-                          : LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: AppGradients.blue.colors
-                                  .map((c) => c.withValues(alpha: 0.86))
-                                  .toList(growable: false),
-                            ),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: dockBorder, width: 1.0),
-                    ),
-                    child: SizedBox(
-                      height: barHeight - 6,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(
-                          items.length,
-                          (index) => Expanded(
-                            child: _buildNavItem(
-                              context: context,
-                              item: items[index],
-                              isSelected: index == currentIndex,
-                              onTap: () => onTap(index),
-                            ),
-                          ),
+                constraints: const BoxConstraints(maxWidth: 600),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                fillColor: isDark || backgroundColor != null ? dockFill : null,
+                fillGradient: isDark || backgroundColor != null
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: AppGradients.blue.colors
+                            .map((c) => c.withValues(alpha: 0.86))
+                            .toList(growable: false),
+                      ),
+                borderColor: dockBorder,
+                child: SizedBox(
+                  height: barHeight - 6,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(
+                      items.length,
+                      (index) => Expanded(
+                        child: _buildNavItem(
+                          context: context,
+                          item: items[index],
+                          isSelected: index == currentIndex,
+                          onTap: () => onTap(index),
                         ),
                       ),
                     ),

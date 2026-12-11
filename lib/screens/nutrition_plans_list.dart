@@ -7,6 +7,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -86,7 +87,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
               IconButton(
                 onPressed: _createSession,
                 icon: const Icon(Icons.add_rounded),
-                tooltip: 'Create session',
+                tooltip: l10n.createSessionTooltip,
               ),
             ],
           ),
@@ -114,7 +115,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
       return Padding(
         padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
         child: ErrorMessage(
-          message: 'Failed to load nutrition sessions: $_errorMessage',
+          message: l10n.failedToLoadNutritionSessions('$_errorMessage'),
           onRetry: _loadSessions,
         ),
       );
@@ -130,7 +131,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
             title: l10n.nutritionSessionsEmpty,
             description: l10n.nutritionSessionsEmptyDesc,
             action: InstrumentActionButton(
-              label: 'Create Session',
+              label: l10n.createSessionButton,
               icon: Icons.add_rounded,
               onPressed: _createSession,
             ),
@@ -185,34 +186,29 @@ class _NutritionSessionCard extends StatelessWidget {
         ? dateRaw.split('T').first
         : 'UNSCHEDULED';
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(context),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'NUTRITION · $dateLabel',
-                        style: InstrumentTheme.microLabel(
-                          context,
-                          color: instrument.deloadAura,
-                        ).copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'NUTRITION · $dateLabel',
+                  style: InstrumentTheme.microLabel(
+                    context,
+                    color: instrument.deloadAura,
+                  ).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
                       color: scheme.onSurfaceVariant,
                     ),
                   ],
@@ -252,9 +248,6 @@ class _NutritionSessionCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
     );
   }
 }

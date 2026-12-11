@@ -8,6 +8,7 @@ import 'package:workout_app/models/user_stats.dart';
 import 'package:workout_app/providers/app_theme_mode_provider.dart';
 import 'package:workout_app/providers/app_ui_density_provider.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/profile_sections.dart';
 import 'package:workout_app/widgets/calendar_plan_card.dart';
 import 'package:workout_app/models/calendar_plan.dart';
@@ -20,6 +21,8 @@ void main() {
 
     for (final density in UiDensity.values) {
       await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.darkTheme(density: density),
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -111,17 +114,15 @@ void main() {
       final value = tester.widget<Text>(find.text('8'));
       expect(value.style?.color, instrument.workingAura);
       expect(find.text('PROFILE TELEMETRY'), findsOneWidget);
-      final card = tester.widget<Container>(
+      final surface = tester.widget<InstrumentSurface>(
         find
-            .ancestor(of: find.text('PROFILE TELEMETRY'), matching: find.byType(Container))
+            .ancestor(
+              of: find.text('PROFILE TELEMETRY'),
+              matching: find.byType(InstrumentSurface),
+            )
             .first,
       );
-      final decoration = card.decoration as BoxDecoration;
-      expect(
-        decoration.color,
-        theme.colorScheme.surfaceContainerLow,
-      );
-      expect(decoration.border, isNotNull);
+      expect(surface.tier, GlassTier.card);
     }
   });
 }

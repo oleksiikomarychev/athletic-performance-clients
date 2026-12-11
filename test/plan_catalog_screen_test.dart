@@ -88,22 +88,22 @@ void main() {
     tester,
   ) async {
     final api = await mount(tester);
-    await tester.tap(find.byTooltip('Фильтры'));
+    await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('strength (1)'));
     await tester.pumpAndSettle();
     expect(api.queries.last['goals'], ['strength']);
-    await tester.tap(find.byTooltip('Закрыть'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsNothing);
-    await tester.tap(find.byTooltip('Фильтры'));
+    await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
     expect(api.queries.last.containsKey('goals'), false);
     await tester.tap(find.text('strength (1)'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Применить'));
+    await tester.ensureVisible(find.text('Apply'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Применить'));
+    await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(api.queries.last['goals'], ['strength']);
     final chip = tester.widget<InputChip>(find.byType(InputChip));
@@ -124,7 +124,7 @@ void main() {
     await tester.tap(find.text('Starting Strength'));
     await tester.pumpAndSettle();
     expect(api.detailRequests, 1);
-    expect(find.textContaining('Не удалось открыть план'), findsOneWidget);
+    expect(find.textContaining('Failed to open plan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -132,7 +132,7 @@ void main() {
     tester,
   ) async {
     await mount(tester, scale: 2);
-    await tester.tap(find.byTooltip('Фильтры'));
+    await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
     await tester.drag(
       find.byType(SingleChildScrollView).last,
@@ -140,6 +140,72 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Применить'), findsOneWidget);
+    expect(find.text('Apply'), findsOneWidget);
   });
+
+  testWidgets('collapses header widgets and fades items smoothly on scroll', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _MultiItemCatalogApi();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(api)],
+        child: MaterialApp(
+          theme: AppTheme.darkTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CalendarPlansScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Found: 12'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -260));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byTooltip('Filters'), findsOneWidget);
+  });
+}
+
+class _MultiItemCatalogApi extends ApiClient {
+  @override
+  Future<dynamic> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
+  }) async {
+    return {
+      'items': [
+        for (int i = 1; i <= 12; i++)
+          {
+            'id': i,
+            'name': 'Strength Plan $i',
+            'duration_weeks': 4 + (i % 4),
+            'primary_goal': 'strength',
+            'intended_experience_level': 'intermediate',
+            'intended_frequency_per_week': 4,
+          },
+      ],
+      'total': 12,
+      'facets': {
+        'duration_weeks': [
+          {'value': 4, 'count': 12},
+        ],
+        'goals': [
+          {'value': 'strength', 'count': 12},
+        ],
+        'frequencies': [
+          {'value': 4, 'count': 12},
+        ],
+        'levels': [
+          {'value': 'intermediate', 'count': 12},
+        ],
+      },
+    };
+  }
 }

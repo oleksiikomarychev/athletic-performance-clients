@@ -11,6 +11,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -99,7 +100,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
 
     final submitted = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'CATALOG ENTRY',
+      eyebrow: l10n.catalogEntryEyebrow,
       title: l10n.exerciseListAddExerciseTitle,
       content: StatefulBuilder(
         builder: (context, setModalState) {
@@ -232,7 +233,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     final instrument = InstrumentTheme.of(context);
     final confirm = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'DESTRUCTIVE ACTION',
+      eyebrow: l10n.destructiveActionEyebrow,
       title: l10n.exerciseListDeleteExerciseTitle,
       message: l10n.exerciseListDeleteExerciseBody,
       accentColor: instrument.peakEffortColor,
@@ -333,7 +334,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     items: [
                       CanvasPillItem(
-                        label: 'All',
+                        label: l10n.allLabel,
                         selected: _selectedMuscleGroup == null,
                         onTap: () => _onMuscleGroupChanged(null),
                       ),
@@ -377,7 +378,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         child: EmptyState(
           icon: Icons.fitness_center_rounded,
           title: l10n.exerciseListEmpty,
-          description: 'Try changing the filter or add a new exercise',
+          description: l10n.tryChangingFilterOrAddExercise,
           action: InstrumentActionButton(
             label: l10n.exerciseListAddExerciseTitle,
             icon: Icons.add_rounded,
@@ -394,9 +395,8 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(context),
-          clipBehavior: Clip.antiAlias,
+        InstrumentSurface(
+          tier: GlassTier.card,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

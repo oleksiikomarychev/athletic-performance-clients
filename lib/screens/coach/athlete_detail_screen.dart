@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/crm_analytics.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
@@ -11,6 +12,7 @@ import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -94,9 +96,10 @@ class AthleteDetailScreen extends ConsumerWidget {
 
     return AssistantChatHost(
       initialMessage:
-          'Открываю ассистента из AthleteDetailScreen. Используй контекст v1 для анализа метрик и тренда атлета.',
+          'Opening assistant from AthleteDetailScreen. Use v1 context to analyze athlete metrics and trends.',
       contextBuilder: buildChatContext,
       builder: (context, openChat) {
+        final l10n = AppLocalizations.of(context);
         return AmbientScaffoldShell(
           environment: env,
           appBar: PrimaryAppBar(
@@ -106,7 +109,7 @@ class AthleteDetailScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh),
-                tooltip: 'Refresh',
+                tooltip: l10n.refresh,
                 onPressed: () {
                   ref.invalidate(athleteDetailedAnalyticsProvider(athleteId));
                 },
@@ -156,13 +159,10 @@ class AthleteDetailScreen extends ConsumerWidget {
                     AmbientScaffoldShell.bottomContentInset(context),
                   ),
                   children: [
-                    Container(
-                      decoration: InstrumentTheme.instrumentCardDecoration(
-                        context,
-                        accentColor: instrument.workingAura,
-                        radius: 22,
-                      ),
-                      clipBehavior: Clip.antiAlias,
+                    InstrumentSurface(
+                      tier: GlassTier.hero,
+                      accentColor: instrument.workingAura,
+                      borderRadius: BorderRadius.circular(22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -218,12 +218,12 @@ class AthleteDetailScreen extends ConsumerWidget {
                               cells: [
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.setsCount,
-                                  label: 'SESSIONS',
+                                  label: l10n.sessionsUpperLabel,
                                   value: '${details.sessionsCount}',
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.tonnage,
-                                  label: 'VOLUME',
+                                  label: l10n.volumeUpperLabel,
                                   value:
                                       details.totalVolume?.toStringAsFixed(1) ??
                                       '—',
@@ -231,7 +231,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.frequencyPerWeek,
-                                  label: 'SESS / WK',
+                                  label: l10n.sessPerWeekUpperLabel,
                                   value:
                                       details.sessionsPerWeek?.toStringAsFixed(
                                         1,
@@ -240,7 +240,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.density,
-                                  label: 'PLAN %',
+                                  label: l10n.planPercentUpperLabel,
                                   value: adherencePct,
                                   valueColor: (details.planAdherence ?? 0) >= 0.8
                                       ? instrument.successColor
@@ -256,14 +256,14 @@ class AthleteDetailScreen extends ConsumerWidget {
                               cells: [
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.peakIntensity,
-                                  label: 'INTENSITY',
+                                  label: l10n.intensityUpperLabel,
                                   value:
                                       details.avgIntensity?.toStringAsFixed(1) ??
                                       '—',
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.avgRpe,
-                                  label: 'AVG RPE',
+                                  label: l10n.avgRpeUpperLabel,
                                   value:
                                       details.avgEffort?.toStringAsFixed(1) ??
                                       '—',
@@ -274,12 +274,12 @@ class AthleteDetailScreen extends ConsumerWidget {
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.durationWeeks,
-                                  label: 'LAST DAY',
+                                  label: l10n.lastDayUpperLabel,
                                   value: lastWorkoutText,
                                 ),
                                 InstrumentMetricCellData(
                                   slot: MetricSlot.kpsh,
-                                  label: 'DAYS GAP',
+                                  label: l10n.daysGapUpperLabel,
                                   value: details.daysSinceLastWorkout != null
                                       ? '${details.daysSinceLastWorkout}d'
                                       : '—',
@@ -293,11 +293,9 @@ class AthleteDetailScreen extends ConsumerWidget {
                     if (details.effortDistribution != null &&
                         details.effortDistribution!.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        decoration: InstrumentTheme.instrumentCardDecoration(
-                          context,
-                          radius: 22,
-                        ),
+                      InstrumentSurface(
+                        tier: GlassTier.card,
+                        borderRadius: BorderRadius.circular(22),
                         padding: EdgeInsets.all(dims.cardPadding),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,12 +317,9 @@ class AthleteDetailScreen extends ConsumerWidget {
                     ],
                     if (details.trend.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        decoration: InstrumentTheme.instrumentCardDecoration(
-                          context,
-                          radius: 22,
-                        ),
-                        clipBehavior: Clip.antiAlias,
+                      InstrumentSurface(
+                        tier: GlassTier.card,
+                        borderRadius: BorderRadius.circular(22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

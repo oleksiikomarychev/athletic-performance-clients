@@ -8,6 +8,7 @@ import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/config/theme/app_theme.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/models/calendar_plan_summary.dart';
@@ -176,6 +177,8 @@ void main() {
 
             await tester.pumpWidget(
               MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
                 theme: appTheme,
                 home: MediaQuery(
                   data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
@@ -301,6 +304,8 @@ void main() {
 
       Widget buildRow(String? derivedField) {
         return MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.darkTheme(density: UiDensity.compact),
           home: Scaffold(
             body: SetCapsuleRow(
@@ -349,6 +354,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.darkTheme(density: UiDensity.compact),
           home: Scaffold(
             body: ListView(
@@ -413,9 +420,9 @@ void main() {
               matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
             )
             .first,
-        'Применить': find
+        'Apply': find
             .ancestor(
-              of: find.text('Применить'),
+              of: find.text('Apply'),
               matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
             )
             .first,
@@ -458,6 +465,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.darkTheme(density: UiDensity.compact),
           home: Scaffold(
             body: Column(
@@ -502,6 +511,8 @@ void main() {
 
             await tester.pumpWidget(
               MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
                 theme: appTheme,
                 home: MediaQuery(
                   data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
@@ -610,6 +621,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.darkTheme(density: UiDensity.compact),
             home: const Scaffold(
               body: SizedBox(
@@ -660,6 +673,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.lightTheme(density: UiDensity.compact),
             home: const Scaffold(
               body: SizedBox(
@@ -763,6 +778,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.lightTheme(density: UiDensity.compact),
             home: MediaQuery(
               data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
@@ -831,6 +848,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.darkTheme(density: UiDensity.compact),
             home: MediaQuery(
               data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
@@ -846,9 +865,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Bench Press Competition Pause'), findsOneWidget);
-        expect(find.text('Заменить'), findsOneWidget);
-        expect(find.text('Подход'), findsOneWidget);
-        expect(find.text('Массово'), findsOneWidget);
+        expect(find.text('Replace'), findsOneWidget);
+        expect(find.text('Set'), findsOneWidget);
+        expect(find.text('Bulk'), findsOneWidget);
       },
     );
 
@@ -861,6 +880,8 @@ void main() {
               : AppTheme.lightTheme(density: UiDensity.compact);
           await tester.pumpWidget(
             MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
               theme: theme,
               home: Scaffold(
                 appBar: PrimaryAppBar.main(
@@ -920,6 +941,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.darkTheme(density: UiDensity.compact),
             home: MediaQuery(
               data: const MediaQueryData(
@@ -970,7 +993,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 450));
         expect(tester.takeException(), isNull);
 
-        // Max Border Depth = 1 inside WorkoutHeroInstrumentCard (outer card only).
+        // Max Border Depth = 1 inside WorkoutHeroInstrumentCard (outer InstrumentSurface only).
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutHeroInstrumentCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final heroContainers = tester.widgetList<Container>(
           find.descendant(
             of: find.byType(WorkoutHeroInstrumentCard),
@@ -983,9 +1013,16 @@ void main() {
               d.border != null &&
               d.shape == BoxShape.rectangle;
         }).toList();
-        expect(heroBorders.length, 1);
+        expect(heroBorders, isEmpty);
 
-        // Max Border Depth = 1 inside WorkoutLibraryInstrumentModule (outer card only).
+        // Max Border Depth = 1 inside WorkoutLibraryInstrumentModule (outer InstrumentSurface only).
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutLibraryInstrumentModule),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final libContainers = tester.widgetList<Container>(
           find.descendant(
             of: find.byType(WorkoutLibraryInstrumentModule),
@@ -998,13 +1035,13 @@ void main() {
               d.border != null &&
               d.shape == BoxShape.rectangle;
         }).toList();
-        expect(libBorders.length, 1);
+        expect(libBorders, isEmpty);
 
         // Tapping a matrix cell switches the spark wave immediately.
-        await tester.tap(find.text('КПШ'));
+        await tester.tap(find.text('REPS'));
         await tester.pump(const Duration(milliseconds: 450));
         expect(tappedSlot, MetricSlot.kpsh);
-        expect(find.text('SESSION WAVE · КПШ'), findsOneWidget);
+        expect(find.text('SESSION WAVE · REPS'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1027,6 +1064,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.darkTheme(density: UiDensity.compact),
             home: MediaQuery(
               data: const MediaQueryData(
@@ -1156,6 +1195,13 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(Card), findsNothing);
 
+        expect(
+          find.descendant(
+            of: find.byType(ToolResultCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final toolBorders = tester
             .widgetList<Container>(
               find.descendant(
@@ -1170,8 +1216,15 @@ void main() {
                   d.shape == BoxShape.rectangle;
             })
             .toList();
-        expect(toolBorders.length, 1);
+        expect(toolBorders, isEmpty);
 
+        expect(
+          find.descendant(
+            of: find.byType(ReviewCard),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
         final reviewBorders = tester
             .widgetList<Container>(
               find.descendant(
@@ -1186,7 +1239,7 @@ void main() {
                   d.shape == BoxShape.rectangle;
             })
             .toList();
-        expect(reviewBorders.length, 1);
+        expect(reviewBorders, isEmpty);
       },
     );
 

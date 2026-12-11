@@ -6,6 +6,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/providers/chat_provider.dart';
 import 'package:workout_app/screens/chat_screen.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class AssistantChatOverlay extends StatefulWidget {
   const AssistantChatOverlay({
@@ -77,10 +78,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay> {
     }
 
     final isWide = Responsive.isWide(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final scrimColor = Colors.black.withValues(alpha: isWide ? 0.28 : 0.34);
 
@@ -113,18 +111,10 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay> {
                   padding: isWide
                       ? const EdgeInsets.fromLTRB(12, 12, 16, 12)
                       : const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  child: Container(
-                    decoration: InstrumentTheme.instrumentCardDecoration(
-                      context,
-                      accentColor: instrument.workingAura,
-                      radius: 24,
-                      fillColor: isDark
-                          ? InstrumentPalette.obsidianCardLow.withValues(
-                              alpha: 0.94,
-                            )
-                          : scheme.surface.withValues(alpha: 0.95),
-                    ),
-                    clipBehavior: Clip.antiAlias,
+                  child: InstrumentSurface(
+                    tier: GlassTier.modal,
+                    accentColor: instrument.workingAura,
+                    borderRadius: BorderRadius.circular(24),
                     child: const Material(
                       type: MaterialType.transparency,
                       child: ChatScreen(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -33,14 +34,12 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: padding ?? const EdgeInsets.all(24.0),
-        child: Container(
+        child: InstrumentSurface(
+          tier: GlassTier.card,
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(24),
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: effectiveColor,
-            radius: 22,
-          ),
+          accentColor: effectiveColor,
+          borderRadius: BorderRadius.circular(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -103,14 +102,12 @@ class ErrorState extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: padding ?? const EdgeInsets.all(24.0),
-        child: Container(
+        child: InstrumentSurface(
+          tier: GlassTier.card,
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(24),
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: danger,
-            radius: 22,
-          ),
+          accentColor: danger,
+          borderRadius: BorderRadius.circular(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,

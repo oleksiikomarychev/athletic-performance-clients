@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/empty_state.dart';
@@ -82,10 +85,22 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
       final data = await _fetchWeakMuscleAnalysis(useLlm: true);
       if (!mounted) return;
 
-      await showModalBottomSheet(
+      await showInstrumentBottomSheet<void>(
         context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
+        eyebrow: 'ANALYSIS',
+        title: AppLocalizations.of(context).userMaxWeakMusclesTitle,
+        heightFactor: 0.78,
+        headerActions: data['llm_enabled'] == true
+            ? [
+                Tooltip(
+                  message: AppLocalizations.of(context).userMaxLlmEnriched,
+                  child: const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Icon(Icons.smart_toy_outlined),
+                  ),
+                ),
+              ]
+            : null,
         builder: (ctx) {
           final weak = (data['weak_muscles'] as List?) ?? const [];
           final muscleStrength =
@@ -93,43 +108,20 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
               const {};
           final trends =
               (data['trend'] as Map?)?.cast<String, dynamic>() ?? const {};
-          final llmEnabled = data['llm_enabled'] == true;
           final anomalies = (data['anomalies'] as List?) ?? const [];
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.75,
-            minChildSize: 0.5,
-            builder: (_, controller) => Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 8.0,
-              ),
-              child: ListView(
-                controller: controller,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Анализ слабых мышц',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      if (llmEnabled)
-                        const Tooltip(
-                          message: 'LLM обогащение включено',
-                          child: Icon(Icons.smart_toy_outlined),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+          return ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 12.0,
+            ),
+            children: [
                   Text(
-                    'Топ слабых мышц',
+                    AppLocalizations.of(context).userMaxTopWeakMuscles,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   if (weak.isEmpty)
-                    const Text('Нет данных')
+                    Text(AppLocalizations.of(context).noData)
                   else
                     ...weak.map((w) {
                       final m = w as Map;
@@ -148,12 +140,12 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                     }),
                   const Divider(height: 24),
                   Text(
-                    'Сила по мышцам',
+                    AppLocalizations.of(context).userMaxStrengthByMuscle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   if (muscleStrength.isEmpty)
-                    const Text('Нет данных')
+                    Text(AppLocalizations.of(context).noData)
                   else
                     ...(muscleStrength.entries.toList()
                           ..sort((a, b) => (a.key).compareTo(b.key)))
@@ -170,12 +162,12 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         ),
                   const Divider(height: 24),
                   Text(
-                    'Тренды',
+                    AppLocalizations.of(context).userMaxTrends,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   if (trends.isEmpty)
-                    const Text('Нет данных')
+                    Text(AppLocalizations.of(context).noData)
                   else
                     ...trends.entries.map((e) {
                       final v = (e.value as Map).cast<String, dynamic>();
@@ -193,24 +185,28 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                     }),
                   const Divider(height: 24),
                   Text(
-                    'Аномалии',
+                    AppLocalizations.of(context).userMaxAnomalies,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    anomalies.isEmpty ? 'Не обнаружены' : anomalies.join(', '),
+                    anomalies.isEmpty
+                        ? AppLocalizations.of(context).userMaxNoneDetected
+                        : anomalies.join(', '),
                   ),
-                ],
-              ),
-            ),
+            ],
           );
         },
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Ошибка анализа: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).userMaxAnalysisError(e.toString()),
+          ),
+        ),
+      );
     }
   }
 
@@ -224,28 +220,35 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
   String _exerciseTitle(UserMax max) {
     if (max.exerciseName.isNotEmpty) return max.exerciseName;
     if (max.name.isNotEmpty) return max.name;
-    return 'Упражнение ${max.exerciseId}';
+    return AppLocalizations.of(context).userMaxExerciseFallback(
+      max.exerciseId.toString(),
+    );
   }
 
   Future<void> _deleteUserMax(UserMax max) async {
-    final confirmed = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Удалить максимум?'),
-        content: Text(
-          '${_exerciseTitle(max)}\n${max.maxWeight} кг × ${max.repMax} повторений',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Отмена'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Удалить'),
-          ),
-        ],
+      eyebrow: '1RM',
+      title: l10n.userMaxDeleteTitle,
+      message: l10n.userMaxDeleteBody(
+        _exerciseTitle(max),
+        max.repMax.toString(),
+        max.maxWeight.toString(),
       ),
+      accentColor: InstrumentTheme.of(context).peakEffortColor,
+      actionsBuilder: (dialogContext) => [
+        InstrumentActionButton(
+          label: l10n.cancel,
+          variant: InstrumentActionVariant.secondary,
+          onPressed: () => Navigator.pop(dialogContext, false),
+        ),
+        InstrumentActionButton(
+          label: l10n.delete,
+          variant: InstrumentActionVariant.destructive,
+          onPressed: () => Navigator.pop(dialogContext, true),
+        ),
+      ],
     );
 
     if (confirmed != true) return;
@@ -258,13 +261,13 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Максимум удалён')));
+        ).showSnackBar(SnackBar(content: Text(l10n.userMaxDeleted)));
         await _refresh();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Не удалось удалить максимум: $e')),
+          SnackBar(content: Text(l10n.userMaxDeleteError(e.toString()))),
         );
       }
     }
@@ -278,18 +281,11 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: InstrumentTheme.cardDecoration(
-        context,
+      decoration: BoxDecoration(
         color: highlight
-            ? Color.alphaBlend(
-                instrument.successColor.withValues(alpha: 0.10),
-                colors.surfaceContainerHighest,
-              )
-            : colors.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderColor: highlight
-            ? instrument.successColor.withValues(alpha: 0.5)
-            : null,
-        radius: 10,
+            ? instrument.successColor.withValues(alpha: 0.14)
+            : colors.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
@@ -300,7 +296,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                 Row(
                   children: [
                     Text(
-                      '${max.maxWeight} кг',
+                      AppLocalizations.of(context).unitKgValue(max.maxWeight.toString()),
                       style: InstrumentTheme.tabular(
                         (theme.textTheme.bodyMedium ?? const TextStyle())
                             .copyWith(
@@ -335,7 +331,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Повторения: ${max.repMax}',
+                  '${AppLocalizations.of(context).userMaxRepsLabel}: ${max.repMax}',
                   style: InstrumentTheme.tabular(
                     theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12),
                   ),
@@ -347,7 +343,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
             width: 48,
             height: 48,
             child: IconButton(
-              tooltip: 'Удалить максимум',
+              tooltip: AppLocalizations.of(context).userMaxDeleteTooltip,
               style: IconButton.styleFrom(
                 minimumSize: const Size(48, 48),
                 tapTargetSize: MaterialTapTargetSize.padded,
@@ -388,13 +384,10 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
           ..sort((a, b) => b.maxWeight.compareTo(a.maxWeight));
         final top = items.first;
 
-        return Container(
+        return InstrumentSurface(
+          tier: GlassTier.card,
           padding: EdgeInsets.all(dimensions.cardPadding),
-          decoration: InstrumentTheme.cardDecoration(
-            context,
-            color: colors.surfaceContainerLow,
-            radius: 16,
-          ),
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -414,7 +407,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '${top.maxWeight} кг',
+                        AppLocalizations.of(context).unitKgValue(top.maxWeight.toString()),
                         style: InstrumentTheme.tabular(
                           (theme.textTheme.titleMedium ?? const TextStyle())
                               .copyWith(
@@ -449,16 +442,17 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     return AssistantChatHost(
       contextBuilder: _buildChatContext,
       builder: (context, openChat) {
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           appBar: PrimaryAppBar(
-            title: 'User Maxes',
+            title: l10n.userMaxesTitle,
             onTitleTap: openChat,
             actions: [
               SizedBox(
                 width: 48,
                 height: 48,
                 child: IconButton(
-                  tooltip: 'Анализ слабых мышц',
+                  tooltip: l10n.userMaxWeakMusclesTitle,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     tapTargetSize: MaterialTapTargetSize.padded,
@@ -480,7 +474,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
 
                 if (snapshot.hasError) {
                   return ErrorMessage(
-                    message: 'Failed to load user maxes: ${snapshot.error}',
+                    message: l10n.failedToLoadData('${snapshot.error}'),
                     onRetry: _refresh,
                   );
                 }
@@ -489,8 +483,8 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                 if (data.isEmpty) {
                   return EmptyState(
                     icon: Icons.fitness_center,
-                    title: 'No maxes saved',
-                    description: 'Add your first max weight',
+                    title: l10n.noMaxesSavedTitle,
+                    description: l10n.addFirstMaxWeightDescription,
                   );
                 }
 

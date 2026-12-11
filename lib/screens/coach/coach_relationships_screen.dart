@@ -17,6 +17,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -75,7 +76,7 @@ class CoachRelationshipsScreen extends ConsumerWidget {
 
     return AssistantChatHost(
       initialMessage:
-          'Открываю ассистента из CoachRelationshipsScreen. Используй контекст v1, чтобы понимать фильтр по статусу и приоритетные связи.',
+          'Opening assistant from CoachRelationshipsScreen. Use v1 context to understand status filter and priority relationships.',
       contextBuilder: () => _buildCoachRelationshipsChatContext(ref),
       builder: (context, openChat) {
         return AmbientScaffoldShell(
@@ -86,7 +87,7 @@ class CoachRelationshipsScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh),
-                tooltip: 'Refresh',
+                tooltip: l10n.refresh,
                 onPressed: () => ref.refresh(coachRelationshipsProvider),
               ),
             ],
@@ -277,15 +278,12 @@ class _RelationshipModule extends ConsumerWidget {
       _ => scheme.onSurfaceVariant,
     };
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: statusLower == 'pending'
-            ? instrument.moderateEffortColor
-            : (statusLower == 'active' ? instrument.successColor : null),
-        radius: 22,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: statusLower == 'pending'
+          ? instrument.moderateEffortColor
+          : (statusLower == 'active' ? instrument.successColor : null),
+      borderRadius: BorderRadius.circular(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -369,14 +367,14 @@ class _RelationshipModule extends ConsumerWidget {
                   ),
                   InstrumentMetricCellData(
                     slot: MetricSlot.tonnage,
-                    label: 'VOLUME',
+                    label: l10n.volumeUpperLabel,
                     value: summary!.totalVolume != null
                         ? summary!.totalVolume!.toStringAsFixed(1)
                         : l10n.coachRelationshipsVolumeDash,
                   ),
                   InstrumentMetricCellData(
                     slot: MetricSlot.durationWeeks,
-                    label: 'LAST',
+                    label: l10n.lastUpperLabel,
                     value: summary!.lastWorkoutAt != null
                         ? DateFormat('MMM d').format(
                             summary!.lastWorkoutAt!.toLocal(),
@@ -390,7 +388,7 @@ class _RelationshipModule extends ConsumerWidget {
                   ),
                   InstrumentMetricCellData(
                     slot: MetricSlot.kpsh,
-                    label: 'PLAN',
+                    label: l10n.planUpperLabel,
                     value:
                         summary!.activePlanName ??
                         l10n.coachRelationshipsLastWorkoutNA,
@@ -520,7 +518,7 @@ class _RelationshipModule extends ConsumerWidget {
     final controller = TextEditingController();
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'RELATIONSHIP',
+      eyebrow: l10n.relationshipEyebrow,
       title: l10n.coachRelationshipsDeclineRequestTitle,
       content: TextField(
         controller: controller,
@@ -621,7 +619,7 @@ class _RelationshipModule extends ConsumerWidget {
     final controller = TextEditingController();
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'RELATIONSHIP',
+      eyebrow: l10n.relationshipEyebrow,
       title: l10n.coachRelationshipsEndCoaching,
       content: TextField(
         controller: controller,

@@ -10,6 +10,7 @@ import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -171,7 +172,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ? '${df.format(_rangeStart!)} — ${df.format(_rangeEnd!)}'
         : (_rangeStart != null
               ? '${df.format(_rangeStart!)} — …'
-              : 'All sessions');
+              : l10n.allSessionsLabel);
 
     final isTrendMode = _metricX == _metricY;
 
@@ -181,13 +182,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          InstrumentSurface(
+            tier: GlassTier.card,
             padding: EdgeInsets.all(dimensions.cardPadding),
-            decoration: InstrumentTheme.cardDecoration(
-              context,
-              color: colors.surfaceContainerLow,
-              radius: 14,
-            ),
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -196,10 +194,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: InstrumentTheme.cardDecoration(
-                        context,
-                        color: colors.surfaceContainerHigh,
-                        radius: 10,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHigh.withValues(
+                          alpha: 0.55,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         Icons.date_range_outlined,
@@ -237,7 +236,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         width: 48,
                         height: 48,
                         child: IconButton(
-                          tooltip: 'Reset dates',
+                          tooltip: l10n.resetDatesTooltip,
                           style: IconButton.styleFrom(
                             minimumSize: const Size(48, 48),
                             tapTargetSize: MaterialTapTargetSize.padded,
@@ -257,8 +256,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       height: 48,
                       child: IconButton(
                         tooltip: _datePickerExpanded
-                            ? 'Collapse calendar'
-                            : 'Select date range',
+                            ? l10n.collapseCalendarTooltip
+                            : l10n.selectDateRangeTooltip,
                         style: IconButton.styleFrom(
                           minimumSize: const Size(48, 48),
                           tapTargetSize: MaterialTapTargetSize.padded,
@@ -287,8 +286,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             lastDay: DateTime.utc(2100, 12, 31),
                             focusedDay: _focusedDay,
                             calendarFormat: CalendarFormat.month,
-                            availableCalendarFormats: const {
-                              CalendarFormat.month: 'Month',
+                            availableCalendarFormats: {
+                              CalendarFormat.month: l10n.calendarMonthLabel,
                             },
                             headerStyle: const HeaderStyle(
                               formatButtonVisible: false,
@@ -319,13 +318,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             ),
           ),
           SizedBox(height: dimensions.sectionGap),
-          Container(
+          InstrumentSurface(
+            tier: GlassTier.hero,
             padding: EdgeInsets.all(dimensions.cardPadding),
-            decoration: InstrumentTheme.cardDecoration(
-              context,
-              color: colors.surfaceContainerLow,
-              radius: 16,
-            ),
+            borderRadius: const BorderRadius.all(Radius.circular(20)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -334,7 +330,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     Expanded(
                       child: Text(
                         isTrendMode
-                            ? 'PRIMARY METRIC (TREND)'
+                            ? l10n.primaryMetricTrendHeader
                             : '${l10n.axisY.toUpperCase()} VS ${l10n.axisX.toUpperCase()}',
                         style: InstrumentTheme.microLabel(context),
                       ),
@@ -396,7 +392,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: const Text('Trend'),
+                          label: Text(l10n.trendLabel),
                           selected: _metricX == _metricY,
                           onSelected: (_) {
                             setState(() => _metricX = _metricY);
@@ -442,11 +438,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   Container(
                     height: 340,
                     padding: const EdgeInsets.all(12),
-                    decoration: InstrumentTheme.cardDecoration(
-                      context,
-                      color: colors.surfaceContainerLowest,
-                      borderColor: colors.outlineVariant.withValues(alpha: 0.4),
-                      radius: 12,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLowest.withValues(
+                        alpha: 0.35,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: _buildChartArea(),
                   ),

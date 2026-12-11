@@ -2,10 +2,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_app/config/theme/app_theme.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/models/calendar_plan_summary.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/plan_detail/plan_instrument_widgets.dart';
 
@@ -21,6 +23,8 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SizedBox(
             width: 400,
@@ -63,6 +67,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.darkTheme(),
           home: const MediaQuery(
             data: MediaQueryData(
@@ -143,6 +149,8 @@ void main() {
         StatefulBuilder(
           builder: (context, setState) {
             return MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.darkTheme(),
               home: MediaQuery(
                 data: const MediaQueryData(
@@ -233,7 +241,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // Verify Max Border Depth = 1 inside PlanPassportCard: only the card root Container has a rectangular box border.
+      // Verify Max Border Depth = 1 inside PlanPassportCard: only the card root InstrumentSurface draws a glass rim.
+      expect(
+        find.descendant(
+          of: find.byType(PlanPassportCard),
+          matching: find.byType(InstrumentSurface),
+        ),
+        findsOneWidget,
+      );
       final innerContainers = tester.widgetList<Container>(
         find.descendant(
           of: find.byType(PlanPassportCard),
@@ -246,10 +261,10 @@ void main() {
             decoration.border != null &&
             decoration.shape == BoxShape.rectangle;
       }).toList();
-      expect(borderedBoxes.length, 1);
+      expect(borderedBoxes, isEmpty);
 
       // Tap KPI matrix slot KPSH and verify activeMetric updates to 'volume'.
-      await tester.tap(find.text('КПШ'));
+      await tester.tap(find.text('REPS'));
       await tester.pumpAndSettle();
       expect(activeMetric, 'volume');
       final updatedChart = tester.widget<PlanAnalyticsChart>(

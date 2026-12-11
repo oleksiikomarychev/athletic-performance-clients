@@ -7,6 +7,7 @@ import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -87,8 +88,6 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
   String _screenTitle(String lang) {
     switch (lang) {
-      case 'ru':
-        return 'Правовая информация';
       case 'uk':
         return 'Правова інформація';
       default:
@@ -98,8 +97,6 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
   String _placeholderBannerText(String lang) {
     switch (lang) {
-      case 'ru':
-        return 'Режим без чувствительных данных: реквизиты оператора/ИП и адрес вынесены в константы LegalConfig (legal_constants.dart) и заменены безопасными плейсхолдерами.';
       case 'uk':
         return 'Режим без чутливих даних: реквізити оператора/ФОП та адресу винесено в константи LegalConfig (legal_constants.dart) і замінено безпечними плейсхолдерами.';
       default:
@@ -109,8 +106,6 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
   String _copyTooltip(String lang) {
     switch (lang) {
-      case 'ru':
-        return 'Скопировать текст документа';
       case 'uk':
         return 'Скопіювати текст документа';
       default:
@@ -120,8 +115,6 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
   String _copiedSnackText(String lang) {
     switch (lang) {
-      case 'ru':
-        return 'Текст документа скопирован в буфер обмена';
       case 'uk':
         return 'Текст документа скопійовано до буфера обміну';
       default:
@@ -192,7 +185,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
         title: _screenTitle(lang),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Language / Мова / Язык',
+            tooltip: 'Language / Мова',
             initialValue: lang,
             onSelected: (value) {
               setState(() {
@@ -200,7 +193,6 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
               });
             },
             itemBuilder: (context) => const [
-              PopupMenuItem(value: 'ru', child: Text('Русский (RU)')),
               PopupMenuItem(value: 'uk', child: Text('Українська (UK)')),
               PopupMenuItem(value: 'en', child: Text('English (EN)')),
             ],
@@ -297,8 +289,6 @@ class _LegalDocumentBody extends StatelessWidget {
 
   String _privacySettingsButtonLabel() {
     switch (languageCode) {
-      case 'ru':
-        return 'Управление профилем и удаление аккаунта (Настройки → Общие)';
       case 'uk':
         return 'Керування профілем і видалення акаунта (Налаштування → Загальні)';
       default:
@@ -324,13 +314,9 @@ class _LegalDocumentBody extends StatelessWidget {
       ),
       children: [
         // Single-contour document title & TL;DR overview
-        Container(
-          decoration: InstrumentTheme.instrumentCardDecoration(
-            context,
-            accentColor: instrument.workingAura,
-            radius: 22,
-          ),
-          clipBehavior: Clip.antiAlias,
+        InstrumentSurface(
+          tier: GlassTier.card,
+          accentColor: instrument.workingAura,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -417,13 +403,11 @@ class _LegalDocumentBody extends StatelessWidget {
 
         if (LegalConfig.hasPlaceholders) ...[
           SizedBox(height: dims.rowGap + 2),
-          Container(
+          InstrumentSurface(
+            tier: GlassTier.card,
             padding: EdgeInsets.all(dims.cardPadding),
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              accentColor: instrument.moderateEffortColor,
-              radius: 18,
-            ),
+            accentColor: instrument.moderateEffortColor,
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -501,12 +485,10 @@ class _LegalSectionModule extends StatelessWidget {
         ? instrument.peakEffortColor
         : instrument.workingAura;
 
-    return Container(
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        accentColor: isWarning ? instrument.peakEffortColor : null,
-        radius: 20,
-      ),
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: isWarning ? instrument.peakEffortColor : null,
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       padding: EdgeInsets.all(dims.cardPadding + 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

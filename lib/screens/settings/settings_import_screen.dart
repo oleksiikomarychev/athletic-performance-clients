@@ -6,9 +6,11 @@ import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
@@ -155,8 +157,9 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
         (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
             .withValues(alpha: isDark ? 0.85 : 0.55);
 
+    final l10n = AppLocalizations.of(context);
     return AmbientScaffoldShell(
-      appBar: const PrimaryAppBar.detail(title: 'Import workouts'),
+      appBar: PrimaryAppBar.detail(title: l10n.settingsImportWorkouts),
       body: ResponsiveContainer(
         maxWidth: Breakpoints.maxContentWidthNarrow,
         child: ListView(
@@ -167,13 +170,9 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
             MediaQuery.paddingOf(context).bottom + 28,
           ),
           children: [
-            Container(
-              decoration: InstrumentTheme.instrumentCardDecoration(
-                context,
-                accentColor: instrument.deloadAura,
-                radius: 22,
-              ),
-              clipBehavior: Clip.antiAlias,
+            InstrumentSurface(
+              tier: GlassTier.card,
+              accentColor: instrument.deloadAura,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -278,12 +277,10 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
-              Container(
-                decoration: InstrumentTheme.instrumentCardDecoration(
-                  context,
-                  accentColor: instrument.peakEffortColor,
-                  radius: 20,
-                ),
+              InstrumentSurface(
+                tier: GlassTier.card,
+                accentColor: instrument.peakEffortColor,
+                borderRadius: const BorderRadius.all(Radius.circular(20)),
                 padding: EdgeInsets.all(dimensions.cardPadding + 2),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,13 +304,10 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
             ],
             if (_result != null) ...[
               const SizedBox(height: 16),
-              Container(
-                decoration: InstrumentTheme.instrumentCardDecoration(
-                  context,
-                  accentColor: instrument.successColor,
-                  radius: 20,
-                ),
-                clipBehavior: Clip.antiAlias,
+              InstrumentSurface(
+                tier: GlassTier.card,
+                accentColor: instrument.successColor,
+                borderRadius: const BorderRadius.all(Radius.circular(20)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -339,19 +333,19 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                     ),
                     Container(height: 1, color: hairline),
                     _ImportMetricRow(
-                      label: 'Created workouts',
+                      label: l10n.importCreatedWorkouts,
                       value: '${_result!.createdWorkouts}',
                       color: instrument.successColor,
                     ),
                     Container(height: 1, color: hairline),
                     _ImportMetricRow(
-                      label: 'Total rows in file',
+                      label: l10n.importTotalRows,
                       value: '${_result!.totalInFile}',
                     ),
                     if (_result!.errors > 0) ...[
                       Container(height: 1, color: hairline),
                       _ImportMetricRow(
-                        label: 'Row errors',
+                        label: l10n.importRowErrors,
                         value: '${_result!.errors}',
                         color: instrument.peakEffortColor,
                       ),

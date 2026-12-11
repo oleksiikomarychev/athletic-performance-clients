@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/applied_calendar_plan.dart';
 import 'package:workout_app/models/plan_analytics.dart';
 import 'package:workout_app/models/workout.dart';
@@ -21,10 +21,12 @@ import 'package:workout_app/services/logger_service.dart';
 import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
@@ -144,25 +146,40 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final instrument = InstrumentTheme.of(context);
     final dimensions = UiDimensions.of(context);
 
+    final selectedKey = _dateOnly(_selectedDay ?? DateTime.now());
+    final dayWorkouts = eventsByDay[selectedKey] ?? const <Workout>[];
+    final daySets = dayWorkouts
+        .expand((w) => w.exerciseInstances.expand((e) => e.sets))
+        .toList(growable: false);
+    final hasDayTelemetry =
+        daySets.isNotEmpty ||
+        dayWorkouts.any((w) => (w.effortSession ?? 0) > 0);
     final activePlan = planAsync.valueOrNull;
-    final env = activePlan != null
-        ? TrainingEnvironmentData.fromPlan(activePlan.calendarPlan)
-        : const TrainingEnvironmentData.idle();
+    final env = hasDayTelemetry
+        ? TrainingEnvironmentData.fromSets(
+            daySets,
+            fallbackSessionRpe: dayWorkouts.first.effortSession,
+            contextLabel: dayWorkouts.first.name,
+          )
+        : (activePlan != null
+            ? TrainingEnvironmentData.fromPlan(activePlan.calendarPlan)
+            : const TrainingEnvironmentData.idle());
     final accent = env.accentColor(instrument);
 
     return AssistantChatHost(
       initialMessage:
-          'Открываю ассистента из ActivePlanScreen. Используй переданный структурированный контекст v1 для понимания текущего плана и выбранного дня.',
+          'Opening assistant from ActivePlanScreen. Use the provided structured v1 context to understand the current plan and selected day.',
       contextBuilder: _buildChatContext,
       builder: (context, openChat) {
+        final l10n = AppLocalizations.of(context);
         return AmbientScaffoldShell(
           environment: env,
           appBar: PrimaryAppBar.main(
-            title: 'Активный план',
+            title: l10n.activePlanTitle,
             onTitleTap: openChat,
             actions: [
               IconButton(
-                tooltip: 'Профиль',
+                tooltip: l10n.profile,
                 icon: const Icon(Icons.account_circle_outlined),
                 onPressed: () async {
                   await Navigator.of(context).push(
@@ -199,8 +216,8 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                     ),
                     child: EmptyState(
                       icon: Icons.fitness_center,
-                      title: 'Нет активного плана',
-                      description: 'Выберите календарный план для старта цикла',
+                      title: l10n.activePlanEmptyTitle,
+                      description: l10n.activePlanEmptyDescription,
                       action: ElevatedButton(
                         onPressed: () {
                           Navigator.of(context).push(
@@ -209,7 +226,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                             ),
                           );
                         },
-                        child: const Text('Выбрать план'),
+                        child: Text(l10n.activePlanSelectPlan),
                       ),
                     ),
                   );
@@ -223,11 +240,11 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                 String calendarHorizonLabel() {
                   switch (_calendarFormat) {
                     case CalendarFormat.week:
-                      return '1 нед';
+                      return l10n.horizon1Week;
                     case CalendarFormat.twoWeeks:
-                      return '2 нед';
+                      return l10n.horizon2Weeks;
                     case CalendarFormat.month:
-                      return 'Месяц';
+                      return l10n.horizonMonth;
                   }
                 }
 
@@ -252,7 +269,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                           ),
                           items: [
                             CanvasPillItem(
-                              label: InterfacePreset.powerlifter.label,
+                              label: InterfacePreset.powerlifter.localizedLabel(l10n),
                               selected: interfaceConfig.preset ==
                                   InterfacePreset.powerlifter,
                               accentColor: accent,
@@ -261,7 +278,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                                   .applyPreset(InterfacePreset.powerlifter),
                             ),
                             CanvasPillItem(
-                              label: InterfacePreset.volume.label,
+                              label: InterfacePreset.volume.localizedLabel(l10n),
                               selected: interfaceConfig.preset ==
                                   InterfacePreset.volume,
                               accentColor: accent,
@@ -270,7 +287,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                                   .applyPreset(InterfacePreset.volume),
                             ),
                             CanvasPillItem(
-                              label: InterfacePreset.minimalist.label,
+                              label: InterfacePreset.minimalist.localizedLabel(l10n),
                               selected: interfaceConfig.preset ==
                                   InterfacePreset.minimalist,
                               accentColor: accent,
@@ -279,12 +296,12 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                                   .applyPreset(InterfacePreset.minimalist),
                             ),
                             CanvasPillItem(
-                              label: 'Горизонт · ${calendarHorizonLabel()}',
+                              label: l10n.horizonChipLabel(calendarHorizonLabel()),
                               icon: Icons.date_range_outlined,
                               onTap: cycleCalendarHorizon,
                             ),
                             CanvasPillItem(
-                              label: 'Сетка',
+                              label: l10n.gridPillLabel,
                               icon: Icons.grid_view_rounded,
                               onTap: () => InterfaceMakerSheet.show(context),
                             ),
@@ -534,27 +551,27 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final instrument = InstrumentTheme.of(context);
     final accent = env.accentColor(instrument);
     return analyticsAsync.when(
-      loading: () => Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        height: 220,
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
+      loading: () => Padding(
+        padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           accentColor: accent,
-          radius: 22,
+          borderRadius: BorderRadius.circular(22),
+          height: 220,
+          child: const LoadingIndicator(),
         ),
-        child: const LoadingIndicator(),
       ),
-      error: (error, stack) => Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        height: 220,
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
+      error: (error, stack) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+        child: InstrumentSurface(
+          tier: GlassTier.hero,
           accentColor: Theme.of(context).colorScheme.error,
-          radius: 22,
-        ),
-        child: ErrorMessage(
-          message: 'Failed to load analytics: $error',
-          onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
+          borderRadius: BorderRadius.circular(22),
+          height: 220,
+          child: ErrorMessage(
+            message: 'Failed to load analytics: $error',
+            onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
+          ),
         ),
       ),
       data: (resp) {
@@ -585,22 +602,18 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final hairline = (isDark ? instrument.hairlineBorder : colors.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accent,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: accent,
-          radius: 22,
-        ),
-        child: Column(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
               child: Text(
-                'КАЛЕНДАРЬ МИКРОЦИКЛОВ',
+                AppLocalizations.of(context).activePlanMicrocycleCalendarHeader,
                 style: InstrumentTheme.microLabel(
                   context,
                   color: colors.onSurfaceVariant,
@@ -662,7 +675,6 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
             ],
           ],
         ),
-      ),
     );
   }
 
@@ -676,22 +688,17 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final hairline = (isDark ? instrument.hairlineBorder : colors.outlineVariant)
         .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ClipRRect(
+    return InstrumentSurface(
+      tier: GlassTier.card,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          radius: 22,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildDayHeaderContent(),
-            Container(height: 1, color: hairline),
-            _buildDayListContent(eventsByDay, hairline: hairline),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildDayHeaderContent(),
+          Container(height: 1, color: hairline),
+          _buildDayListContent(eventsByDay, hairline: hairline),
+        ],
       ),
     );
   }
@@ -711,7 +718,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'ДЕНЬ ПЛАНА',
+                  AppLocalizations.of(context).activePlanDayLabel,
                   style: InstrumentTheme.microLabel(
                     context,
                     color: colors.onSurfaceVariant,
@@ -736,7 +743,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
               minimumSize: const Size(48, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
-            child: const Text('Смотреть'),
+            child: Text(AppLocalizations.of(context).actionView),
           ),
         ],
       ),
@@ -755,7 +762,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
         child: Text(
-          'На выбранный день тренировок нет',
+          AppLocalizations.of(context).activePlanNoWorkoutsSelectedDay,
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),
@@ -843,78 +850,69 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final eventsByDay = ref.read(workoutsByDayProvider);
     final day = _selectedDay ?? _dateOnly(DateTime.now());
     final workouts = eventsByDay[day] ?? const <Workout>[];
-    showModalBottomSheet(
+    showInstrumentBottomSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+      eyebrow: 'DAY SCHEDULE',
+      title: DateFormat('EEEE, MMM d, yyyy').format(day),
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(UiDimensions.of(ctx).pagePadding, 8, UiDimensions.of(ctx).pagePadding, UiDimensions.of(ctx).cardPadding),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  DateFormat('EEEE, MMM d, yyyy').format(day),
-                  style: AppTextStyles.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (workouts.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: Text('No workouts')),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemBuilder: (ctx, i) {
-                        final w = workouts[i];
-                        final st = _statusOf(w);
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: st.dotColor,
-                            radius: 6,
-                          ),
-                          title: Text(w.name),
-                          subtitle: Text(_timeOrDate(w)),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.open_in_new),
-                            onPressed: () async {
-                              if (w.id != null) {
-                                await Navigator.of(ctx).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        WorkoutDetailScreen(workoutId: w.id!),
-                                  ),
-                                );
-                                if (!mounted) return;
-                                await _refreshAfterWorkoutChange();
-                              }
-                            },
-                          ),
-                          onTap: () async {
-                            if (w.id != null) {
-                              await Navigator.of(ctx).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      WorkoutDetailScreen(workoutId: w.id!),
-                                ),
-                              );
-                              if (!mounted) return;
-                              await _refreshAfterWorkoutChange();
-                            }
-                          },
-                        );
-                      },
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemCount: workouts.length,
-                    ),
-                  ),
-              ],
-            ),
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            UiDimensions.of(ctx).pagePadding,
+            8,
+            UiDimensions.of(ctx).pagePadding,
+            UiDimensions.of(ctx).cardPadding,
           ),
+          child: workouts.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(AppLocalizations.of(context).noWorkouts),
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  itemBuilder: (ctx, i) {
+                    final w = workouts[i];
+                    final st = _statusOf(w);
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: st.dotColor,
+                        radius: 6,
+                      ),
+                      title: Text(w.name),
+                      subtitle: Text(_timeOrDate(w)),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.open_in_new),
+                        onPressed: () async {
+                          if (w.id != null) {
+                            await Navigator.of(ctx).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    WorkoutDetailScreen(workoutId: w.id!),
+                              ),
+                            );
+                            if (!mounted) return;
+                            await _refreshAfterWorkoutChange();
+                          }
+                        },
+                      ),
+                      onTap: () async {
+                        if (w.id != null) {
+                          await Navigator.of(ctx).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  WorkoutDetailScreen(workoutId: w.id!),
+                            ),
+                          );
+                          if (!mounted) return;
+                          await _refreshAfterWorkoutChange();
+                        }
+                      },
+                    );
+                  },
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemCount: workouts.length,
+                ),
         );
       },
     );
@@ -1029,19 +1027,20 @@ extension _APAnalytics on _ActivePlanScreenState {
     final intensityAvg = totals?['intensity_avg'];
     final effortAvg = totals?['effort_avg'];
 
+    final l10n = AppLocalizations.of(context);
     return slots.map((slot) {
       switch (slot) {
         case MetricSlot.peakIntensity:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'ИНТЕНС. СР',
+            label: l10n.metricAvgIntensityShort,
             value: fmtNum(intensityAvg, suffix: '%'),
             valueColor: intensityAvg != null ? accent : null,
           );
         case MetricSlot.e1rm:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'ВЫПОЛНЕНО',
+            label: l10n.metricCompletedShort,
             value: plan.adherencePct != null
                 ? '${plan.adherencePct!.round()}%'
                 : '—',
@@ -1050,7 +1049,7 @@ extension _APAnalytics on _ActivePlanScreenState {
         case MetricSlot.avgRpe:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'RPE СР',
+            label: l10n.metricAvgRpeShort,
             value: effortAvg != null
                 ? 'RPE ${effortAvg.toStringAsFixed(1)}'
                 : '—',
@@ -1059,19 +1058,19 @@ extension _APAnalytics on _ActivePlanScreenState {
         case MetricSlot.kpsh:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'ПОВТОРЫ',
+            label: l10n.metricRepsShort,
             value: fmtNum(volTotal),
           );
         case MetricSlot.setsCount:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'СЕТЫ',
+            label: l10n.metricSetsShort,
             value: fmtNum(setsTotal),
           );
         case MetricSlot.density:
           return InstrumentMetricCellData(
             slot: slot,
-            label: 'СЕССИИ',
+            label: l10n.metricSessionsShort,
             value:
                 '${plan.actualSessionsCompleted}/${plan.plannedSessionsTotal}',
           );
@@ -1121,15 +1120,12 @@ extension _APAnalytics on _ActivePlanScreenState {
                 ? interfaceConfig.slots.first
                 : MetricSlot.avgRpe);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          accentColor: accent,
-          radius: 22,
-        ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+      child: InstrumentSurface(
+        tier: GlassTier.hero,
+        accentColor: accent,
+        borderRadius: BorderRadius.circular(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -1165,7 +1161,7 @@ extension _APAnalytics on _ActivePlanScreenState {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        env.badgeLabel,
+                        env.localizedBadgeLabel(AppLocalizations.of(context)),
                         style: InstrumentTheme.microLabel(
                           context,
                           color: accent,
@@ -1176,8 +1172,8 @@ extension _APAnalytics on _ActivePlanScreenState {
                         height: 48,
                         child: IconButton(
                           tooltip: _chartExpanded
-                              ? 'Свернуть график'
-                              : 'Развернуть график',
+                              ? AppLocalizations.of(context).tooltipCollapseChart
+                              : AppLocalizations.of(context).tooltipExpandChart,
                           style: IconButton.styleFrom(
                             minimumSize: const Size(48, 48),
                             tapTargetSize: MaterialTapTargetSize.padded,
@@ -1207,7 +1203,10 @@ extension _APAnalytics on _ActivePlanScreenState {
                   if (showBriefing) ...[
                     const SizedBox(height: 4),
                     Text(
-                      env.briefing(snarky: interfaceConfig.snarkyVoice),
+                      env.localizedBriefing(
+                        AppLocalizations.of(context),
+                        snarky: interfaceConfig.snarkyVoice,
+                      ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                         height: 1.35,
@@ -1228,7 +1227,7 @@ extension _APAnalytics on _ActivePlanScreenState {
                     metricY: _metricY,
                     bleedMode: true,
                     accentColor: accent,
-                    emptyText: 'Нет данных для плана',
+                    emptyText: AppLocalizations.of(context).activePlanNoData,
                     showScatterAxisTitles: false,
                   ),
                 ),

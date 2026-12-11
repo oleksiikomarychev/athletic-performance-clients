@@ -8,6 +8,7 @@ import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/activity_heatmap_colors.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class ProfileStatsRow extends StatelessWidget {
   final UserStats stats;
@@ -30,11 +31,9 @@ class ProfileStatsRow extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: Container(
-            decoration: InstrumentTheme.instrumentCardDecoration(
-              context,
-              radius: 20,
-            ),
+          child: InstrumentSurface(
+            tier: GlassTier.card,
+            borderRadius: BorderRadius.circular(20),
             padding: EdgeInsets.all(dims.cardPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,11 +92,9 @@ class ProfileActivitySection extends StatelessWidget {
 
     return Padding(
       padding: padding ?? EdgeInsets.symmetric(horizontal: dims.pagePadding),
-      child: Container(
-        decoration: InstrumentTheme.instrumentCardDecoration(
-          context,
-          radius: 22,
-        ),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        borderRadius: BorderRadius.circular(22),
         padding: EdgeInsets.all(dims.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,11 +353,9 @@ class ProfileCompletedWorkoutsSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (sessions.isEmpty)
-            Container(
-              decoration: InstrumentTheme.instrumentCardDecoration(
-                context,
-                radius: 18,
-              ),
+            InstrumentSurface(
+              tier: GlassTier.card,
+              borderRadius: BorderRadius.circular(18),
               padding: EdgeInsets.all(dims.cardPadding),
               child: Text(
                 l10n.noCompletedWorkoutsYet,
@@ -395,14 +390,11 @@ class _WorkoutCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: InstrumentTheme.instrumentCardDecoration(
-        context,
-        radius: 18,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InstrumentSurface(
+        tier: GlassTier.card,
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap != null ? () => onTap!(session) : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
