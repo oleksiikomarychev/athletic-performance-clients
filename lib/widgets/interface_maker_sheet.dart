@@ -89,15 +89,8 @@ class _CanvasPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = item.accentColor ?? instrument.workingAura;
     final fillColor = item.selected
-        ? accent.withValues(alpha: isDark ? 0.18 : 0.14)
-        : (isDark
-              ? InstrumentPalette.obsidianCardLow.withValues(alpha: 0.85)
-              : scheme.surfaceContainerLow);
-    final borderColor = item.selected
-        ? accent.withValues(alpha: 0.72)
-        : (isDark
-              ? instrument.hairlineBorder
-              : scheme.outlineVariant.withValues(alpha: 0.6));
+        ? accent.withValues(alpha: isDark ? 0.22 : 0.16)
+        : null;
     final fgColor = item.selected ? accent : scheme.onSurface;
 
     return Semantics(
@@ -113,15 +106,14 @@ class _CanvasPill extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Center(
-              child: Container(
+              child: InstrumentSurface(
+                tier: GlassTier.card,
+                borderRadius: BorderRadius.circular(999),
+                accentColor: item.selected ? accent : null,
+                fillColor: fillColor,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: fillColor,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: borderColor, width: 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

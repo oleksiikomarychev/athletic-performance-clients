@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
@@ -47,9 +46,6 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dimensions = UiDimensions.of(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final instrument = InstrumentTheme.of(context);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final scaledLabelHeight =
         MediaQuery.textScalerOf(context).scale(
@@ -63,14 +59,6 @@ class CustomBottomNavBar extends StatelessWidget {
         : iconSize + 4 + scaledLabelHeight * 2 + 20;
     final outerHorizontalPadding = dimensions.navigationInset;
     final islandOffset = dimensions.navigationInset;
-
-    final dockFill = backgroundColor ??
-        (isDark
-            ? instrument.dockBackground.withValues(alpha: 0.80)
-            : const Color(0xFF0E3A6B).withValues(alpha: 0.84));
-    final dockBorder = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.28);
 
     return Material(
       color: Colors.transparent,
@@ -93,17 +81,7 @@ class CustomBottomNavBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 constraints: const BoxConstraints(maxWidth: 600),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                fillColor: isDark || backgroundColor != null ? dockFill : null,
-                fillGradient: isDark || backgroundColor != null
-                    ? null
-                    : LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: AppGradients.blue.colors
-                            .map((c) => c.withValues(alpha: 0.86))
-                            .toList(growable: false),
-                      ),
-                borderColor: dockBorder,
+                fillColor: backgroundColor,
                 child: SizedBox(
                   height: barHeight - 6,
                   child: Row(
@@ -142,13 +120,13 @@ class CustomBottomNavBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
-    final activeAccent = isDark ? instrument.workingAura : Colors.white;
-    final Color iconColor = isDark
-        ? (isSelected ? activeAccent : const Color(0xFF94A3B8))
-        : (isSelected ? Colors.white : Colors.white.withValues(alpha: 0.78));
+    final activeAccent = instrument.workingAura;
+    final Color iconColor = isSelected
+        ? activeAccent
+        : instrument.chromeMutedForegroundColor;
     final Color textColor = iconColor;
     final Color pillFill = isSelected
-        ? activeAccent.withValues(alpha: isDark ? 0.16 : 0.22)
+        ? activeAccent.withValues(alpha: isDark ? 0.18 : 0.14)
         : Colors.transparent;
 
     return Material(

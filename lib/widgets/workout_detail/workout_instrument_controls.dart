@@ -71,7 +71,6 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.all(dimensions.cardPadding),
         accentColor: isActiveSession ? instrument.successColor : null,
-        borderWidth: isActiveSession ? 1.5 : 1.0,
         borderRadius: BorderRadius.circular(18),
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

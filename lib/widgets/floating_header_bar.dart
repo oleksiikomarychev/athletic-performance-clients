@@ -39,19 +39,19 @@ class FloatingHeaderBar extends StatelessWidget implements PreferredSizeWidget {
         theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
-          color: Colors.white,
+          color: instrument.chromeForegroundColor,
         ) ??
-        const TextStyle(
+        TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: instrument.chromeForegroundColor,
         );
 
     final profileButton = onProfileTap == null
         ? null
         : IconButton(
             icon: const Icon(Icons.account_circle_outlined),
-            color: Colors.white,
+            color: instrument.chromeForegroundColor,
             splashRadius: 22,
             onPressed: onProfileTap,
           );

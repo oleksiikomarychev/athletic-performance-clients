@@ -74,7 +74,6 @@ class CalendarPlanCard extends StatelessWidget {
     return InstrumentSurface(
       tier: GlassTier.card,
       accentColor: plan.isActive ? colors.primary : null,
-      borderWidth: plan.isActive ? 1.5 : 1.0,
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: ConstrainedBox(

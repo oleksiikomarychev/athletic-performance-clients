@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
@@ -24,18 +23,7 @@ class DetachedGlassOrb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final instrument = InstrumentTheme.of(context);
-    final resolvedFill = fillColor ??
-        (isDark
-            ? InstrumentPalette.obsidianCardLow.withValues(alpha: 0.72)
-            : const Color(0xFF0E3A6B).withValues(alpha: 0.82));
-    final resolvedBorder = borderColor ??
-        (isDark
-            ? instrument.hairlineBorder
-            : Colors.white.withValues(alpha: 0.28));
-
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       child: Stack(
@@ -47,13 +35,16 @@ class DetachedGlassOrb extends StatelessWidget {
               isCircular: true,
               width: visualSize,
               height: visualSize,
-              fillColor: resolvedFill,
-              borderColor: resolvedBorder,
+              fillColor: fillColor,
+              borderColor: borderColor,
               child: const SizedBox.expand(),
             ),
           ),
           IconTheme(
-            data: const IconThemeData(color: Colors.white, size: 20),
+            data: IconThemeData(
+              color: instrument.chromeForegroundColor,
+              size: 20,
+            ),
             child: child,
           ),
         ],
@@ -79,34 +70,13 @@ class FloatingTitleCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final instrument = InstrumentTheme.of(context);
-    final resolvedFill = fillColor ??
-        (isDark
-            ? InstrumentPalette.obsidianCardLow.withValues(alpha: 0.72)
-            : const Color(0xFF0E3A6B).withValues(alpha: 0.84));
-    final resolvedBorder = borderColor ??
-        (isDark
-            ? instrument.hairlineBorder
-            : Colors.white.withValues(alpha: 0.28));
-
     Widget capsule = InstrumentSurface(
       tier: GlassTier.chrome,
       borderRadius: BorderRadius.circular(999),
       constraints: const BoxConstraints(minHeight: 40),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      fillColor: isDark || fillColor != null ? resolvedFill : null,
-      fillGradient: isDark || fillColor != null
-          ? null
-          : LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: AppGradients.blue.colors
-                  .map((c) => c.withValues(alpha: 0.86))
-                  .toList(growable: false),
-            ),
-      borderColor: resolvedBorder,
+      fillColor: fillColor,
+      borderColor: borderColor,
       child: child,
     );
 
@@ -204,12 +174,12 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
         onTitleTap ?? AssistantChatHost.of(context)?.openChat;
     final TextStyle effectiveTitleStyle = titleTextStyle ??
         Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
+              color: instrument.chromeForegroundColor,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.2,
             ) ??
-        const TextStyle(
-          color: Colors.white,
+        TextStyle(
+          color: instrument.chromeForegroundColor,
           fontSize: 16,
           fontWeight: FontWeight.w700,
         );
@@ -221,7 +191,7 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (resolvedLeading == null && effectiveShowBack) {
       resolvedLeading = IconButton(
         icon: const Icon(Icons.arrow_back),
-        color: Colors.white,
+        color: instrument.chromeForegroundColor,
         onPressed: onBack ?? () => Navigator.of(context).maybePop(),
       );
     }

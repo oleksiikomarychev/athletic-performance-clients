@@ -204,8 +204,11 @@ class InstrumentSelectablePill extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: fillColor,
                   borderRadius: BorderRadius.circular(999),
-                  border: bordered
-                      ? Border.all(color: borderColor, width: 1.0)
+                  border: bordered && instrument.surfaceBorderWidth > 0
+                      ? Border.all(
+                          color: borderColor,
+                          width: instrument.surfaceBorderWidth,
+                        )
                       : null,
                 ),
                 child: Row(
