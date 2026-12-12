@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:workout_app/config/rpe_table.dart' as rpe_table;
 import 'package:workout_app/config/theme/instrument_theme.dart';
+import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/exercise_instance.dart';
@@ -12,8 +14,197 @@ import 'package:workout_app/models/exercise_set_dto.dart';
 import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+
+/// Single-contour banner carousel adapted to the Adaptive Training Instrument UI.
+///
+/// Uses [InstrumentSurface] (`GlassTier.card`, `Max Border Depth = 1`), supports
+/// touch/mouse/trackpad swiping and `>= 48x48dp` indicator tap targets, and
+/// respects reduced motion and `liveExecution` contrast rules.
+class WorkoutBannerCarousel extends StatefulWidget {
+  final List<String> items;
+  final Color? accentColor;
+
+  const WorkoutBannerCarousel({
+    super.key,
+    this.items = const ['assets/images/image.png', 'assets/images/image1.png'],
+    this.accentColor,
+  });
+
+  @override
+  State<WorkoutBannerCarousel> createState() => _WorkoutBannerCarouselState();
+}
+
+class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
+  final PageController _controller = PageController();
+  int _currentIndex = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goToPage(int index) {
+    if (index == _currentIndex || !_controller.hasClients) return;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    if (reducedMotion) {
+      _controller.jumpToPage(index);
+    } else {
+      _controller.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.items.isEmpty) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dimensions = UiDimensions.of(context);
+    final instrument = InstrumentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final envState = AmbientScaffoldShell.currentEnvironmentOf(context)?.state;
+    final isLiveExecution = envState == TrainingEnvironmentState.liveExecution;
+    final accent = widget.accentColor ?? instrument.workingAura;
+
+    final pageView = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: const {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.trackpad,
+        },
+      ),
+      child: PageView.builder(
+        controller: _controller,
+        onPageChanged: (index) {
+          if (_currentIndex != index) {
+            setState(() => _currentIndex = index);
+          }
+        },
+        itemCount: widget.items.length,
+        itemBuilder: (context, index) {
+          return Image.asset(
+            widget.items[index],
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            errorBuilder: (context, error, stackTrace) {
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      isDark
+                          ? InstrumentPalette.obsidianSlotHigh
+                          : scheme.surfaceContainerHigh,
+                      accent.withValues(alpha: isDark ? 0.24 : 0.16),
+                    ],
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.fitness_center_rounded,
+                    size: 28,
+                    color: accent.withValues(alpha: 0.72),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+
+    final media = Responsive.isWide(context)
+        ? SizedBox(height: 220, width: double.infinity, child: pageView)
+        : AspectRatio(aspectRatio: dimensions.heroAspectRatio, child: pageView);
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accent,
+      borderRadius: BorderRadius.circular(22),
+      width: double.infinity,
+      child: Stack(
+        children: [
+          media,
+          if (!isLiveExecution)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.42, 1.0],
+                      colors: [
+                        Colors.transparent,
+                        (isDark
+                                ? InstrumentPalette.obsidianCanvas
+                                : Colors.black)
+                            .withValues(alpha: isDark ? 0.62 : 0.36),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (widget.items.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(widget.items.length, (i) {
+                  final active = i == _currentIndex;
+                  return Semantics(
+                    button: true,
+                    selected: active,
+                    label: 'Banner ${i + 1} of ${widget.items.length}',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _goToPage(i),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Align(
+                          alignment: const Alignment(0, 0.35),
+                          child: AnimatedContainer(
+                            duration: reducedMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            width: active ? 20 : 7,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? accent
+                                  : Colors.white.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Self-contained Blueprint A hero telemetry card for the active plan's next workout.
 ///
