@@ -397,12 +397,16 @@ class _ExerciseImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final url = _toAbsoluteUrl(imagePathOrUrl);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        color: InstrumentPalette.obsidianSlotHigh,
+        color: isDark
+            ? InstrumentPalette.obsidianSlotHigh
+            : theme.colorScheme.surfaceContainerHigh,
         child: FutureBuilder<String?>(
           future: _getIdToken(),
           builder: (context, snapshot) {

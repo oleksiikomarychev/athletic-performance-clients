@@ -20,7 +20,9 @@ import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Single-contour banner carousel adapted to the Adaptive Training Instrument UI.
 ///
-/// Uses [InstrumentSurface] (`GlassTier.card`, `Max Border Depth = 1`), supports
+/// Uses [InstrumentSurface] (`GlassTier.hero`, `Max Border Depth = 1`) with
+/// translucent `cacheWidth`-bounded banner artwork, soft edge feathering, and a
+/// top glass specular sheen so the ambient plasma aura shines through. Supports
 /// touch/mouse/trackpad swiping and `>= 48x48dp` indicator tap targets, and
 /// respects reduced motion and `liveExecution` contrast rules.
 class WorkoutBannerCarousel extends StatefulWidget {
@@ -74,70 +76,111 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
     final envState = AmbientScaffoldShell.currentEnvironmentOf(context)?.state;
     final isLiveExecution = envState == TrainingEnvironmentState.liveExecution;
     final accent = widget.accentColor ?? instrument.workingAura;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final imageOpacity = isLiveExecution
+        ? (isDark ? 0.82 : 0.86)
+        : (isDark ? 0.70 : 0.76);
 
-    final pageView = ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(
-        dragDevices: const {
-          PointerDeviceKind.touch,
-          PointerDeviceKind.mouse,
-          PointerDeviceKind.trackpad,
-        },
-      ),
-      child: PageView.builder(
-        controller: _controller,
-        onPageChanged: (index) {
-          if (_currentIndex != index) {
-            setState(() => _currentIndex = index);
-          }
-        },
-        itemCount: widget.items.length,
-        itemBuilder: (context, index) {
-          return Image.asset(
-            widget.items[index],
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (context, error, stackTrace) {
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      isDark
-                          ? InstrumentPalette.obsidianSlotHigh
-                          : scheme.surfaceContainerHigh,
-                      accent.withValues(alpha: isDark ? 0.24 : 0.16),
-                    ],
+    Widget buildPageView(int cacheWidth) {
+      return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.trackpad,
+          },
+        ),
+        child: PageView.builder(
+          controller: _controller,
+          onPageChanged: (index) {
+            if (_currentIndex != index) {
+              setState(() => _currentIndex = index);
+            }
+          },
+          itemCount: widget.items.length,
+          itemBuilder: (context, index) {
+            return Image.asset(
+              widget.items[index],
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: cacheWidth,
+              opacity: AlwaysStoppedAnimation<double>(imageOpacity),
+              errorBuilder: (context, error, stackTrace) {
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        (isDark
+                                ? InstrumentPalette.obsidianSlotHigh
+                                : scheme.surfaceContainerHigh)
+                            .withValues(alpha: 0.45),
+                        accent.withValues(alpha: isDark ? 0.22 : 0.14),
+                      ],
+                    ),
                   ),
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.fitness_center_rounded,
-                    size: 28,
-                    color: accent.withValues(alpha: 0.72),
+                  child: Center(
+                    child: Icon(
+                      Icons.fitness_center_rounded,
+                      size: 28,
+                      color: accent.withValues(alpha: 0.72),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            );
+          },
+        ),
+      );
+    }
+
+    final media = LayoutBuilder(
+      builder: (context, constraints) {
+        final logicalWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final cacheWidth = (logicalWidth * dpr).round().clamp(320, 1600);
+        Widget content = buildPageView(cacheWidth);
+
+        // Softly feather banner edges into the frosted glass shell so the
+        // GlobalAmbientStage aura blends smoothly around the perimeter.
+        if (!isLiveExecution) {
+          content = ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => RadialGradient(
+              center: const Alignment(0, -0.06),
+              radius: 0.98,
+              colors: [
+                Colors.white,
+                Colors.white.withValues(alpha: 0.92),
+                Colors.white.withValues(alpha: 0.62),
+              ],
+              stops: const [0.0, 0.65, 1.0],
+            ).createShader(rect),
+            child: content,
           );
-        },
-      ),
+        }
+
+        return Responsive.isWide(context)
+            ? SizedBox(height: 220, width: double.infinity, child: content)
+            : AspectRatio(
+                aspectRatio: dimensions.heroAspectRatio,
+                child: content,
+              );
+      },
     );
 
-    final media = Responsive.isWide(context)
-        ? SizedBox(height: 220, width: double.infinity, child: pageView)
-        : AspectRatio(aspectRatio: dimensions.heroAspectRatio, child: pageView);
-
     return InstrumentSurface(
-      tier: GlassTier.card,
+      tier: GlassTier.hero,
       accentColor: accent,
       borderRadius: BorderRadius.circular(22),
       width: double.infinity,
       child: Stack(
         children: [
           media,
-          if (!isLiveExecution)
+          if (!isLiveExecution && widget.items.length > 1)
             Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(
@@ -145,13 +188,13 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.42, 1.0],
+                      stops: const [0.55, 1.0],
                       colors: [
                         Colors.transparent,
                         (isDark
                                 ? InstrumentPalette.obsidianCanvas
                                 : Colors.black)
-                            .withValues(alpha: isDark ? 0.62 : 0.36),
+                            .withValues(alpha: isDark ? 0.42 : 0.24),
                       ],
                     ),
                   ),

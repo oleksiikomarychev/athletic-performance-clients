@@ -9,6 +9,7 @@ import 'package:workout_app/config/theme/app_theme.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/models/calendar_plan_summary.dart';
@@ -930,6 +931,204 @@ void main() {
     );
 
     testWidgets(
+      'PrimaryAppBar, CustomBottomNavBar, and CanvasPillStrip inherit borderless translucent glass tokens from InstrumentTheme',
+      (tester) async {
+        expect(InstrumentTheme.dark.surfaceBorderWidth, 0.0);
+        expect(InstrumentTheme.light.surfaceBorderWidth, 0.0);
+        expect(InstrumentTheme.dark.chromeGlassAlpha, closeTo(0.22, 0.001));
+        expect(InstrumentTheme.dark.chromeBlurSigma, 28.0);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.darkTheme(density: UiDensity.compact),
+            home: Scaffold(
+              extendBody: true,
+              extendBodyBehindAppBar: true,
+              appBar: PrimaryAppBar.main(
+                title: 'Workouts',
+                onTitleTap: () {},
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.account_circle_outlined),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              body: Center(
+                child: CanvasPillStrip(
+                  items: [
+                    CanvasPillItem(
+                      label: 'Strength',
+                      selected: true,
+                      onTap: () {},
+                    ),
+                    CanvasPillItem(
+                      label: 'Volume',
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+              ),
+              bottomNavigationBar: CustomBottomNavBar(
+                currentIndex: 0,
+                onTap: (_) {},
+                items: const [
+                  BottomNavBarItem(
+                    icon: Icons.fitness_center,
+                    label: 'Workouts',
+                  ),
+                  BottomNavBarItem(
+                    icon: Icons.calendar_today,
+                    label: 'Plans',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        for (final surface in tester.widgetList<InstrumentSurface>(
+          find.byType(InstrumentSurface),
+        )) {
+          if (surface.tier == GlassTier.chrome) {
+            expect(surface.fillColor, isNull);
+            expect(surface.borderColor, isNull);
+          }
+          expect(surface.borderWidth, isNull);
+        }
+
+        // No border strokes on DecoratedBox or Container inside AppBar, NavBar, or CanvasPillStrip.
+        for (final target in [
+          find.byType(PrimaryAppBar),
+          find.byType(CustomBottomNavBar),
+          find.byType(CanvasPillStrip),
+        ]) {
+          final borderedBoxes = tester
+              .widgetList<DecoratedBox>(
+                find.descendant(of: target, matching: find.byType(DecoratedBox)),
+              )
+              .where((d) {
+                final deco = d.decoration;
+                return deco is BoxDecoration && deco.border != null;
+              });
+          expect(borderedBoxes, isEmpty);
+        }
+
+        // AppBar and NavBar chrome surfaces apply BackdropFilter without border strokes.
+        expect(
+          find.descendant(
+            of: find.byType(CustomBottomNavBar),
+            matching: find.byType(BackdropFilter),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(PrimaryAppBar),
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNWidgets(2),
+        );
+
+        // AppTheme applies e-Ukraine Head to titles/headings and e-Ukraine to body/labels.
+        final darkTheme = AppTheme.darkTheme();
+        final lightTheme = AppTheme.lightTheme();
+        for (final theme in [darkTheme, lightTheme]) {
+          expect(theme.textTheme.displayLarge?.fontFamily, 'e-Ukraine Head');
+          expect(theme.textTheme.headlineMedium?.fontFamily, 'e-Ukraine Head');
+          expect(theme.textTheme.titleMedium?.fontFamily, 'e-Ukraine Head');
+          expect(theme.textTheme.bodyMedium?.fontFamily, 'e-Ukraine');
+          expect(theme.textTheme.labelSmall?.fontFamily, 'e-Ukraine');
+        }
+      },
+    );
+
+    testWidgets(
+      'Light theme uses frosted ice glass tokens and dark ink foregrounds across AppBar, FloatingHeaderBar, and CustomBottomNavBar',
+      (tester) async {
+        expect(InstrumentTheme.light.chromeGlassBackground, InstrumentPalette.iceSurface);
+        expect(InstrumentTheme.light.surfaceGlassBackground, InstrumentPalette.iceSurface);
+        expect(InstrumentTheme.light.chromeForegroundColor, InstrumentPalette.iceInk);
+        expect(InstrumentTheme.light.chromeMutedForegroundColor, InstrumentPalette.iceMutedInk);
+
+        final lightTheme = AppTheme.lightTheme(density: UiDensity.compact);
+        expect(lightTheme.scaffoldBackgroundColor, InstrumentPalette.iceCanvas);
+        expect(lightTheme.colorScheme.surface, InstrumentPalette.iceCanvas);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: lightTheme,
+            home: Scaffold(
+              extendBody: true,
+              extendBodyBehindAppBar: true,
+              appBar: PrimaryAppBar.main(
+                title: 'Workouts',
+                onTitleTap: () {},
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.account_circle_outlined),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              body: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FloatingHeaderBar(
+                    title: 'Profile',
+                    onTitleTap: () {},
+                    onProfileTap: () {},
+                  ),
+                ],
+              ),
+              bottomNavigationBar: CustomBottomNavBar(
+                currentIndex: 0,
+                onTap: (_) {},
+                items: const [
+                  BottomNavBarItem(
+                    icon: Icons.fitness_center,
+                    label: 'Workouts',
+                  ),
+                  BottomNavBarItem(
+                    icon: Icons.calendar_today,
+                    label: 'Plans',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        final navWorkoutsIcon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(CustomBottomNavBar),
+            matching: find.byIcon(Icons.fitness_center),
+          ),
+        );
+        expect(navWorkoutsIcon.color, InstrumentTheme.light.workingAura);
+
+        final navPlansIcon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(CustomBottomNavBar),
+            matching: find.byIcon(Icons.calendar_today),
+          ),
+        );
+        expect(navPlansIcon.color, InstrumentTheme.light.chromeMutedForegroundColor);
+
+        final headerTitle = tester.widget<Text>(find.text('Workouts').first);
+        expect(headerTitle.style?.color, InstrumentTheme.light.chromeForegroundColor);
+      },
+    );
+
+    testWidgets(
       'Wave 3 Blueprint A WorkoutHeroInstrumentCard & WorkoutLibraryInstrumentModule enforce Max Border Depth = 1, switch spark metric, and fit 320px @ 2.0x',
       (tester) async {
         final workout = _buildSampleWorkout();
@@ -1086,13 +1285,38 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
 
+        final bannerSurfaceFinder = find.descendant(
+          of: find.byType(WorkoutBannerCarousel),
+          matching: find.byType(InstrumentSurface),
+        );
+        expect(bannerSurfaceFinder, findsOneWidget);
+        final bannerSurface = tester.widget<InstrumentSurface>(
+          bannerSurfaceFinder,
+        );
+        expect(bannerSurface.tier, GlassTier.hero);
         expect(
           find.descendant(
             of: find.byType(WorkoutBannerCarousel),
-            matching: find.byType(InstrumentSurface),
+            matching: find.byType(BackdropFilter),
           ),
           findsOneWidget,
         );
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutBannerCarousel),
+            matching: find.byType(ShaderMask),
+          ),
+          findsOneWidget,
+        );
+
+        final bannerImage = tester.widget<Image>(
+          find.descendant(
+            of: find.byType(WorkoutBannerCarousel),
+            matching: find.byType(Image),
+          ).first,
+        );
+        expect(bannerImage.image, isA<ResizeImage>());
+        expect(bannerImage.opacity?.value, closeTo(0.70, 0.01));
 
         final bannerContainers = tester.widgetList<Container>(
           find.descendant(

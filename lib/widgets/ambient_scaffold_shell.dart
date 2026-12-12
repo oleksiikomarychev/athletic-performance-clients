@@ -1120,8 +1120,8 @@ class _PlasmaAuraPainter extends CustomPainter {
         begin: Alignment(math.cos(t) * 0.9, math.sin(t) * 0.9),
         end: Alignment(-math.cos(t) * 0.9, -math.sin(t) * 0.9),
         colors: [
-          auraColor.withValues(alpha: isDark ? 0.34 : 0.18),
-          outerAccent.withValues(alpha: isDark ? 0.20 : 0.11),
+          auraColor.withValues(alpha: isDark ? 0.34 : 0.25),
+          outerAccent.withValues(alpha: isDark ? 0.20 : 0.15),
         ],
       ).createShader(coronaRect);
     canvas.drawPath(coronaPath, coronaPaint);
@@ -1156,8 +1156,8 @@ class _PlasmaAuraPainter extends CustomPainter {
         begin: Alignment(-math.sin(t) * 0.85, math.cos(t) * 0.85),
         end: Alignment(math.sin(t) * 0.85, -math.cos(t) * 0.85),
         colors: [
-          secondaryColor.withValues(alpha: isDark ? 0.30 : 0.15),
-          auraColor.withValues(alpha: isDark ? 0.16 : 0.08),
+          secondaryColor.withValues(alpha: isDark ? 0.30 : 0.21),
+          auraColor.withValues(alpha: isDark ? 0.16 : 0.11),
         ],
       ).createShader(tendrilRect);
     canvas.drawPath(tendrilPath, tendrilPaint);
@@ -1216,8 +1216,8 @@ class _PlasmaAuraPainter extends CustomPainter {
         center: Alignment(math.sin(t) * 0.3, math.cos(2 * t) * 0.3),
         radius: 0.95,
         colors: [
-          hotCoreColor.withValues(alpha: isDark ? 0.24 : 0.11),
-          secondaryColor.withValues(alpha: isDark ? 0.12 : 0.05),
+          hotCoreColor.withValues(alpha: isDark ? 0.24 : 0.15),
+          secondaryColor.withValues(alpha: isDark ? 0.12 : 0.07),
           Colors.transparent,
         ],
         stops: const [0.0, 0.55, 1.0],

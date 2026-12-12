@@ -56,3 +56,32 @@ flutter:
     - assets/env/app.env
     - assets/images/image.png
     - assets/images/image1.png
+  fonts:
+    - family: e-Ukraine
+      fonts:
+        - asset: assets/fonts/e-Ukraine-Thin.otf
+          weight: 100
+        - asset: assets/fonts/e-Ukraine-UltraLight.otf
+          weight: 200
+        - asset: assets/fonts/e-Ukraine-Light.otf
+          weight: 300
+        - asset: assets/fonts/e-Ukraine-Regular.otf
+          weight: 400
+        - asset: assets/fonts/e-Ukraine-Medium.otf
+          weight: 500
+        - asset: assets/fonts/e-Ukraine-Bold.otf
+          weight: 700
+    - family: e-Ukraine Head
+      fonts:
+        - asset: assets/fonts/e-UkraineHead-Thin.otf
+          weight: 100
+        - asset: assets/fonts/e-UkraineHead-UltraLight.otf
+          weight: 200
+        - asset: assets/fonts/e-UkraineHead-Light.otf
+          weight: 300
+        - asset: assets/fonts/e-UkraineHead-Regular.otf
+          weight: 400
+        - asset: assets/fonts/e-UkraineHead-Medium.otf
+          weight: 500
+        - asset: assets/fonts/e-UkraineHead-Bold.otf
+          weight: 700

@@ -37,7 +37,7 @@ class InstrumentSurface extends StatelessWidget {
   final Color? fillColor;
   final Gradient? fillGradient;
   final Color? borderColor;
-  final double borderWidth;
+  final double? borderWidth;
   final EdgeInsetsGeometry? padding;
   final BoxConstraints? constraints;
   final double? width;
@@ -55,7 +55,7 @@ class InstrumentSurface extends StatelessWidget {
     this.fillColor,
     this.fillGradient,
     this.borderColor,
-    this.borderWidth = 1.0,
+    this.borderWidth,
     this.padding,
     this.constraints,
     this.width,
@@ -75,10 +75,10 @@ class InstrumentSurface extends StatelessWidget {
     final isLiveExecution = envState == TrainingEnvironmentState.liveExecution;
 
     final double baseBlur = switch (tier) {
-      GlassTier.chrome => 22.0,
-      GlassTier.modal => 24.0,
-      GlassTier.hero => 22.0,
-      GlassTier.card => 0.0,
+      GlassTier.chrome => instrument.chromeBlurSigma,
+      GlassTier.modal => instrument.modalBlurSigma,
+      GlassTier.hero => instrument.heroBlurSigma,
+      GlassTier.card => instrument.cardBlurSigma,
     };
 
     final bool suppressBlur =
@@ -100,21 +100,16 @@ class InstrumentSurface extends StatelessWidget {
         : (reducedMotion ? (baseAlpha + 0.22).clamp(0.0, 0.96) : baseAlpha);
 
     final Color defaultBaseFill = switch (tier) {
-      GlassTier.chrome => isDark
-          ? instrument.dockBackground
-          : const Color(0xFF0E3A6B),
-      GlassTier.modal => isDark ? InstrumentPalette.obsidianCardLow : scheme.surface,
-      GlassTier.hero => isDark
-          ? InstrumentPalette.obsidianCardLow
-          : scheme.surfaceContainerLow,
-      GlassTier.card => isDark
-          ? InstrumentPalette.obsidianCardLow
-          : scheme.surfaceContainerLow,
+      GlassTier.chrome => instrument.chromeGlassBackground,
+      GlassTier.modal ||
+      GlassTier.hero ||
+      GlassTier.card => instrument.surfaceGlassBackground,
     };
 
     final Color resolvedFill =
         fillColor ?? defaultBaseFill.withValues(alpha: resolvedAlpha);
 
+    final double fillAlpha = resolvedFill.a;
     final Gradient effectiveFillGradient =
         fillGradient ??
         LinearGradient(
@@ -124,17 +119,20 @@ class InstrumentSurface extends StatelessWidget {
             Color.lerp(
               resolvedFill,
               instrument.glassHighlightColor,
-              isDark ? (tier == GlassTier.card ? 0.06 : 0.12) : 0.28,
-            )!,
+              isDark ? (tier == GlassTier.chrome ? 0.05 : 0.04) : 0.18,
+            )!.withValues(alpha: fillAlpha),
             resolvedFill,
             Color.lerp(
               resolvedFill,
-              Colors.black,
-              isDark ? 0.10 : 0.02,
-            )!,
+              isDark ? Colors.black : scheme.primary,
+              isDark ? (tier == GlassTier.chrome ? 0.04 : 0.08) : 0.03,
+            )!.withValues(alpha: fillAlpha),
           ],
           stops: const [0.0, 0.45, 1.0],
         );
+
+    final double resolvedBorderWidth =
+        borderWidth ?? instrument.surfaceBorderWidth;
 
     final Color defaultHairline = isDark
         ? instrument.hairlineBorder
@@ -161,16 +159,16 @@ class InstrumentSurface extends StatelessWidget {
         ? 0.0
         : (isDark
               ? switch (tier) {
-                  GlassTier.chrome => 0.14,
-                  GlassTier.modal => 0.15,
-                  GlassTier.hero => 0.16,
-                  GlassTier.card => 0.09,
+                  GlassTier.chrome => 0.07,
+                  GlassTier.modal => 0.08,
+                  GlassTier.hero => 0.08,
+                  GlassTier.card => 0.05,
                 }
               : switch (tier) {
-                  GlassTier.chrome => 0.24,
-                  GlassTier.modal => 0.45,
-                  GlassTier.hero => 0.44,
-                  GlassTier.card => 0.30,
+                  GlassTier.chrome => 0.14,
+                  GlassTier.modal => 0.20,
+                  GlassTier.hero => 0.18,
+                  GlassTier.card => 0.12,
                 });
 
     Widget content = child;
@@ -242,17 +240,19 @@ class InstrumentSurface extends StatelessWidget {
       );
     }
 
-    surface = CustomPaint(
-      foregroundPainter: _GlassRimPainter(
-        borderRadius: borderRadius,
-        isCircular: isCircular,
-        topColor: topHighlight,
-        bottomColor: bottomShadow,
-        strokeWidth: borderWidth,
-        topBorderOnly: topBorderOnly,
-      ),
-      child: surface,
-    );
+    if (resolvedBorderWidth > 0) {
+      surface = CustomPaint(
+        foregroundPainter: _GlassRimPainter(
+          borderRadius: borderRadius,
+          isCircular: isCircular,
+          topColor: topHighlight,
+          bottomColor: bottomShadow,
+          strokeWidth: resolvedBorderWidth,
+          topBorderOnly: topBorderOnly,
+        ),
+        child: surface,
+      );
+    }
 
     if (isCircular) {
       return ClipOval(child: surface);

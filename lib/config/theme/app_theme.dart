@@ -6,27 +6,43 @@ import 'instrument_theme.dart';
 import 'ui_dimensions.dart';
 
 class AppTheme {
-  static TextTheme _scaledTextTheme(TextTheme base, double factor) {
-    TextStyle? scaled(TextStyle? style) => style?.fontSize == null
-        ? style
-        : style!.copyWith(fontSize: style.fontSize! * factor);
+  static TextTheme _configuredTextTheme(TextTheme base, double factor) {
+    TextStyle? styled(TextStyle? style, String fontFamily) {
+      if (style == null) return null;
+      return style.copyWith(
+        fontFamily: fontFamily,
+        fontSize: style.fontSize == null ? null : style.fontSize! * factor,
+      );
+    }
 
     return base.copyWith(
-      displayLarge: scaled(base.displayLarge),
-      displayMedium: scaled(base.displayMedium),
-      displaySmall: scaled(base.displaySmall),
-      headlineLarge: scaled(base.headlineLarge),
-      headlineMedium: scaled(base.headlineMedium),
-      headlineSmall: scaled(base.headlineSmall),
-      titleLarge: scaled(base.titleLarge),
-      titleMedium: scaled(base.titleMedium),
-      titleSmall: scaled(base.titleSmall),
-      bodyLarge: scaled(base.bodyLarge),
-      bodyMedium: scaled(base.bodyMedium),
-      bodySmall: scaled(base.bodySmall),
-      labelLarge: scaled(base.labelLarge),
-      labelMedium: scaled(base.labelMedium),
-      labelSmall: scaled(base.labelSmall),
+      displayLarge: styled(base.displayLarge, AppTypography.displayFontFamily),
+      displayMedium: styled(
+        base.displayMedium,
+        AppTypography.displayFontFamily,
+      ),
+      displaySmall: styled(base.displaySmall, AppTypography.displayFontFamily),
+      headlineLarge: styled(
+        base.headlineLarge,
+        AppTypography.displayFontFamily,
+      ),
+      headlineMedium: styled(
+        base.headlineMedium,
+        AppTypography.displayFontFamily,
+      ),
+      headlineSmall: styled(
+        base.headlineSmall,
+        AppTypography.displayFontFamily,
+      ),
+      titleLarge: styled(base.titleLarge, AppTypography.displayFontFamily),
+      titleMedium: styled(base.titleMedium, AppTypography.displayFontFamily),
+      titleSmall: styled(base.titleSmall, AppTypography.displayFontFamily),
+      bodyLarge: styled(base.bodyLarge, AppTypography.bodyFontFamily),
+      bodyMedium: styled(base.bodyMedium, AppTypography.bodyFontFamily),
+      bodySmall: styled(base.bodySmall, AppTypography.bodyFontFamily),
+      labelLarge: styled(base.labelLarge, AppTypography.bodyFontFamily),
+      labelMedium: styled(base.labelMedium, AppTypography.bodyFontFamily),
+      labelSmall: styled(base.labelSmall, AppTypography.bodyFontFamily),
     );
   }
 
@@ -71,7 +87,20 @@ class AppTheme {
             outline: InstrumentPalette.obsidianOutline,
             outlineVariant: InstrumentPalette.obsidianHairline,
           )
-        : seededScheme;
+        : seededScheme.copyWith(
+            primary: InstrumentTheme.light.workingAura,
+            secondary: InstrumentTheme.light.deloadAura,
+            tertiary: InstrumentTheme.light.stormAura,
+            surface: InstrumentPalette.iceCanvas,
+            surfaceContainerLowest: InstrumentPalette.iceSurface,
+            surfaceContainerLow: const Color(0xFFF7FAFE),
+            surfaceContainer: const Color(0xFFEEF4FB),
+            surfaceContainerHigh: const Color(0xFFE4ECF6),
+            surfaceContainerHighest: const Color(0xFFD9E4F2),
+            onSurface: InstrumentPalette.iceInk,
+            onSurfaceVariant: InstrumentPalette.iceMutedInk,
+            outlineVariant: InstrumentPalette.iceHairline,
+          );
     final baseTextTheme = isDark
         ? ThemeData.dark().textTheme
         : ThemeData.light().textTheme;
@@ -81,6 +110,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppTypography.bodyFontFamily,
       scaffoldBackgroundColor:
           isDark ? InstrumentPalette.obsidianCanvas : colorScheme.surface,
       canvasColor:
@@ -96,7 +126,7 @@ class AppTheme {
           : VisualDensity.comfortable,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       colorScheme: colorScheme,
-      textTheme: _scaledTextTheme(
+      textTheme: _configuredTextTheme(
         baseTextTheme,
         density == UiDensity.compact ? 0.88 : 0.92,
       ),

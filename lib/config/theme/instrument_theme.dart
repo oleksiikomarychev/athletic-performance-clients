@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:workout_app/config/constants/theme_constants.dart';
 
 /// Explicit obsidian-graphite surface constants and ambient spectrum palette
 /// for the Adaptive Training Instrument UI.
@@ -12,6 +13,12 @@ abstract final class InstrumentPalette {
   static const Color obsidianHairline = Color(0xFF263449);
   static const Color obsidianOutline = Color(0xFF384B66);
   static const Color obsidianDock = Color(0xFF0D131D);
+
+  static const Color iceCanvas = Color(0xFFECF2F9);
+  static const Color iceSurface = Color(0xFFFFFFFF);
+  static const Color iceInk = Color(0xFF0F172A);
+  static const Color iceMutedInk = Color(0xFF475569);
+  static const Color iceHairline = Color(0xFFD0DCEB);
 
   static const Color deloadAura = Color(0xFF2DD4BF);
   static const Color workingAura = Color(0xFF38BDF8);
@@ -34,12 +41,21 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
   final Color executionAccent;
   final Color dockBackground;
   final Color glassOrbBackground;
+  final Color chromeGlassBackground;
+  final Color surfaceGlassBackground;
+  final Color chromeForegroundColor;
+  final Color chromeMutedForegroundColor;
   final Color hairlineBorder;
   final Color glassHighlightColor;
   final double chromeGlassAlpha;
   final double modalGlassAlpha;
   final double heroGlassAlpha;
   final double cardGlassAlpha;
+  final double chromeBlurSigma;
+  final double modalBlurSigma;
+  final double heroBlurSigma;
+  final double cardBlurSigma;
+  final double surfaceBorderWidth;
 
   const InstrumentTheme({
     required this.lightEffortColor,
@@ -53,12 +69,21 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     this.executionAccent = InstrumentPalette.executionAccent,
     this.dockBackground = InstrumentPalette.obsidianDock,
     this.glassOrbBackground = InstrumentPalette.obsidianCardLow,
+    this.chromeGlassBackground = InstrumentPalette.obsidianDock,
+    this.surfaceGlassBackground = InstrumentPalette.obsidianCardLow,
+    this.chromeForegroundColor = const Color(0xFFF8FAFC),
+    this.chromeMutedForegroundColor = const Color(0xFF94A3B8),
     this.hairlineBorder = InstrumentPalette.obsidianHairline,
     this.glassHighlightColor = Colors.white,
-    this.chromeGlassAlpha = 0.48,
+    this.chromeGlassAlpha = 0.22,
     this.modalGlassAlpha = 0.62,
     this.heroGlassAlpha = 0.42,
     this.cardGlassAlpha = 0.58,
+    this.chromeBlurSigma = 28.0,
+    this.modalBlurSigma = 24.0,
+    this.heroBlurSigma = 22.0,
+    this.cardBlurSigma = 0.0,
+    this.surfaceBorderWidth = 0.0,
   });
 
   static const light = InstrumentTheme(
@@ -71,14 +96,23 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     workingAura: Color(0xFF0284C7),
     stormAura: Color(0xFFD97706),
     executionAccent: Color(0xFF059669),
-    dockBackground: Color(0xFFF8FAFC),
-    glassOrbBackground: Color(0xFFFFFFFF),
-    hairlineBorder: Color(0xFFD6E0EC),
+    dockBackground: InstrumentPalette.iceSurface,
+    glassOrbBackground: InstrumentPalette.iceSurface,
+    chromeGlassBackground: InstrumentPalette.iceSurface,
+    surfaceGlassBackground: InstrumentPalette.iceSurface,
+    chromeForegroundColor: InstrumentPalette.iceInk,
+    chromeMutedForegroundColor: InstrumentPalette.iceMutedInk,
+    hairlineBorder: InstrumentPalette.iceHairline,
     glassHighlightColor: Colors.white,
-    chromeGlassAlpha: 0.78,
-    modalGlassAlpha: 0.76,
-    heroGlassAlpha: 0.62,
-    cardGlassAlpha: 0.72,
+    chromeGlassAlpha: 0.56,
+    modalGlassAlpha: 0.74,
+    heroGlassAlpha: 0.52,
+    cardGlassAlpha: 0.64,
+    chromeBlurSigma: 28.0,
+    modalBlurSigma: 24.0,
+    heroBlurSigma: 22.0,
+    cardBlurSigma: 0.0,
+    surfaceBorderWidth: 0.0,
   );
 
   static const dark = InstrumentTheme(
@@ -93,12 +127,21 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     executionAccent: InstrumentPalette.executionAccent,
     dockBackground: InstrumentPalette.obsidianDock,
     glassOrbBackground: InstrumentPalette.obsidianCardLow,
+    chromeGlassBackground: InstrumentPalette.obsidianDock,
+    surfaceGlassBackground: InstrumentPalette.obsidianCardLow,
+    chromeForegroundColor: Color(0xFFF8FAFC),
+    chromeMutedForegroundColor: Color(0xFF94A3B8),
     hairlineBorder: InstrumentPalette.obsidianHairline,
     glassHighlightColor: Colors.white,
-    chromeGlassAlpha: 0.48,
+    chromeGlassAlpha: 0.22,
     modalGlassAlpha: 0.62,
     heroGlassAlpha: 0.42,
     cardGlassAlpha: 0.58,
+    chromeBlurSigma: 28.0,
+    modalBlurSigma: 24.0,
+    heroBlurSigma: 22.0,
+    cardBlurSigma: 0.0,
+    surfaceBorderWidth: 0.0,
   );
 
   static InstrumentTheme of(BuildContext context) {
@@ -122,6 +165,7 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
   static TextStyle microLabel(BuildContext context, {Color? color}) {
     final scheme = Theme.of(context).colorScheme;
     return TextStyle(
+      fontFamily: AppTypography.bodyFontFamily,
       fontSize: 10.5,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.7,
@@ -180,12 +224,21 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     Color? executionAccent,
     Color? dockBackground,
     Color? glassOrbBackground,
+    Color? chromeGlassBackground,
+    Color? surfaceGlassBackground,
+    Color? chromeForegroundColor,
+    Color? chromeMutedForegroundColor,
     Color? hairlineBorder,
     Color? glassHighlightColor,
     double? chromeGlassAlpha,
     double? modalGlassAlpha,
     double? heroGlassAlpha,
     double? cardGlassAlpha,
+    double? chromeBlurSigma,
+    double? modalBlurSigma,
+    double? heroBlurSigma,
+    double? cardBlurSigma,
+    double? surfaceBorderWidth,
   }) => InstrumentTheme(
     lightEffortColor: lightEffortColor ?? this.lightEffortColor,
     moderateEffortColor: moderateEffortColor ?? this.moderateEffortColor,
@@ -198,12 +251,25 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     executionAccent: executionAccent ?? this.executionAccent,
     dockBackground: dockBackground ?? this.dockBackground,
     glassOrbBackground: glassOrbBackground ?? this.glassOrbBackground,
+    chromeGlassBackground:
+        chromeGlassBackground ?? this.chromeGlassBackground,
+    surfaceGlassBackground:
+        surfaceGlassBackground ?? this.surfaceGlassBackground,
+    chromeForegroundColor:
+        chromeForegroundColor ?? this.chromeForegroundColor,
+    chromeMutedForegroundColor:
+        chromeMutedForegroundColor ?? this.chromeMutedForegroundColor,
     hairlineBorder: hairlineBorder ?? this.hairlineBorder,
     glassHighlightColor: glassHighlightColor ?? this.glassHighlightColor,
     chromeGlassAlpha: chromeGlassAlpha ?? this.chromeGlassAlpha,
     modalGlassAlpha: modalGlassAlpha ?? this.modalGlassAlpha,
     heroGlassAlpha: heroGlassAlpha ?? this.heroGlassAlpha,
     cardGlassAlpha: cardGlassAlpha ?? this.cardGlassAlpha,
+    chromeBlurSigma: chromeBlurSigma ?? this.chromeBlurSigma,
+    modalBlurSigma: modalBlurSigma ?? this.modalBlurSigma,
+    heroBlurSigma: heroBlurSigma ?? this.heroBlurSigma,
+    cardBlurSigma: cardBlurSigma ?? this.cardBlurSigma,
+    surfaceBorderWidth: surfaceBorderWidth ?? this.surfaceBorderWidth,
   );
 
   @override
@@ -229,6 +295,26 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
         other.glassOrbBackground,
         t,
       )!,
+      chromeGlassBackground: Color.lerp(
+        chromeGlassBackground,
+        other.chromeGlassBackground,
+        t,
+      )!,
+      surfaceGlassBackground: Color.lerp(
+        surfaceGlassBackground,
+        other.surfaceGlassBackground,
+        t,
+      )!,
+      chromeForegroundColor: Color.lerp(
+        chromeForegroundColor,
+        other.chromeForegroundColor,
+        t,
+      )!,
+      chromeMutedForegroundColor: Color.lerp(
+        chromeMutedForegroundColor,
+        other.chromeMutedForegroundColor,
+        t,
+      )!,
       hairlineBorder: Color.lerp(hairlineBorder, other.hairlineBorder, t)!,
       glassHighlightColor: Color.lerp(
         glassHighlightColor,
@@ -243,6 +329,15 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
           heroGlassAlpha + (other.heroGlassAlpha - heroGlassAlpha) * t,
       cardGlassAlpha:
           cardGlassAlpha + (other.cardGlassAlpha - cardGlassAlpha) * t,
+      chromeBlurSigma:
+          chromeBlurSigma + (other.chromeBlurSigma - chromeBlurSigma) * t,
+      modalBlurSigma:
+          modalBlurSigma + (other.modalBlurSigma - modalBlurSigma) * t,
+      heroBlurSigma: heroBlurSigma + (other.heroBlurSigma - heroBlurSigma) * t,
+      cardBlurSigma: cardBlurSigma + (other.cardBlurSigma - cardBlurSigma) * t,
+      surfaceBorderWidth:
+          surfaceBorderWidth +
+          (other.surfaceBorderWidth - surfaceBorderWidth) * t,
     );
   }
 }
