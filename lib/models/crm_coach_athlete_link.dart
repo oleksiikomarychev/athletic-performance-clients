@@ -7,6 +7,8 @@ class CoachAthleteLink {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? note;
+  final DateTime? acceptedAt;
+  final DateTime? expiresAt;
   final DateTime? endedAt;
   final String? endedReason;
 
@@ -19,9 +21,22 @@ class CoachAthleteLink {
     required this.createdAt,
     required this.updatedAt,
     this.note,
+    this.acceptedAt,
+    this.expiresAt,
     this.endedAt,
     this.endedReason,
   });
+
+  String get normalizedStatus => status.toLowerCase();
+  bool get isPending => normalizedStatus == 'pending';
+  bool get isAccepted => normalizedStatus == 'accepted';
+  bool get isActive => normalizedStatus == 'active';
+  bool get isEnded => normalizedStatus == 'ended';
+  bool get isDeclined => normalizedStatus == 'declined';
+  bool get isCancelled => normalizedStatus == 'cancelled';
+  bool get isExpired => normalizedStatus == 'expired';
+  bool get isLive => isPending || isAccepted || isActive;
+  bool get isReviewableStatus => isActive || isEnded;
 
   factory CoachAthleteLink.fromJson(Map<String, dynamic> json) {
     return CoachAthleteLink(
@@ -30,10 +45,22 @@ class CoachAthleteLink {
       athleteId: json['athlete_id']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
       channelId: json['channel_id']?.toString(),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
+          DateTime.now(),
       note: json['note'] as String?,
-      endedAt: json['ended_at'] != null ? DateTime.parse(json['ended_at'] as String) : null,
+      acceptedAt: json['accepted_at'] != null
+          ? DateTime.tryParse(json['accepted_at'].toString())
+          : null,
+      expiresAt: json['expires_at'] != null
+          ? DateTime.tryParse(json['expires_at'].toString())
+          : null,
+      endedAt: json['ended_at'] != null
+          ? DateTime.tryParse(json['ended_at'].toString())
+          : null,
       endedReason: json['ended_reason'] as String?,
     );
   }

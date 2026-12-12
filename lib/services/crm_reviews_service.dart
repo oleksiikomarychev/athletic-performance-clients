@@ -11,10 +11,19 @@ class CrmReviewsService extends BaseApiService {
     required int rating,
     String? comment,
   }) async {
+    return upsertReview(linkId: linkId, rating: rating, comment: comment);
+  }
+
+  Future<CoachReview> upsertReview({
+    required int linkId,
+    required int rating,
+    String? comment,
+  }) async {
     try {
       final body = <String, dynamic>{
         'rating': rating,
-        if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+        if (comment != null && comment.trim().isNotEmpty)
+          'comment': comment.trim(),
       };
       return await post<CoachReview>(
         ApiConfig.crmReviewsCreateEndpoint(linkId),
@@ -22,7 +31,7 @@ class CrmReviewsService extends BaseApiService {
         CoachReview.fromJson,
       );
     } catch (e, st) {
-      handleError('Failed to create review', e, st);
+      handleError('Failed to submit review', e, st);
     }
   }
 

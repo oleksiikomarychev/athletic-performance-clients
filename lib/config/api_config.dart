@@ -222,6 +222,8 @@ class ApiConfig {
       buildEndpoint('/plans/calendar-plans/$planId/recalc-sets');
   static String rootPlanAdoptersStatsEndpoint(String rootPlanId) =>
       buildEndpoint('/plans/adoption/root-plans/$rootPlanId/stats');
+  static String authorPublicPlansEndpoint(String authorUserId) =>
+      buildEndpoint('/plans/adoption/authors/$authorUserId/public-plans');
   static String listMesocyclesEndpoint(String planId) =>
       buildEndpoint('/plans/mesocycles/$planId/mesocycles');
   static String createMesocycleEndpoint(String planId) =>
@@ -308,6 +310,12 @@ class ApiConfig {
   static String get profileMeEndpoint => buildEndpoint('/profile/me');
   static String profileByIdEndpoint(String userId) =>
       buildEndpoint('/profile/$userId');
+  static String publicActivePlanEndpoint(String userId) =>
+      buildEndpoint('/profile/$userId/active-plan');
+  static String publicWorkoutsEndpoint(String userId) =>
+      buildEndpoint('/profile/$userId/workouts');
+  static String publicWorkoutByIdEndpoint(String userId, int workoutId) =>
+      buildEndpoint('/profile/$userId/workouts/$workoutId');
   static String get profileMeCoachingEndpoint =>
       buildEndpoint('/profile/me/coaching');
   static String get profileMeStripeConnectOnboardingEndpoint =>
@@ -315,6 +323,7 @@ class ApiConfig {
   static String get profileSettingsEndpoint =>
       buildEndpoint('/profile/settings');
   static String get usersAllEndpoint => buildEndpoint('/users/all');
+  static String get coachesCatalogEndpoint => buildEndpoint('/coaches/catalog');
 
   static String get accountPurgeEndpoint => buildEndpoint('/account/purge');
   static String get accountUsersEndpoint => buildEndpoint('/account/users');

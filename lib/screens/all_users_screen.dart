@@ -30,6 +30,13 @@ class AllUsersScreen extends ConsumerStatefulWidget {
 class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
   bool _filterCoaches = false;
   UserFilters _filters = const UserFilters();
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,12 +49,14 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
     final scheme = theme.colorScheme;
     final dims = UiDimensions.of(context);
 
+    final defaultSort = _filterCoaches ? 'recommended' : 'created_at';
     final hasExtraFilters =
+        (_filters.query?.trim().isNotEmpty ?? false) ||
         (_filters.specializations?.isNotEmpty ?? false) ||
         (_filters.languages?.isNotEmpty ?? false) ||
         _filters.minRate != null ||
         _filters.maxRate != null ||
-        (_filters.sortBy != null && _filters.sortBy != 'created_at');
+        (_filters.sortBy != null && _filters.sortBy != defaultSort);
 
     return AssistantChatHost(
       initialMessage:
@@ -139,6 +148,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
           Navigator.of(sheetCtx).pop();
         },
         onClear: () {
+          _searchController.clear();
           setState(() {
             _filters = const UserFilters();
           });
@@ -180,6 +190,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
               icon: Icons.people_outline,
               selected: !_filterCoaches,
               onTap: () {
+                _searchController.clear();
                 setState(() {
                   _filterCoaches = false;
                   _filters = const UserFilters();
@@ -213,6 +224,45 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        if (_filterCoaches) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (value) {
+                setState(() {
+                  _filters = _filters.copyWith(query: value.trim());
+                });
+              },
+              decoration: InstrumentTheme.inputDecoration(
+                context,
+                hintText: 'Search coaches by name, tagline, or specialty',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: (_searchController.text.isNotEmpty ||
+                        (_filters.query?.isNotEmpty ?? false))
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _filters = UserFilters(
+                              coach: true,
+                              specializations: _filters.specializations,
+                              languages: _filters.languages,
+                              minRate: _filters.minRate,
+                              maxRate: _filters.maxRate,
+                              sortBy: _filters.sortBy ?? 'recommended',
+                            );
+                          });
+                        },
+                      )
+                    : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Padding(
           padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
           child: InstrumentSurface(
@@ -294,12 +344,13 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
               : '?');
 
     final parts = <String>[
-      'Created ${DateFormat('dd.MM.yyyy HH:mm').format(user.createdAt.toLocal())}',
+      if (!_filterCoaches)
+        'Created ${DateFormat('dd.MM.yyyy HH:mm').format(user.createdAt.toLocal())}',
     ];
     if (user.coachingEnabled == true) {
       if (user.rateAmountMinor != null) {
         final rate = user.rateAmountMinor! / 100;
-        parts.add('${rate.toStringAsFixed(0)} USD/mo');
+        parts.add('${rate.toStringAsFixed(0)} ${user.rateCurrency}/mo');
       }
       if (user.specializations.isNotEmpty) {
         parts.add(user.specializations.take(2).join(', '));
@@ -379,6 +430,17 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
                         ),
                       ],
                     ),
+                    if ((user.tagline ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        user.tagline!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Text(
                       parts.join(' · '),
@@ -422,7 +484,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   late UserFilters _filters;
   final _minRateController = TextEditingController();
   final _maxRateController = TextEditingController();
-  String _sortBy = 'created_at';
+  String _sortBy = 'recommended';
 
   static const Map<String, String> _languageOptions = {
     'en': 'English',
@@ -462,7 +524,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
     _maxRateController.text = _filters.maxRate != null
         ? (_filters.maxRate! ~/ 100).toString()
         : '';
-    _sortBy = _filters.sortBy ?? 'created_at';
+    _sortBy = _filters.sortBy ?? 'recommended';
 
     _selectedLanguages = <String>{
       for (final code in (_filters.languages ?? const <String>[]))
@@ -497,6 +559,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
     widget.onApply(
       UserFilters(
         coach: _filters.coach,
+        query: _filters.query,
         specializations: specializations,
         languages: languages.isEmpty ? null : languages,
         minRate: minRateCents,
@@ -623,13 +686,21 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             labelText: AppLocalizations.of(context).sortByLabel,
           ),
           items: [
-            DropdownMenuItem(
-              value: 'created_at',
-              child: Text(AppLocalizations.of(context).sortCreatedAt),
+            const DropdownMenuItem(
+              value: 'recommended',
+              child: Text('Recommended'),
             ),
             DropdownMenuItem(
               value: 'rating',
               child: Text(AppLocalizations.of(context).sortRating),
+            ),
+            const DropdownMenuItem(
+              value: 'price_asc',
+              child: Text('Price: Low to High'),
+            ),
+            const DropdownMenuItem(
+              value: 'price_desc',
+              child: Text('Price: High to Low'),
             ),
             DropdownMenuItem(
               value: 'last_active',
@@ -638,7 +709,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
           ],
           onChanged: (value) {
             setState(() {
-              _sortBy = value ?? 'created_at';
+              _sortBy = value ?? 'recommended';
             });
           },
         ),

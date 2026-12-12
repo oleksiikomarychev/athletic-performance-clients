@@ -15,6 +15,7 @@ class UserProfileView extends StatelessWidget {
   final VoidCallback? onManageCoaching;
   final VoidCallback? onAvatarTool;
   final VoidCallback? onRequestCoaching;
+  final VoidCallback? onMessageCoach;
   final List<Widget> additionalSections;
   final bool showCoachingCard;
 
@@ -28,6 +29,7 @@ class UserProfileView extends StatelessWidget {
     this.onManageCoaching,
     this.onAvatarTool,
     this.onRequestCoaching,
+    this.onMessageCoach,
     this.additionalSections = const [],
     this.showCoachingCard = true,
   });
@@ -307,18 +309,33 @@ class UserProfileView extends StatelessWidget {
                           hairline: hairline,
                           label: l10n.coachingRate,
                           value: coaching!.ratePlan!.amountMinor != null
-                              ? '${(coaching.ratePlan!.amountMinor! / 100).toStringAsFixed(0)} USD / month'
+                              ? '${(coaching.ratePlan!.amountMinor! / 100).toStringAsFixed(0)} ${coaching.rateCurrency} / month'
                               : l10n.coachingCustomRate,
                           accentColor: instrument.workingAura,
                         ),
-                      if (!isOwner && onRequestCoaching != null) ...[
+                      if (!isOwner &&
+                          (onRequestCoaching != null ||
+                              onMessageCoach != null)) ...[
                         const SizedBox(height: 14),
-                        InstrumentActionButton(
-                          label: l10n.requestCoaching,
-                          icon: Icons.handshake_outlined,
-                          variant: InstrumentActionVariant.primary,
-                          expanded: true,
-                          onPressed: enabled ? onRequestCoaching : null,
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            if (onMessageCoach != null)
+                              InstrumentActionButton(
+                                label: l10n.chatLabel,
+                                icon: Icons.chat_bubble_outline,
+                                variant: InstrumentActionVariant.secondary,
+                                onPressed: onMessageCoach,
+                              ),
+                            if (onRequestCoaching != null)
+                              InstrumentActionButton(
+                                label: l10n.requestCoaching,
+                                icon: Icons.handshake_outlined,
+                                variant: InstrumentActionVariant.primary,
+                                onPressed: enabled ? onRequestCoaching : null,
+                              ),
+                          ],
                         ),
                       ],
                     ],

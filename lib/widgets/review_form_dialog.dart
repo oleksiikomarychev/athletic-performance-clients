@@ -6,12 +6,16 @@ import 'package:workout_app/widgets/instrument_modal.dart';
 class ReviewFormDialog extends StatefulWidget {
   final int linkId;
   final String coachName;
+  final int initialRating;
+  final String? initialComment;
   final Future<void> Function(int linkId, int rating, String? comment) onSubmit;
 
   const ReviewFormDialog({
     super.key,
     required this.linkId,
     required this.coachName,
+    this.initialRating = 0,
+    this.initialComment,
     required this.onSubmit,
   });
 
@@ -20,9 +24,16 @@ class ReviewFormDialog extends StatefulWidget {
 }
 
 class _ReviewFormDialogState extends State<ReviewFormDialog> {
-  int _rating = 0;
-  final TextEditingController _commentController = TextEditingController();
+  late int _rating;
+  late final TextEditingController _commentController;
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _rating = widget.initialRating;
+    _commentController = TextEditingController(text: widget.initialComment ?? '');
+  }
 
   @override
   void dispose() {

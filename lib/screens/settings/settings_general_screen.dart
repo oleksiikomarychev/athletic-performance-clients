@@ -343,6 +343,19 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               ref.invalidate(userProfileProvider);
             }
 
+            Future<void> setTrainingDataPublic(bool value) async {
+              try {
+                final svc = ref.read(sl.profileServiceProvider);
+                await svc.updateSettings(trainingDataPublic: value);
+                ref.invalidate(userProfileProvider);
+              } catch (e) {
+                _showStatusSnack(
+                  'Failed to update training visibility: $e',
+                  accentColor: instrument.peakEffortColor,
+                );
+              }
+            }
+
             String languageSubtitle() {
               if (languageCode == null) return l10n.languageSystem;
               switch (languageCode) {
@@ -579,6 +592,10 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                       'onboarding_url': url,
                     },
                   );
+                  await launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  );
                   _showStatusSnack('Opening Stripe setup...');
                 } else {
                   await UserAnalyticsService.instance.trackUserAction(
@@ -691,6 +708,12 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                     ),
                     _SheetHairline(),
                     _GeneralToggleRow(
+                      title: 'Public training data',
+                      value: profile.settings.trainingDataPublic,
+                      onChanged: (v) => setTrainingDataPublic(v),
+                    ),
+                    _SheetHairline(),
+                    _GeneralToggleRow(
                       title: l10n.settingsShowActivityChart,
                       value: sectionPrefs.showActivityChart,
                       onChanged: (v) => ref
@@ -758,6 +781,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                           : null,
                     ),
                     if (coachingEnabled &&
+                        !(coaching?.billingReady ?? false) &&
                         coaching?.stripeConnectAccountId == null) ...[
                       _SheetHairline(),
                       _GeneralNavRow(
@@ -767,7 +791,8 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                       ),
                     ],
                     if (coachingEnabled &&
-                        coaching?.stripeConnectAccountId != null) ...[
+                        ((coaching?.billingReady ?? false) ||
+                            coaching?.stripeConnectAccountId != null)) ...[
                       _SheetHairline(),
                       _GeneralNavRow(
                         title: l10n.settingsStripeConnected,
