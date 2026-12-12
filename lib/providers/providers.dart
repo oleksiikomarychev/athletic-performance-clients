@@ -61,6 +61,7 @@ final allUsersProvider = FutureProvider.family<List<UserSummary>, bool>((ref, co
 
 class UserFilters {
   final bool? coach;
+  final String? query;
   final List<String>? specializations;
   final List<String>? languages;
   final int? minRate;
@@ -69,6 +70,7 @@ class UserFilters {
 
   const UserFilters({
     this.coach,
+    this.query,
     this.specializations,
     this.languages,
     this.minRate,
@@ -78,6 +80,7 @@ class UserFilters {
 
   UserFilters copyWith({
     bool? coach,
+    String? query,
     List<String>? specializations,
     List<String>? languages,
     int? minRate,
@@ -86,6 +89,7 @@ class UserFilters {
   }) {
     return UserFilters(
       coach: coach ?? this.coach,
+      query: query ?? this.query,
       specializations: specializations ?? this.specializations,
       languages: languages ?? this.languages,
       minRate: minRate ?? this.minRate,
@@ -96,6 +100,7 @@ class UserFilters {
 
   bool get isNotEmpty =>
       coach != null ||
+      (query != null && query!.trim().isNotEmpty) ||
       specializations != null ||
       languages != null ||
       minRate != null ||
@@ -108,6 +113,7 @@ class UserFilters {
       other is UserFilters &&
           runtimeType == other.runtimeType &&
           coach == other.coach &&
+          query == other.query &&
           _listEquals(specializations, other.specializations) &&
           _listEquals(languages, other.languages) &&
           minRate == other.minRate &&
@@ -117,6 +123,7 @@ class UserFilters {
   @override
   int get hashCode =>
       coach.hashCode ^
+      query.hashCode ^
       specializations.hashCode ^
       languages.hashCode ^
       minRate.hashCode ^
@@ -134,11 +141,37 @@ class UserFilters {
   }
 }
 
+final coachesCatalogProvider =
+    FutureProvider.family<CoachCatalogResponse, UserFilters>((ref, filters) async {
+      final svc = ref.watch(sl.usersServiceProvider);
+      return svc.fetchCoachesCatalog(
+        q: filters.query,
+        specializations: filters.specializations,
+        languages: filters.languages,
+        minRate: filters.minRate,
+        maxRate: filters.maxRate,
+        sortBy: filters.sortBy ?? 'recommended',
+        limit: 100,
+      );
+    });
+
 final filteredUsersProvider = FutureProvider.family<List<UserSummary>, UserFilters>((ref, filters) async {
   final svc = ref.watch(sl.usersServiceProvider);
+  if (filters.coach == true) {
+    final catalog = await svc.fetchCoachesCatalog(
+      q: filters.query,
+      specializations: filters.specializations,
+      languages: filters.languages,
+      minRate: filters.minRate,
+      maxRate: filters.maxRate,
+      sortBy: filters.sortBy ?? 'recommended',
+      limit: 100,
+    );
+    return catalog.items;
+  }
   return svc.fetchAll(
     limit: 500,
-    coach: filters.coach ?? false,
+    coach: false,
     specializations: filters.specializations,
     languages: filters.languages,
     minRate: filters.minRate,
@@ -150,6 +183,21 @@ final filteredUsersProvider = FutureProvider.family<List<UserSummary>, UserFilte
 final publicUserProfileProvider = FutureProvider.family<UserProfile, String>((ref, userId) async {
   final svc = ref.watch(sl.profileServiceProvider);
   return svc.fetchProfileById(userId);
+});
+
+final publicActivePlanProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, userId) async {
+  final svc = ref.watch(sl.profileServiceProvider);
+  return svc.fetchPublicActivePlan(userId);
+});
+
+final publicWorkoutsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, userId) async {
+  final svc = ref.watch(sl.profileServiceProvider);
+  return svc.fetchPublicWorkouts(userId, limit: 10);
+});
+
+final authorPublicPlansProvider = FutureProvider.family<List<AuthorPublicPlanItem>, String>((ref, userId) async {
+  final svc = ref.watch(sl.profileServiceProvider);
+  return svc.fetchAuthorPublicPlans(userId, limit: 10);
 });
 
 final publicProfileAggregatesProvider = FutureProvider.family<UserStats, String>((ref, userId) async {

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
@@ -8,6 +9,7 @@ import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/models/user_stats.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/providers.dart';
+import 'package:workout_app/screens/coach/coach_chat_screen.dart';
 import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/src/widgets/snack_utils.dart';
@@ -51,22 +53,43 @@ class PublicUserProfileScreen extends ConsumerWidget {
             onRefresh: () async {
               ref.invalidate(publicUserProfileProvider(userId));
               ref.invalidate(publicProfileAggregatesProvider(userId));
+              ref.invalidate(publicActivePlanProvider(userId));
+              ref.invalidate(authorPublicPlansProvider(userId));
               ref.invalidate(coachReviewsProvider(userId));
-              await Future.wait([
-                ref.read(publicUserProfileProvider(userId).future),
-                ref.read(publicProfileAggregatesProvider(userId).future),
-                ref.read(coachReviewsProvider(userId).future),
+              await Future.wait<void>([
+                ref.read(publicUserProfileProvider(userId).future).then((_) {}),
+                ref
+                    .read(publicProfileAggregatesProvider(userId).future)
+                    .then((_) {}, onError: (_) {}),
+                ref
+                    .read(publicActivePlanProvider(userId).future)
+                    .then((_) {}, onError: (_) {}),
+                ref
+                    .read(authorPublicPlansProvider(userId).future)
+                    .then((_) {}, onError: (_) {}),
+                ref
+                    .read(coachReviewsProvider(userId).future)
+                    .then((_) {}, onError: (_) {}),
               ]);
             },
             child: profileAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _buildErrorState(context, ref, error),
               data: (profile) {
-                return aggregatesAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, _) => _buildErrorState(context, ref, error),
-                  data: (stats) => _buildContent(context, ref, profile, stats),
+                final stats = aggregatesAsync.maybeWhen(
+                  data: (value) => value,
+                  orElse: () => null,
+                );
+                final trainingHidden =
+                    !profile.settings.trainingDataPublic &&
+                    (FirebaseAuth.instance.currentUser?.uid != profile.userId);
+                return _buildContent(
+                  context,
+                  ref,
+                  profile,
+                  stats,
+                  aggregatesLoading: aggregatesAsync.isLoading,
+                  trainingHidden: trainingHidden,
                 );
               },
             ),
@@ -121,13 +144,24 @@ class PublicUserProfileScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     UserProfile profile,
-    UserStats stats,
-  ) {
+    UserStats? stats, {
+    required bool aggregatesLoading,
+    required bool trainingHidden,
+  }) {
     final currentUser = FirebaseAuth.instance.currentUser;
     final isSelf = currentUser != null && currentUser.uid == profile.userId;
     final coaching = profile.coaching;
     final canRequestCoaching = !isSelf && coaching != null && coaching.enabled;
+    final canMessage = !isSelf && currentUser != null;
     final dims = UiDimensions.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final activePlanAsync = trainingHidden
+        ? null
+        : ref.watch(publicActivePlanProvider(profile.userId));
+    final authorPlansAsync = (coaching != null && coaching.enabled)
+        ? ref.watch(authorPublicPlansProvider(profile.userId))
+        : null;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -148,30 +182,193 @@ class PublicUserProfileScreen extends ConsumerWidget {
               onRequestCoaching: canRequestCoaching
                   ? () => _showRequestDialog(context, ref, profile)
                   : null,
+              onMessageCoach: canMessage
+                  ? () => _openDirectChat(context, ref, profile)
+                  : null,
               showCoachingCard: true,
               additionalSections: [
-                SizedBox(height: dims.sectionGap),
-                ProfileStatsRow(stats: stats, padding: EdgeInsets.zero),
+                if (!trainingHidden && stats != null) ...[
+                  SizedBox(height: dims.sectionGap),
+                  ProfileStatsRow(stats: stats, padding: EdgeInsets.zero),
+                ],
               ],
             ),
           ),
         ),
-        SizedBox(height: dims.sectionGap),
-        ProfileActivitySection(stats: stats, padding: EdgeInsets.zero),
-        SizedBox(height: dims.sectionGap),
-        ProfileCompletedWorkoutsSection(
-          sessions: stats.completedSessions,
-          padding: EdgeInsets.zero,
-          onSessionTap: (session) {
-            Navigator.of(context).pushNamed('/session-log', arguments: session);
-          },
-        ),
+        if (trainingHidden) ...[
+          SizedBox(height: dims.sectionGap),
+          InstrumentSurface(
+            tier: GlassTier.card,
+            borderRadius: BorderRadius.circular(18),
+            padding: EdgeInsets.all(dims.cardPadding),
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Training history and active plan are hidden by this user.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          if (activePlanAsync != null)
+            activePlanAsync.maybeWhen(
+              data: (plan) {
+                if (plan == null) return const SizedBox.shrink();
+                final calPlan = plan['calendar_plan'] as Map<String, dynamic>?;
+                final planName =
+                    calPlan?['name']?.toString() ??
+                    plan['name']?.toString() ??
+                    'Active Plan';
+                final durationWeeks = calPlan?['duration_weeks'];
+                return Padding(
+                  padding: EdgeInsets.only(top: dims.sectionGap),
+                  child: InstrumentSurface(
+                    tier: GlassTier.card,
+                    borderRadius: BorderRadius.circular(18),
+                    padding: EdgeInsets.all(dims.cardPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ACTIVE PLAN',
+                          style: InstrumentTheme.microLabel(context),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          planName,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (durationWeeks != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '$durationWeeks weeks',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
+          if (stats != null) ...[
+            SizedBox(height: dims.sectionGap),
+            ProfileActivitySection(stats: stats, padding: EdgeInsets.zero),
+            SizedBox(height: dims.sectionGap),
+            ProfileCompletedWorkoutsSection(
+              sessions: stats.completedSessions,
+              padding: EdgeInsets.zero,
+              onSessionTap: (session) {
+                Navigator.of(
+                  context,
+                ).pushNamed('/session-log', arguments: session);
+              },
+            ),
+          ] else if (aggregatesLoading) ...[
+            SizedBox(height: dims.sectionGap),
+            const Center(child: CircularProgressIndicator()),
+          ],
+        ],
+        if (authorPlansAsync != null)
+          authorPlansAsync.maybeWhen(
+            data: (plans) {
+              if (plans.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: EdgeInsets.only(top: dims.sectionGap),
+                child: InstrumentSurface(
+                  tier: GlassTier.card,
+                  borderRadius: BorderRadius.circular(18),
+                  padding: EdgeInsets.all(dims.cardPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PUBLISHED PLANS',
+                        style: InstrumentTheme.microLabel(context),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final plan in plans) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  plan.name,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${plan.durationWeeks}w · ${plan.uniqueAdopters} adopters',
+                                style: InstrumentTheme.tabular(
+                                  (theme.textTheme.bodySmall ??
+                                          const TextStyle())
+                                      .copyWith(color: scheme.onSurfaceVariant),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
         if (coaching != null && coaching.enabled) ...[
           SizedBox(height: dims.sectionGap),
           _buildReviewsSection(context, ref, profile),
         ],
       ],
     );
+  }
+
+  Future<void> _openDirectChat(
+    BuildContext context,
+    WidgetRef ref,
+    UserProfile profile,
+  ) async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+    try {
+      final messaging = ref.read(sl.messagingServiceProvider);
+      final channelId = await messaging.getOrCreateDirectChannel(
+        currentUserId: currentUser.uid,
+        peerUserId: profile.userId,
+      );
+      if (!context.mounted) return;
+      Navigator.of(context).pushNamed(
+        RouteNames.coachChat,
+        arguments: CoachChatScreenArgs(
+          channelId: channelId,
+          title: profile.displayName ?? profile.userId,
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        final message = e is ApiException
+            ? e.message
+            : 'Failed to open chat: $e';
+        showAppSnackBar(context, message, isError: true);
+      }
+    }
   }
 
   Future<void> _showRequestDialog(
@@ -321,11 +518,29 @@ class PublicUserProfileScreen extends ConsumerWidget {
 
     try {
       final svc = ref.read(sl.crmRelationshipsServiceProvider);
-      final links = await svc.getMyCoaches(status: 'active');
-      final link = links.firstWhere(
-        (l) => l.coachId == profile.userId,
-        orElse: () => throw Exception('No active coaching relationship found'),
-      );
+      final links = await svc.getMyCoaches();
+      final matching = links
+          .where((l) => l.coachId == profile.userId && l.isReviewableStatus)
+          .toList();
+      if (matching.isEmpty) {
+        throw Exception(
+          'You need a paid active or ended coaching relationship to leave a review',
+        );
+      }
+      final link = matching.first;
+
+      int initialRating = 0;
+      String? initialComment;
+      final existingReviews = ref.read(coachReviewsProvider(profile.userId)).value;
+      if (existingReviews != null) {
+        for (final review in existingReviews.reviews) {
+          if (review.reviewerId == currentUser.uid) {
+            initialRating = review.rating;
+            initialComment = review.comment;
+            break;
+          }
+        }
+      }
 
       if (!context.mounted) return;
 
@@ -334,9 +549,11 @@ class PublicUserProfileScreen extends ConsumerWidget {
         builder: (ctx) => ReviewFormDialog(
           linkId: link.id,
           coachName: profile.displayName ?? profile.userId,
+          initialRating: initialRating,
+          initialComment: initialComment,
           onSubmit: (linkId, rating, comment) async {
             final reviewSvc = ref.read(sl.crmReviewsServiceProvider);
-            await reviewSvc.createReview(
+            await reviewSvc.upsertReview(
               linkId: linkId,
               rating: rating,
               comment: comment,

@@ -1,5 +1,6 @@
 import '../config/api_config.dart';
 import '../models/user_profile.dart';
+import '../models/user_summary.dart';
 import 'api_client.dart';
 import 'base_api_service.dart';
 
@@ -124,12 +125,18 @@ class ProfileService extends BaseApiService {
     String? locale,
     String? timezone,
     bool? notificationsEnabled,
+    bool? trainingDataPublic,
   }) async {
     final payload = <String, dynamic>{};
     if (unitSystem != null) payload['unit_system'] = unitSystem;
     if (locale != null) payload['locale'] = locale;
     if (timezone != null) payload['timezone'] = timezone;
-    if (notificationsEnabled != null) payload['notifications_enabled'] = notificationsEnabled;
+    if (notificationsEnabled != null) {
+      payload['notifications_enabled'] = notificationsEnabled;
+    }
+    if (trainingDataPublic != null) {
+      payload['training_data_public'] = trainingDataPublic;
+    }
 
     try {
       final response = await apiClient.patch(
@@ -143,6 +150,77 @@ class ProfileService extends BaseApiService {
       throw Exception('Unexpected settings update response: $response');
     } catch (e, st) {
       handleError('Failed to update settings', e, st);
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchPublicActivePlan(String userId) async {
+    try {
+      final response = await apiClient.get(
+        ApiConfig.publicActivePlanEndpoint(userId),
+        context: 'ProfileService.fetchPublicActivePlan',
+      );
+      if (response is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(response);
+      }
+      return null;
+    } on ApiException catch (e) {
+      if (e.statusCode == 403 || e.statusCode == 404) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPublicWorkouts(
+    String userId, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await apiClient.get(
+        ApiConfig.publicWorkoutsEndpoint(userId),
+        queryParams: {'limit': '$limit', 'offset': '$offset'},
+        context: 'ProfileService.fetchPublicWorkouts',
+      );
+      if (response is List) {
+        return response
+            .whereType<Map<String, dynamic>>()
+            .map(Map<String, dynamic>.from)
+            .toList();
+      }
+      return const [];
+    } on ApiException catch (e) {
+      if (e.statusCode == 403 || e.statusCode == 404) {
+        return const [];
+      }
+      rethrow;
+    }
+  }
+
+  Future<List<AuthorPublicPlanItem>> fetchAuthorPublicPlans(
+    String authorUserId, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await apiClient.get(
+        ApiConfig.authorPublicPlansEndpoint(authorUserId),
+        queryParams: {'limit': '$limit', 'offset': '$offset'},
+        context: 'ProfileService.fetchAuthorPublicPlans',
+      );
+      if (response is Map<String, dynamic>) {
+        final items = response['items'] as List<dynamic>? ?? const [];
+        return items
+            .whereType<Map<String, dynamic>>()
+            .map(AuthorPublicPlanItem.fromJson)
+            .toList();
+      }
+      return const [];
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        return const [];
+      }
+      rethrow;
     }
   }
 

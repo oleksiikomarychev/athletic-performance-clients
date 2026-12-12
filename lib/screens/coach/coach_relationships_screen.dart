@@ -157,6 +157,20 @@ class CoachRelationshipsScreen extends ConsumerWidget {
                                   'pending',
                         ),
                         CanvasPillItem(
+                          key: const ValueKey('status_accepted'),
+                          label: 'Accepted',
+                          selected: filter == 'accepted',
+                          accentColor: instrument.workingAura,
+                          onTap: () =>
+                              ref
+                                      .read(
+                                        coachRelationshipsStatusFilterProvider
+                                            .notifier,
+                                      )
+                                      .state =
+                                  'accepted',
+                        ),
+                        CanvasPillItem(
                           key: const ValueKey('status_active'),
                           label: l10n.coachRelationshipsMenuActive,
                           selected: filter == 'active',
@@ -169,19 +183,6 @@ class CoachRelationshipsScreen extends ConsumerWidget {
                                       )
                                       .state =
                                   'active',
-                        ),
-                        CanvasPillItem(
-                          key: const ValueKey('status_paused'),
-                          label: l10n.coachRelationshipsMenuPaused,
-                          selected: filter == 'paused',
-                          onTap: () =>
-                              ref
-                                      .read(
-                                        coachRelationshipsStatusFilterProvider
-                                            .notifier,
-                                      )
-                                      .state =
-                                  'paused',
                         ),
                         CanvasPillItem(
                           key: const ValueKey('status_ended'),
@@ -272,17 +273,21 @@ class _RelationshipModule extends ConsumerWidget {
 
     final statusAccent = switch (statusLower) {
       'active' => instrument.successColor,
+      'accepted' => instrument.workingAura,
       'pending' => instrument.moderateEffortColor,
-      'paused' => instrument.workingAura,
-      'ended' => instrument.peakEffortColor,
+      'ended' || 'declined' || 'cancelled' || 'expired' =>
+        instrument.peakEffortColor,
       _ => scheme.onSurfaceVariant,
     };
 
     return InstrumentSurface(
       tier: GlassTier.card,
-      accentColor: statusLower == 'pending'
-          ? instrument.moderateEffortColor
-          : (statusLower == 'active' ? instrument.successColor : null),
+      accentColor: switch (statusLower) {
+        'pending' => instrument.moderateEffortColor,
+        'accepted' => instrument.workingAura,
+        'active' => instrument.successColor,
+        _ => null,
+      },
       borderRadius: BorderRadius.circular(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,7 +347,19 @@ class _RelationshipModule extends ConsumerWidget {
                     ),
                   ),
                 ],
-                if (analyticsLoading && summary == null) ...[
+                if (statusLower == 'accepted') ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    link.expiresAt != null
+                        ? 'Awaiting athlete payment until ${DateFormat('MMM d, HH:mm').format(link.expiresAt!.toLocal())}'
+                        : 'Awaiting athlete payment to activate',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: instrument.workingAura,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (analyticsLoading && summary == null && statusLower == 'active') ...[
                   const SizedBox(height: 6),
                   Text(
                     l10n.coachRelationshipsLoadingTrainingSummary,
@@ -439,17 +456,18 @@ class _RelationshipModule extends ConsumerWidget {
                               }
                             : null,
                       ),
-                      InstrumentActionButton(
-                        label: l10n.coachRelationshipsAnalyticsTooltip,
-                        icon: Icons.insights_outlined,
-                        variant: InstrumentActionVariant.secondary,
-                        onPressed: () {
-                          Navigator.of(context).pushNamed(
-                            RouteNames.coachAthleteDetail,
-                            arguments: link.athleteId,
-                          );
-                        },
-                      ),
+                      if (statusLower == 'active')
+                        InstrumentActionButton(
+                          label: l10n.coachRelationshipsAnalyticsTooltip,
+                          icon: Icons.insights_outlined,
+                          variant: InstrumentActionVariant.secondary,
+                          onPressed: () {
+                            Navigator.of(context).pushNamed(
+                              RouteNames.coachAthleteDetail,
+                              arguments: link.athleteId,
+                            );
+                          },
+                        ),
                       if (statusLower == 'active' && hasChannel)
                         InstrumentActionButton(
                           label: l10n.coachRelationshipsNudgeTooltip,
@@ -458,21 +476,14 @@ class _RelationshipModule extends ConsumerWidget {
                           onPressed: () =>
                               _sendNudge(context, ref, link, summary),
                         ),
+                      if (statusLower == 'accepted')
+                        InstrumentActionButton(
+                          label: l10n.cancel,
+                          icon: Icons.cancel_outlined,
+                          variant: InstrumentActionVariant.destructive,
+                          onPressed: () => _cancelAccepted(context, ref, l10n),
+                        ),
                       if (statusLower == 'active')
-                        InstrumentActionButton(
-                          label: l10n.coachRelationshipsMenuPauseCoaching,
-                          icon: Icons.pause_circle_outline,
-                          variant: InstrumentActionVariant.secondary,
-                          onPressed: () => _pauseCoaching(context, ref, l10n),
-                        ),
-                      if (statusLower == 'paused')
-                        InstrumentActionButton(
-                          label: l10n.coachRelationshipsMenuResumeCoaching,
-                          icon: Icons.play_circle_outline,
-                          variant: InstrumentActionVariant.primary,
-                          onPressed: () => _resumeCoaching(context, ref, l10n),
-                        ),
-                      if (statusLower != 'ended')
                         InstrumentActionButton(
                           label: l10n.coachRelationshipsEndCoaching,
                           icon: Icons.stop_circle_outlined,
@@ -494,7 +505,7 @@ class _RelationshipModule extends ConsumerWidget {
   ) async {
     final svc = ref.read(sl.crmRelationshipsServiceProvider);
     try {
-      await svc.updateStatus(id: link.id, status: 'active');
+      await svc.updateStatus(id: link.id, status: 'accepted');
       if (context.mounted) {
         showAppSnackBar(context, l10n.coachRelationshipsRequestAccepted);
       }
@@ -547,7 +558,7 @@ class _RelationshipModule extends ConsumerWidget {
       final reason = controller.text.trim();
       await svc.updateStatus(
         id: link.id,
-        status: 'ended',
+        status: 'declined',
         endedReason: reason.isEmpty ? null : reason,
       );
       if (context.mounted) {
@@ -565,46 +576,23 @@ class _RelationshipModule extends ConsumerWidget {
     }
   }
 
-  Future<void> _pauseCoaching(
+  Future<void> _cancelAccepted(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
     final svc = ref.read(sl.crmRelationshipsServiceProvider);
     try {
-      await svc.updateStatus(id: link.id, status: 'paused');
+      await svc.updateStatus(id: link.id, status: 'cancelled');
       if (context.mounted) {
-        showAppSnackBar(context, l10n.coachRelationshipsCoachingPaused);
+        showAppSnackBar(context, l10n.coachRelationshipsRequestDeclined);
       }
       ref.invalidate(coachRelationshipsProvider);
     } catch (e) {
       if (context.mounted) {
         showAppSnackBar(
           context,
-          l10n.coachRelationshipsFailedToPause(e.toString()),
-          isError: true,
-        );
-      }
-    }
-  }
-
-  Future<void> _resumeCoaching(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) async {
-    final svc = ref.read(sl.crmRelationshipsServiceProvider);
-    try {
-      await svc.updateStatus(id: link.id, status: 'active');
-      if (context.mounted) {
-        showAppSnackBar(context, l10n.coachRelationshipsCoachingResumed);
-      }
-      ref.invalidate(coachRelationshipsProvider);
-    } catch (e) {
-      if (context.mounted) {
-        showAppSnackBar(
-          context,
-          l10n.coachRelationshipsFailedToResume(e.toString()),
+          l10n.coachRelationshipsFailedToEnd(e.toString()),
           isError: true,
         );
       }

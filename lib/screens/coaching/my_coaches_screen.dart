@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
@@ -131,8 +132,10 @@ class MyCoachesScreen extends ConsumerWidget {
                     final statusUpper = link.status.toUpperCase();
                     final statusAccent = switch (statusLower) {
                       'active' => instrument.successColor,
+                      'accepted' => instrument.workingAura,
                       'pending' => instrument.moderateEffortColor,
-                      'paused' => instrument.workingAura,
+                      'ended' || 'declined' || 'cancelled' || 'expired' =>
+                        instrument.peakEffortColor,
                       _ => scheme.onSurfaceVariant,
                     };
                     final displayNameAsync = ref.watch(
@@ -146,12 +149,22 @@ class MyCoachesScreen extends ConsumerWidget {
                     final subscriptionAsync = ref.watch(
                       coachSubscriptionStatusProvider(link.id),
                     );
+                    final subActive = subscriptionAsync.maybeWhen(
+                      data: (sub) => sub['active'] == true,
+                      orElse: () => false,
+                    );
+                    final canCheckout =
+                        statusLower == 'accepted' ||
+                        (statusLower == 'active' && !subActive);
 
                     return InstrumentSurface(
                       tier: GlassTier.card,
-                      accentColor: statusLower == 'active'
-                          ? instrument.successColor
-                          : null,
+                      accentColor: switch (statusLower) {
+                        'active' => instrument.successColor,
+                        'accepted' => instrument.workingAura,
+                        'pending' => instrument.moderateEffortColor,
+                        _ => null,
+                      },
                       borderRadius: BorderRadius.circular(22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,6 +236,18 @@ class MyCoachesScreen extends ConsumerWidget {
                                     ),
                                   ),
                                 ],
+                                if (statusLower == 'accepted') ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    link.expiresAt != null
+                                        ? 'Approved by coach — pay before ${DateFormat('MMM d, HH:mm').format(link.expiresAt!.toLocal())} to activate'
+                                        : 'Approved by coach — complete payment to activate',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: instrument.workingAura,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 6),
                                 subscriptionAsync.when(
                                   loading: () => Text(
@@ -270,17 +295,18 @@ class MyCoachesScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                InstrumentActionButton(
-                                  label: l10n.analyticsLabel,
-                                  icon: Icons.insights_outlined,
-                                  variant: InstrumentActionVariant.secondary,
-                                  onPressed: () {
-                                    Navigator.of(context).pushNamed(
-                                      RouteNames.coachAthleteDetail,
-                                      arguments: link.athleteId,
-                                    );
-                                  },
-                                ),
+                                if (statusLower == 'active')
+                                  InstrumentActionButton(
+                                    label: l10n.analyticsLabel,
+                                    icon: Icons.insights_outlined,
+                                    variant: InstrumentActionVariant.secondary,
+                                    onPressed: () {
+                                      Navigator.of(context).pushNamed(
+                                        RouteNames.coachAthleteDetail,
+                                        arguments: link.athleteId,
+                                      );
+                                    },
+                                  ),
                                 InstrumentActionButton(
                                   label: l10n.chatLabel,
                                   icon: Icons.chat_bubble_outline,
@@ -297,25 +323,52 @@ class MyCoachesScreen extends ConsumerWidget {
                                         }
                                       : null,
                                 ),
-                                InstrumentActionButton(
-                                  label: l10n.subscribeLabel,
-                                  icon: Icons.credit_card_outlined,
-                                  variant: InstrumentActionVariant.primary,
-                                  onPressed: statusLower == 'active'
-                                      ? () async {
-                                          await _startCheckoutForLink(
-                                            context,
-                                            ref,
-                                            link.id,
-                                          );
-                                          ref.invalidate(
-                                            coachSubscriptionStatusProvider(
-                                              link.id,
-                                            ),
-                                          );
-                                        }
-                                      : null,
-                                ),
+                                if (canCheckout)
+                                  InstrumentActionButton(
+                                    label: l10n.subscribeLabel,
+                                    icon: Icons.credit_card_outlined,
+                                    variant: InstrumentActionVariant.primary,
+                                    onPressed: () async {
+                                      await _startCheckoutForLink(
+                                        context,
+                                        ref,
+                                        link.id,
+                                      );
+                                      ref.invalidate(myCoachesProvider);
+                                      ref.invalidate(
+                                        coachSubscriptionStatusProvider(
+                                          link.id,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                if (statusLower == 'pending' ||
+                                    statusLower == 'accepted')
+                                  InstrumentActionButton(
+                                    label: l10n.cancel,
+                                    icon: Icons.cancel_outlined,
+                                    variant:
+                                        InstrumentActionVariant.destructive,
+                                    onPressed: () => _updateAthleteLinkStatus(
+                                      context,
+                                      ref,
+                                      link.id,
+                                      'cancelled',
+                                    ),
+                                  ),
+                                if (statusLower == 'active')
+                                  InstrumentActionButton(
+                                    label: l10n.coachRelationshipsEndCoaching,
+                                    icon: Icons.stop_circle_outlined,
+                                    variant:
+                                        InstrumentActionVariant.destructive,
+                                    onPressed: () => _updateAthleteLinkStatus(
+                                      context,
+                                      ref,
+                                      link.id,
+                                      'ended',
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -330,6 +383,35 @@ class MyCoachesScreen extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _updateAthleteLinkStatus(
+  BuildContext context,
+  WidgetRef ref,
+  int linkId,
+  String targetStatus,
+) async {
+  try {
+    final svc = ref.read(sl.crmRelationshipsServiceProvider);
+    await svc.updateStatus(id: linkId, status: targetStatus);
+    ref.invalidate(myCoachesProvider);
+    ref.invalidate(coachSubscriptionStatusProvider(linkId));
+    if (context.mounted) {
+      showAppSnackBar(
+        context,
+        targetStatus == 'cancelled'
+            ? 'Coaching request cancelled'
+            : 'Coaching ended',
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      final message = e is ApiException
+          ? e.message
+          : 'Failed to update coaching status: $e';
+      showAppSnackBar(context, message, isError: true);
+    }
   }
 }
 

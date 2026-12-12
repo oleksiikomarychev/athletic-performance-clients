@@ -69,19 +69,6 @@ class CrmRelationshipsService extends BaseApiService {
     }
   }
 
-  Future<CoachAthleteLink> createLink({required String athleteId}) async {
-    try {
-      final body = <String, dynamic>{'athlete_id': athleteId};
-      return await post<CoachAthleteLink>(
-        ApiConfig.crmRelationshipsEndpoint,
-        body,
-        CoachAthleteLink.fromJson,
-      );
-    } catch (e, st) {
-      handleError('Failed to create CRM relationship', e, st);
-    }
-  }
-
   Future<CoachAthleteLink> updateStatus({
     required int id,
     required String status,

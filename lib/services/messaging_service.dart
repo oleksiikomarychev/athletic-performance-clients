@@ -5,6 +5,25 @@ import 'package:workout_app/services/base_api_service.dart';
 class MessagingService extends BaseApiService {
   MessagingService(super.apiClient);
 
+  Future<String> getOrCreateDirectChannel({
+    required String currentUserId,
+    required String peerUserId,
+  }) async {
+    final response = await post<Map<String, dynamic>>(
+      ApiConfig.messagingChannelsEndpoint,
+      <String, dynamic>{
+        'type': 'direct',
+        'members': [currentUserId, peerUserId],
+      },
+      (json) => json,
+    );
+    final channelId = response['id']?.toString() ?? '';
+    if (channelId.isEmpty) {
+      throw Exception('Failed to resolve direct channel id');
+    }
+    return channelId;
+  }
+
 
 
 

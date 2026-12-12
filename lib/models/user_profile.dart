@@ -3,12 +3,14 @@ class UserSettings {
   final String locale;
   final String? timezone;
   final bool notificationsEnabled;
+  final bool trainingDataPublic;
 
   const UserSettings({
     required this.unitSystem,
     required this.locale,
     required this.timezone,
     required this.notificationsEnabled,
+    this.trainingDataPublic = true,
   });
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -17,6 +19,7 @@ class UserSettings {
       locale: json['locale']?.toString() ?? 'en',
       timezone: json['timezone'] as String?,
       notificationsEnabled: json['notifications_enabled'] as bool? ?? true,
+      trainingDataPublic: json['training_data_public'] as bool? ?? true,
     );
   }
 
@@ -25,6 +28,7 @@ class UserSettings {
         'locale': locale,
         'timezone': timezone,
         'notifications_enabled': notificationsEnabled,
+        'training_data_public': trainingDataPublic,
       };
 
   UserSettings copyWith({
@@ -32,12 +36,14 @@ class UserSettings {
     String? locale,
     String? timezone,
     bool? notificationsEnabled,
+    bool? trainingDataPublic,
   }) {
     return UserSettings(
       unitSystem: unitSystem ?? this.unitSystem,
       locale: locale ?? this.locale,
       timezone: timezone ?? this.timezone,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      trainingDataPublic: trainingDataPublic ?? this.trainingDataPublic,
     );
   }
 }
@@ -105,6 +111,8 @@ class CoachingProfile {
   final List<String> specializations;
   final List<String> languages;
   final CoachingRatePlan? ratePlan;
+  final String rateCurrency;
+  final bool billingReady;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? stripeConnectAccountId;
@@ -118,6 +126,8 @@ class CoachingProfile {
     required this.specializations,
     required this.languages,
     required this.ratePlan,
+    this.rateCurrency = 'USD',
+    this.billingReady = false,
     required this.createdAt,
     required this.updatedAt,
     this.stripeConnectAccountId,
@@ -126,6 +136,7 @@ class CoachingProfile {
   });
 
   factory CoachingProfile.fromJson(Map<String, dynamic> json) {
+    final stripeId = json['stripe_connect_account_id'] as String?;
     return CoachingProfile(
       enabled: json['enabled'] as bool? ?? false,
       tagline: json['tagline'] as String?,
@@ -133,9 +144,11 @@ class CoachingProfile {
       specializations: (json['specializations'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       languages: (json['languages'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       ratePlan: json['rate_plan'] != null ? CoachingRatePlan.fromJson(json['rate_plan'] as Map<String, dynamic>) : null,
+      rateCurrency: json['rate_currency']?.toString() ?? 'USD',
+      billingReady: (json['billing_ready'] as bool?) ?? (stripeId != null && stripeId.isNotEmpty),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
-      stripeConnectAccountId: json['stripe_connect_account_id'] as String?,
+      stripeConnectAccountId: stripeId,
       averageRating: (json['average_rating'] as num?)?.toDouble(),
       reviewCount: json['review_count'] as int?,
     );
@@ -148,6 +161,8 @@ class CoachingProfile {
         'specializations': specializations,
         'languages': languages,
         'rate_plan': ratePlan?.toJson(),
+        'rate_currency': rateCurrency,
+        'billing_ready': billingReady,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'stripe_connect_account_id': stripeConnectAccountId,
@@ -162,6 +177,8 @@ class CoachingProfile {
     List<String>? specializations,
     List<String>? languages,
     CoachingRatePlan? ratePlan,
+    String? rateCurrency,
+    bool? billingReady,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? stripeConnectAccountId,
@@ -175,6 +192,8 @@ class CoachingProfile {
       specializations: specializations ?? List<String>.from(this.specializations),
       languages: languages ?? List<String>.from(this.languages),
       ratePlan: ratePlan ?? this.ratePlan,
+      rateCurrency: rateCurrency ?? this.rateCurrency,
+      billingReady: billingReady ?? this.billingReady,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       stripeConnectAccountId:
