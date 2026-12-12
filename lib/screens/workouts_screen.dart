@@ -686,6 +686,15 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
         }
 
         final moduleChildren = <Widget>[
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              dimensions.pagePadding,
+              0,
+              dimensions.pagePadding,
+              dimensions.sectionGap,
+            ),
+            child: WorkoutBannerCarousel(accentColor: accent),
+          ),
           for (final module in interfaceConfig.visibleModules)
             buildModule(module),
         ];

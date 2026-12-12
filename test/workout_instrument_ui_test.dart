@@ -1047,6 +1047,98 @@ void main() {
     );
 
     testWidgets(
+      'WorkoutBannerCarousel enforces Max Border Depth = 1, zero shadows, switches pages via indicator tap, and fits 320px @ 2.0x',
+      (tester) async {
+        final workout = _buildSampleWorkout();
+        final env = TrainingEnvironmentData.fromWorkout(workout);
+
+        await tester.binding.setSurfaceSize(const Size(320, 760));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.darkTheme(density: UiDensity.compact),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 760),
+                textScaler: TextScaler.linear(2.0),
+              ),
+              child: AmbientScaffoldShell(
+                environment: env,
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 88, 12, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      WorkoutBannerCarousel(
+                        accentColor: env.accentColor(InstrumentTheme.dark),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+
+        expect(
+          find.descendant(
+            of: find.byType(WorkoutBannerCarousel),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsOneWidget,
+        );
+
+        final bannerContainers = tester.widgetList<Container>(
+          find.descendant(
+            of: find.byType(WorkoutBannerCarousel),
+            matching: find.byType(Container),
+          ),
+        );
+        final bannerBorders = bannerContainers.where((c) {
+          final d = c.decoration;
+          return d is BoxDecoration &&
+              d.border != null &&
+              d.shape == BoxShape.rectangle;
+        }).toList();
+        expect(bannerBorders, isEmpty);
+
+        final bannerDecorated = tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(WorkoutBannerCarousel),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        for (final widget in bannerDecorated) {
+          final deco = widget.decoration;
+          if (deco is BoxDecoration) {
+            expect(deco.boxShadow ?? const [], isEmpty);
+          }
+        }
+
+        final pageViewFinder = find.descendant(
+          of: find.byType(WorkoutBannerCarousel),
+          matching: find.byType(PageView),
+        );
+        expect(pageViewFinder, findsOneWidget);
+        final pageView = tester.widget<PageView>(pageViewFinder);
+        expect(pageView.controller?.page?.round() ?? 0, 0);
+
+        await tester.tap(find.bySemanticsLabel('Banner 2 of 2'));
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(pageView.controller?.page?.round(), 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'Wave 3 liveExecution AmbientScaffoldShell + WorkoutExecutionHeaderBar with InstrumentMetricMatrix + AUTO badge renders cleanly at 320px @ 2.0x',
       (tester) async {
         final workout = _buildSampleWorkout();
