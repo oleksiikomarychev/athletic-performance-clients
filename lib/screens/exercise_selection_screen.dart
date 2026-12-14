@@ -181,7 +181,11 @@ class _ExerciseSelectionScreenState
                                       10,
                                     ),
                                     child: Text(
-                                      'DIRECTORY · ${_filteredExercises.length}',
+                                      AppLocalizations.of(context)
+                                          .exerciseSelectionDirectoryCount(
+                                            _filteredExercises.length
+                                                .toString(),
+                                          ),
                                       style: InstrumentTheme.microLabel(context)
                                           .copyWith(
                                             fontFeatures: const [

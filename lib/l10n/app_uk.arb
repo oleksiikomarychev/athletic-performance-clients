@@ -344,7 +344,6 @@
   },
   "yes": "Так",
   "no": "Ні",
-  "massEditToolBullets": "• ",
   "massEditToolWorkoutsMatched": "Тренувань затронуто: {count}",
   "massEditToolSetsModified": "Сетів змінено: {count}",
   "massEditToolSetsToBeModified": "Сетів буде змінено: {count}",
@@ -2085,5 +2084,600 @@
   "minSessionsPerWeekSliderLabel": "Мін. сесій / тижд.: {value}",
   "minAdherenceSliderLabel": "Мін. дотримання: {percent}%",
   "workflowsChannelsEyebrow": "ПРОЦЕСИ · КАНАЛИ",
-  "userIdFieldLabel": "ID користувача"
+  "userIdFieldLabel": "ID користувача",
+  "settingsInstrumentControlEyebrow": "КЕРУВАННЯ ІНСТРУМЕНТОМ",
+  "settingsWorkspaceAndAccountTitle": "Простір і акаунт",
+  "settingsGeneralSubtitle": "Тема, щільність, мова, коучинг і акаунт",
+  "settingsLegalTitle": "Політика конфіденційності та умови",
+  "settingsLegalSubtitle": "Політика конфіденційності, Умови використання та Застереження щодо здоров’я",
+  "importCsvPipelineEyebrow": "ІМПОРТ CSV-ДАНИХ",
+  "importHevyTitle": "Експорт тренувань Hevy",
+  "importHevyDescription": "Імпортуйте історію тренувань із CSV-файлу експорту Hevy. Відкрийте Hevy → Налаштування → Експорт даних, щоб отримати файл.",
+  "importSelectCsvFile": "Обрати CSV-файл",
+  "importInProgress": "Імпорт...",
+  "importStart": "Почати імпорт",
+  "importLargeFileHint": "Для великих файлів це може зайняти кілька хвилин...",
+  "importCompleteTitle": "Імпорт завершено",
+  "importFailedReadBytes": "Не вдалося прочитати вміст файлу",
+  "importFailedGeneric": "Помилка імпорту",
+  "settingsCoachProfileEyebrow": "ПРОФІЛЬ ТРЕНЕРА",
+  "settingsLocalizationEyebrow": "ЛОКАЛІЗАЦІЯ",
+  "settingsRegionClockEyebrow": "РЕГІОН І ЧАС",
+  "settingsPublicTrainingDataTitle": "Публічні дані тренувань",
+  "settingsCoachingEnabled": "Коучинг увімкнено",
+  "settingsFailedUpdateCoaching": "Не вдалося оновити коучинг: {error}",
+  "@settingsFailedUpdateCoaching": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCoachingProfileUpdated": "Профіль тренера оновлено",
+  "settingsFailedUpdateCoachingProfile": "Не вдалося оновити профіль тренера: {error}",
+  "@settingsFailedUpdateCoachingProfile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFailedUpdateTrainingVisibility": "Не вдалося оновити видимість тренувань: {error}",
+  "@settingsFailedUpdateTrainingVisibility": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAccountDeletionScheduled": "Видалення акаунта заплановано",
+  "settingsFailedDeleteAccount": "Не вдалося видалити акаунт: {error}",
+  "@settingsFailedDeleteAccount": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOpeningStripeSetup": "Відкриваємо налаштування Stripe...",
+  "settingsFailedOpenStripeSetup": "Не вдалося відкрити налаштування Stripe",
+  "settingsFailedConnectStripe": "Не вдалося підключити Stripe: {error}",
+  "@settingsFailedConnectStripe": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legalTitle": "Правова інформація та конфіденційність",
+  "legalCopyDocumentTooltip": "Копіювати текст документа",
+  "legalDocumentCopied": "Текст документа скопійовано",
+  "restTimerEyebrow": "ТАЙМЕР ВІДПОЧИНКУ",
+  "restTimerLabel": "Таймер відпочинку",
+  "restTimerStatusDone": "ВІДПОЧИНОК ЗАВЕРШЕНО",
+  "restTimerStatusResting": "ВІДПОЧИНОК",
+  "restTimerStatusPaused": "ПАУЗА",
+  "restTimerStatusReady": "ГОТОВО",
+  "restTimerAutoOn": "АВТО УВІМК.",
+  "restTimerAutoOff": "АВТО ВИМК.",
+  "restTimerPause": "Пауза",
+  "restTimerStart": "Старт",
+  "chatConversationCount": "ДІАЛОГ · {count}",
+  "@chatConversationCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatClearHistoryTooltip": "Очистити історію",
+  "chatAiAssistantEyebrow": "ШІ-АСИСТЕНТ",
+  "chatEmptyPromptSubtitle": "Запитайте про активний план, відредагуйте тренування масово або згенеруйте новий тренувальний блок.",
+  "chatQuickPromptAnalyzePlan": "Проаналізуй мій активний план",
+  "socialNoPostsYet": "Публікацій ще немає.",
+  "socialLoadMore": "Завантажити ще",
+  "socialErrorLoadingMore": "Помилка завантаження публікацій: {error}",
+  "@socialErrorLoadingMore": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialErrorCreatingPost": "Помилка створення публікації",
+  "socialFollowingLabel": "Відстежуєте",
+  "socialFollowLabel": "Підписатися",
+  "socialErrorUpdatingSubscription": "Помилка оновлення підписки: {error}",
+  "@socialErrorUpdatingSubscription": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialWorkoutLogEyebrow": "ЖУРНАЛ ТРЕНУВАННЯ",
+  "socialCommentsLabel": "Коментарі",
+  "socialErrorUpdatingReaction": "Помилка оновлення реакції: {error}",
+  "@socialErrorUpdatingReaction": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialEditPostTitle": "Редагувати публікацію",
+  "socialErrorUpdatingPost": "Помилка оновлення публікації",
+  "socialDeletePostTitle": "Видалити публікацію",
+  "socialDeletePostConfirm": "Ви впевнені, що хочете видалити цю публікацію?",
+  "socialErrorDeletingPost": "Помилка видалення публікації: {error}",
+  "@socialErrorDeletingPost": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialComposerHint": "Про що ви думаєте?",
+  "socialErrorAddingComment": "Помилка додавання коментаря: {error}",
+  "@socialErrorAddingComment": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialNoCommentsYet": "Коментарів ще немає.",
+  "socialAddCommentHint": "Додати коментар...",
+  "socialSendCommentTooltip": "Надіслати коментар",
+  "socialAthleteFallback": "Атлет",
+  "genericErrorWithDetails": "Помилка: {error}",
+  "@genericErrorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coachCommandTelemetryEyebrow": "ПАНЕЛЬ ТРЕНЕРА · ТЕЛЕМЕТРІЯ",
+  "coachPortfolioOverviewTitle": "Огляд портфоліо",
+  "coachStatusAttention": "УВАГА",
+  "coachStatusNominal": "НОРМА",
+  "coachNoAthletesYet": "Атлетів ще немає",
+  "coachAthleteEyebrow": "АТЛЕТ",
+  "coachPlanAdherenceEyebrow": "ДОТРИМАННЯ ПЛАНУ",
+  "coachNoRpeData": "Немає даних RPE",
+  "coachAthleteTelemetryEyebrow": "ТЕЛЕМЕТРІЯ АТЛЕТА",
+  "coachEffortSpectrumEyebrow": "СПЕКТР ЗУСИЛЬ · RPE",
+  "coachWeeklyBreakdownEyebrow": "ТИЖНЕВИЙ РОЗБІР",
+  "coachNoTrendData": "Немає даних тренду",
+  "coachLastWorkoutAgo": "Останнє тренування {date} · {days} дн. тому",
+  "@coachLastWorkoutAgo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "coachSessionsCountLabel": "Сесії: {count}",
+  "@coachSessionsCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coachVolumeShortLabel": "Обсяг {volume}",
+  "@coachVolumeShortLabel": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "coachChatNoMessagesYet": "Повідомлень ще немає.",
+  "coachRoleLabel": "Тренер",
+  "coachRelationshipsAccepted": "Прийнято",
+  "coachRelationships12wSess": "12Т СЕСІЙ",
+  "coachRelationshipsAwaitingPayment": "Очікується оплата атлета для активації",
+  "coachAnalyticsTelemetryEyebrow": "АНАЛІТИКА · ТЕЛЕМЕТРІЯ",
+  "coachPlanStatusEyebrow": "ПЛАН ТРЕНЕРА · {status}",
+  "@coachPlanStatusEyebrow": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPlanSetLabel": "ПІДХІД {number}",
+  "@coachPlanSetLabel": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesEmpty": "Тренерів ще немає",
+  "myCoachesEyebrow": "КОУЧИНГ",
+  "myCoachesChatPendingApproval": "Чат стане доступним після підтвердження",
+  "myCoachesNoteLabel": "Примітка: {note}",
+  "@myCoachesNoteLabel": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesApprovedPayBefore": "Схвалено тренером — оплатіть до {date}, щоб активувати",
+  "@myCoachesApprovedPayBefore": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesApprovedCompletePayment": "Схвалено тренером — завершіть оплату для активації",
+  "myCoachesSubscriptionLoading": "Підписка: завантаження...",
+  "myCoachesSubscriptionError": "Помилка підписки: {error}",
+  "@myCoachesSubscriptionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesSubscriptionActiveUntil": "Підписка: активна до {date}",
+  "@myCoachesSubscriptionActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesSubscriptionInactive": "Підписка: неактивна",
+  "myCoachesSubscriptionUnknownDate": "невідомо",
+  "myCoachesRequestCancelled": "Запит на коучинг скасовано",
+  "myCoachesFailedUpdateStatus": "Не вдалося оновити статус коучингу: {error}",
+  "@myCoachesFailedUpdateStatus": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesFailedCreateCheckout": "Не вдалося створити сесію оплати",
+  "myCoachesFailedStartCheckout": "Не вдалося розпочати оплату: {error}",
+  "@myCoachesFailedStartCheckout": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "allUsersSearchCoachesHint": "Пошук тренерів за ім’ям, слоганом або спеціалізацією",
+  "allUsersNoUsersYet": "Користувачів ще немає",
+  "allUsersSortRecommended": "Рекомендовані",
+  "allUsersSortPriceLowToHigh": "Ціна: від низької до високої",
+  "allUsersSortPriceHighToLow": "Ціна: від високої до низької",
+  "profileEyebrow": "ПРОФІЛЬ",
+  "profileMemberSince": "Учасник з {date}",
+  "@profileMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTrainingHubEyebrow": "ТРЕНУВАЛЬНИЙ ХАБ",
+  "profileToolsAndHistoryTitle": "Інструменти та історія",
+  "profileLastWeeks": "Останні {weeks} тиж.",
+  "@profileLastWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMaxDayVolume": "Макс.: {volume} кг/день",
+  "@profileMaxDayVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "profileWorkoutAnalyticsEyebrow": "АНАЛІТИКА ТРЕНУВАНЬ",
+  "profileAddSeriesTitle": "Додати серію",
+  "profileEditSeriesTitle": "Редагувати серію",
+  "profileAllMetric": "Усі · {metric}",
+  "@profileAllMetric": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoUpdated": "Фото профілю оновлено",
+  "profileAvatarSaved": "Аватар збережено",
+  "profileRandomizePromptTooltip": "Випадковий промпт",
+  "profileGenerateAvatarTitle": "Згенеруйте свій аватар",
+  "profileGenerateAvatarHint": "Згенеруйте випадковий або напишіть власний промпт! Ваш аватар відображатиметься у публічному профілі.",
+  "publicProfileTrainingHidden": "Історія тренувань та активний план приховані цим користувачем.",
+  "publicProfileActivePlanEyebrow": "АКТИВНИЙ ПЛАН",
+  "publicProfileDurationWeeks": "{weeks} тиж.",
+  "@publicProfileDurationWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfilePublishedPlansEyebrow": "ОПУБЛІКОВАНІ ПЛАНИ",
+  "publicProfilePlanSummary": "{weeks}т · {adopters} користувачів",
+  "@publicProfilePlanSummary": {
+    "placeholders": {
+      "adopters": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileFailedOpenChat": "Не вдалося відкрити чат: {error}",
+  "@publicProfileFailedOpenChat": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileFailedSendRequest": "Не вдалося надіслати запит: {error}",
+  "@publicProfileFailedSendRequest": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileReviewsTitle": "Відгуки",
+  "publicProfileFailedLoadReviews": "Не вдалося завантажити відгуки",
+  "publicProfileNoReviewsYet": "Відгуків ще немає",
+  "publicProfileReviewRequirement": "Щоб залишити відгук, потрібна оплачена активна або завершена співпраця з тренером",
+  "nutritionApplyPlanPrompt": "Застосуйте календарний план, щоб переглянути цілі харчування.",
+  "nutritionNoGuidelines": "Активний календарний план не містить рекомендацій щодо харчування.",
+  "nutritionActiveTargetEyebrow": "АКТИВНА ЦІЛЬ ХАРЧУВАННЯ",
+  "nutritionModuleEyebrow": "МОДУЛЬ ХАРЧУВАННЯ",
+  "nutritionAddAtLeastOneEntry": "Додайте принаймні один запис",
+  "nutritionSessionUpdated": "Сесію успішно оновлено",
+  "nutritionSessionCreated": "Сесію успішно створено",
+  "nutritionStepSessionEyebrow": "01 · СЕСІЯ",
+  "nutritionStepSelectedIntakeEyebrow": "02 · ОБРАНЕ СПОЖИВАННЯ ({count})",
+  "@nutritionStepSelectedIntakeEyebrow": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionStepCatalogEyebrow": "03 · КАТАЛОГ",
+  "nutritionSessionTelemetryEyebrow": "ТЕЛЕМЕТРІЯ СЕСІЇ",
+  "nutritionIntakeLogEyebrow": "ЖУРНАЛ ПРИЙОМУ · {count}",
+  "@nutritionIntakeLogEyebrow": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionUnscheduled": "БЕЗ РОЗКЛАДУ",
+  "nutritionDateEyebrow": "ХАРЧУВАННЯ · {date}",
+  "@nutritionDateEyebrow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "macroRuleMetadataEyebrow": "МЕТАДАНІ ПРАВИЛА",
+  "macroStepTriggerEyebrow": "01 · ТРИГЕР",
+  "macroStepConditionEyebrow": "02 · УМОВА",
+  "macroStepActionEyebrow": "03 · ДІЯ",
+  "macroStepDurationEyebrow": "04 · ТРИВАЛІСТЬ",
+  "macroPlainLanguageEyebrow": "ТЕКСТОВИЙ ОПИС",
+  "macroContractPayloadEyebrow": "СТРУКТУРА КОНТРАКТУ",
+  "macroEmptyDescription": "Створіть автоматизацію на основі правил для адаптації навантажень, повторень, підходів або мезоциклів.",
+  "macroActiveCount": "Активні ({count})",
+  "@macroActiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "macroPausedCount": "На паузі ({count})",
+  "@macroPausedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "macroRuleDefinitionPending": "Опис правила очікується",
+  "macroUntitled": "Макрос без назви",
+  "macroPriorityStatusEyebrow": "ПРІОРИТЕТ #{priority} · {status}",
+  "@macroPriorityStatusEyebrow": {
+    "placeholders": {
+      "priority": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "macroStatusActive": "АКТИВНИЙ",
+  "macroStatusPaused": "ПАУЗА",
+  "macroWeightCalibrationEyebrow": "ПОТРІБНЕ КАЛІБРУВАННЯ ВАГИ",
+  "macroDryRunDiffEyebrow": "ПОПЕРЕДНІЙ ПЕРЕГЛЯД ЗМІН",
+  "macroTriggerScopeEyebrow": "ОБЛАСТЬ ТРИГЕРА",
+  "macroPlanTimelineEyebrow": "ГРАФІК ПЛАНУ",
+  "macroAllSessionsEyebrow": "УСІ СЕСІЇ",
+  "macroFailedLoadExercises": "Не вдалося завантажити вправи",
+  "activePlanFailedLoad": "Не вдалося завантажити активний план: {error}",
+  "@activePlanFailedLoad": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activePlanFailedLoadAnalytics": "Не вдалося завантажити аналітику: {error}",
+  "@activePlanFailedLoadAnalytics": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activePlanDayScheduleEyebrow": "РОЗКЛАД ДНЯ",
+  "activePlanAdherenceEyebrow": "АКТИВНИЙ ПЛАН · {percent}% ВИКОНАННЯ",
+  "@activePlanAdherenceEyebrow": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsDateRangeEyebrow": "ДІАПАЗОН ДАТ",
+  "analyticsAxisTimelineSuffix": "{axis} (ШКАЛА ЧАСУ / КОРЕЛЯЦІЯ)",
+  "@analyticsAxisTimelineSuffix": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateMesocyclesCount": "МЕЗОЦИКЛИ · {count}",
+  "@planCreateMesocyclesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateMicrocyclesCount": "МІКРОЦИКЛИ · {count}",
+  "@planCreateMicrocyclesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateDayLabel": "День {day}",
+  "@planCreateDayLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailVariantEyebrow": "ВАРІАНТ",
+  "planDetailFailedApply": "Не вдалося застосувати план: {error}",
+  "@planDetailFailedApply": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailMesocycleMicroCount": "МЕЗОЦИКЛ {index} · {count} МІКРО",
+  "@planDetailMesocycleMicroCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailMicroNumber": "Мікро {number}",
+  "@planDetailMicroNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailWeeksLabel": "Тижні",
+  "exerciseDetailSpecEyebrow": "ПАРАМЕТРИ ВПРАВИ",
+  "exerciseDetailImageEyebrow": "ЗОБРАЖЕННЯ",
+  "exerciseDetailAnimationEyebrow": "АНІМАЦІЯ",
+  "exerciseDetailFailedLoadImage": "Не вдалося завантажити зображення",
+  "exerciseListLoadedCount": "Завантажено вправ: {count}",
+  "@exerciseListLoadedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectoryCount": "КАТАЛОГ · {count}",
+  "@exerciseSelectionDirectoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planEditorMassReplaceEyebrow": "МАСОВА ЗАМІНА",
+  "planEditorPreviewEyebrow": "ПОПЕРЕДНІЙ ПЕРЕГЛЯД",
+  "planEditorMesocycleEyebrow": "МЕЗОЦИКЛ",
+  "planEditorMicrocycleEyebrow": "МІКРОЦИКЛ",
+  "planEditorMassEditEyebrow": "МАСОВЕ РЕДАГУВАННЯ",
+  "planEditorMassEditPreviewEyebrow": "ПЕРЕГЛЯД МАСОВОГО РЕДАГУВАННЯ",
+  "sessionLogExercisesSetsEyebrow": "ВПРАВИ ТА ПІДХОДИ",
+  "userMaxAnalysisEyebrow": "АНАЛІЗ",
+  "userMaxTopBadge": "ТОП",
+  "userMaxBestRepsEyebrow": "НАЙКРАЩЕ · {reps} ПОВТ.",
+  "@userMaxBestRepsEyebrow": {
+    "placeholders": {
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "userMaxTelemetryEyebrow": "ТЕЛЕМЕТРІЯ 1RM",
+  "workoutDetailFailedRefreshReadiness": "Не вдалося оновити тренування перед застосуванням готовності",
+  "workoutDetailMissingSetIds": "Тренування не готове до оновлення підходів (відсутні ID)",
+  "workoutDetailAppliedReadiness": "Застосовано готовність {readiness}/10 (x{factor}) до {count} підх.",
+  "@workoutDetailAppliedReadiness": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "factor": {
+        "type": "String"
+      },
+      "readiness": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutDetailExerciseEyebrow": "ВПРАВА",
+  "workoutDetailSetEyebrow": "ПІДХІД",
+  "workoutsEyebrow": "ТРЕНУВАННЯ",
+  "workoutsNameRequiredLabel": "Назва *",
+  "workoutsStartNowLabel": "Почати зараз",
+  "workoutsFailedCreate": "Не вдалося створити тренування: {error}",
+  "@workoutsFailedCreate": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

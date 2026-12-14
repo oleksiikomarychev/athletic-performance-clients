@@ -184,7 +184,9 @@ class _NutritionSessionCard extends StatelessWidget {
     final dateRaw = session['date']?.toString();
     final dateLabel = (dateRaw != null && dateRaw.isNotEmpty)
         ? dateRaw.split('T').first
-        : 'UNSCHEDULED';
+        : l10n.nutritionUnscheduled;
+    final sessionIdLabel = session['session_id']?.toString() ?? '—';
+    final workoutId = session['workout_id'];
 
     return InstrumentSurface(
       tier: GlassTier.card,
@@ -197,7 +199,7 @@ class _NutritionSessionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'NUTRITION · $dateLabel',
+                  l10n.nutritionDateEyebrow(dateLabel),
                   style: InstrumentTheme.microLabel(
                     context,
                     color: instrument.deloadAura,
@@ -209,45 +211,46 @@ class _NutritionSessionCard extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.nutritionSessionTitle(sessionIdLabel),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(height: 1, color: instrument.hairlineBorder),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                l10n.entriesCount(entries.length),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(height: 6),
+              ),
+              if (workoutId != null)
                 Text(
-                  l10n.nutritionSessionTitle(session['session_id'].toString()),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  '${l10n.workoutIdLabel} #$workoutId',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Container(height: 1, color: instrument.hairlineBorder),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.userIdLabel(session['user_id'].toString()),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    Text(
-                      l10n.entriesCount(entries.length),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,8 +1,29 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/services/api_client.dart';
 
 class NutritionApi {
-  static final ApiClient _apiClient = ApiClient();
+  static ApiClient _apiClient = ApiClient();
+
+  @visibleForTesting
+  static void setApiClientForTesting(ApiClient client) {
+    _apiClient = client;
+  }
+
+  @visibleForTesting
+  static void resetApiClientForTesting() {
+    _apiClient = ApiClient();
+  }
+
+  static List<Map<String, dynamic>> _castMapList(dynamic data) {
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+    return [];
+  }
 
   static Future<Map<String, dynamic>> createFood({
     required String name,
@@ -30,8 +51,8 @@ class NutritionApi {
       payload,
       context: 'createFood',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return <String, dynamic>{};
   }
@@ -42,8 +63,8 @@ class NutritionApi {
       endpoint,
       context: 'getFood',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -54,10 +75,7 @@ class NutritionApi {
       endpoint,
       context: 'getAllFood',
     );
-    if (data is List) {
-      return data.cast<Map<String, dynamic>>();
-    }
-    return [];
+    return _castMapList(data);
   }
 
   static Future<Map<String, dynamic>?> updateFood(
@@ -87,8 +105,8 @@ class NutritionApi {
       payload,
       context: 'updateFood',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -99,7 +117,7 @@ class NutritionApi {
       endpoint,
       context: 'deleteFood',
     );
-    if (data is Map<String, dynamic> && data['deleted'] == true) {
+    if (data is Map && data['deleted'] == true) {
       return true;
     }
     return false;
@@ -121,8 +139,8 @@ class NutritionApi {
       payload,
       context: 'createSupplement',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return <String, dynamic>{};
   }
@@ -133,8 +151,8 @@ class NutritionApi {
       endpoint,
       context: 'getSupplement',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -145,10 +163,7 @@ class NutritionApi {
       endpoint,
       context: 'getAllSupplements',
     );
-    if (data is List) {
-      return data.cast<Map<String, dynamic>>();
-    }
-    return [];
+    return _castMapList(data);
   }
 
   static Future<Map<String, dynamic>?> updateSupplement(
@@ -168,8 +183,8 @@ class NutritionApi {
       payload,
       context: 'updateSupplement',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -180,7 +195,7 @@ class NutritionApi {
       endpoint,
       context: 'deleteSupplement',
     );
-    if (data is Map<String, dynamic> && data['deleted'] == true) {
+    if (data is Map && data['deleted'] == true) {
       return true;
     }
     return false;
@@ -206,8 +221,8 @@ class NutritionApi {
       payload,
       context: 'createMedication',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return <String, dynamic>{};
   }
@@ -218,8 +233,8 @@ class NutritionApi {
       endpoint,
       context: 'getMedication',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -230,10 +245,7 @@ class NutritionApi {
       endpoint,
       context: 'getAllMedications',
     );
-    if (data is List) {
-      return data.cast<Map<String, dynamic>>();
-    }
-    return [];
+    return _castMapList(data);
   }
 
   static Future<Map<String, dynamic>?> updateMedication(
@@ -257,8 +269,8 @@ class NutritionApi {
       payload,
       context: 'updateMedication',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -269,14 +281,14 @@ class NutritionApi {
       endpoint,
       context: 'deleteMedication',
     );
-    if (data is Map<String, dynamic> && data['deleted'] == true) {
+    if (data is Map && data['deleted'] == true) {
       return true;
     }
     return false;
   }
 
   static Future<Map<String, dynamic>> createSession({
-    required int userId,
+    String? userId,
     required String sessionId,
     required List<Map<String, dynamic>> entries,
     int? workoutId,
@@ -284,12 +296,13 @@ class NutritionApi {
     required String date,
   }) async {
     final endpoint = ApiConfig.createSessionEndpoint();
-    final payload = {
-      'user_id': userId,
+    final payload = <String, dynamic>{
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
       'session_id': sessionId,
       'entries': entries,
       if (workoutId != null) 'workout_id': workoutId,
-      if (appliedPlanWorkoutId != null) 'applied_plan_workout_id': appliedPlanWorkoutId,
+      if (appliedPlanWorkoutId != null)
+        'applied_plan_workout_id': appliedPlanWorkoutId,
       'date': date,
     };
     final data = await _apiClient.post(
@@ -297,8 +310,8 @@ class NutritionApi {
       payload,
       context: 'createSession',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return <String, dynamic>{};
   }
@@ -309,44 +322,52 @@ class NutritionApi {
       endpoint,
       context: 'getSession',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
 
-  static Future<Map<String, dynamic>?> getSessionByUserId(int userId) async {
-    final endpoint = ApiConfig.getSessionByUserIdEndpoint(userId);
+  static Future<Map<String, dynamic>?> getSessionByUserId(String userId) async {
+    final endpoint = ApiConfig.buildEndpoint(
+      '/workouts/supplements/session/user/$userId',
+    );
     final data = await _apiClient.get(
       endpoint,
       context: 'getSessionByUserId',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
 
-  static Future<Map<String, dynamic>?> getSessionByWorkoutId(int workoutId) async {
+  static Future<Map<String, dynamic>?> getSessionByWorkoutId(
+    int workoutId,
+  ) async {
     final endpoint = ApiConfig.getSessionByWorkoutIdEndpoint(workoutId);
     final data = await _apiClient.get(
       endpoint,
       context: 'getSessionByWorkoutId',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
 
-  static Future<Map<String, dynamic>?> getSessionByAppliedPlanWorkoutId(int appliedPlanWorkoutId) async {
-    final endpoint = ApiConfig.getSessionByAppliedPlanWorkoutIdEndpoint(appliedPlanWorkoutId);
+  static Future<Map<String, dynamic>?> getSessionByAppliedPlanWorkoutId(
+    int appliedPlanWorkoutId,
+  ) async {
+    final endpoint = ApiConfig.getSessionByAppliedPlanWorkoutIdEndpoint(
+      appliedPlanWorkoutId,
+    );
     final data = await _apiClient.get(
       endpoint,
       context: 'getSessionByAppliedPlanWorkoutId',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -357,39 +378,38 @@ class NutritionApi {
       endpoint,
       context: 'getAllSessions',
     );
-    if (data is List) {
-      return data.cast<Map<String, dynamic>>();
-    }
-    return [];
+    return _castMapList(data);
   }
 
-  static Future<List<Map<String, dynamic>>> getSessionsByUserId(int userId) async {
-    final endpoint = ApiConfig.getSessionByUserIdEndpoint(userId);
+  static Future<List<Map<String, dynamic>>> getSessionsByUserId(
+    String userId,
+  ) async {
+    final endpoint = ApiConfig.buildEndpoint(
+      '/workouts/supplements/session/user/$userId',
+    );
     final data = await _apiClient.get(
       endpoint,
       context: 'getSessionsByUserId',
     );
-    if (data is List) {
-      return data.cast<Map<String, dynamic>>();
-    }
-    return [];
+    return _castMapList(data);
   }
 
   static Future<Map<String, dynamic>?> updateSession(
     String sessionId, {
-    required int userId,
+    String? userId,
     required List<Map<String, dynamic>> entries,
     int? workoutId,
     int? appliedPlanWorkoutId,
     required String date,
   }) async {
     final endpoint = ApiConfig.updateSessionEndpoint(sessionId);
-    final payload = {
-      'user_id': userId,
+    final payload = <String, dynamic>{
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
       'session_id': sessionId,
       'entries': entries,
       if (workoutId != null) 'workout_id': workoutId,
-      if (appliedPlanWorkoutId != null) 'applied_plan_workout_id': appliedPlanWorkoutId,
+      if (appliedPlanWorkoutId != null)
+        'applied_plan_workout_id': appliedPlanWorkoutId,
       'date': date,
     };
     final data = await _apiClient.put(
@@ -397,8 +417,8 @@ class NutritionApi {
       payload,
       context: 'updateSession',
     );
-    if (data is Map<String, dynamic>) {
-      return data;
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
     }
     return null;
   }
@@ -409,9 +429,64 @@ class NutritionApi {
       endpoint,
       context: 'deleteSession',
     );
-    if (data is Map<String, dynamic> && data['deleted'] == true) {
+    if (data is Map && data['deleted'] == true) {
       return true;
     }
     return false;
+  }
+
+  static Future<Map<String, dynamic>?> getNutritionTarget() async {
+    final endpoint = ApiConfig.buildEndpoint('/workouts/supplements/target');
+    final data = await _apiClient.get(
+      endpoint,
+      context: 'getNutritionTarget',
+    );
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return null;
+  }
+
+  static Future<Map<String, dynamic>> upsertNutritionTarget({
+    required double dailyCalories,
+    required double dailyProteinsG,
+    required double dailyFatsG,
+    required double dailyCarbsG,
+    int? sourcePlanId,
+    String? notes,
+  }) async {
+    final endpoint = ApiConfig.buildEndpoint('/workouts/supplements/target');
+    final payload = <String, dynamic>{
+      'daily_calories': dailyCalories,
+      'daily_proteins_g': dailyProteinsG,
+      'daily_fats_g': dailyFatsG,
+      'daily_carbs_g': dailyCarbsG,
+      if (sourcePlanId != null) 'source_plan_id': sourcePlanId,
+      if (notes != null) 'notes': notes,
+    };
+    final data = await _apiClient.put(
+      endpoint,
+      payload,
+      context: 'upsertNutritionTarget',
+    );
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return <String, dynamic>{};
+  }
+
+  static Future<Map<String, dynamic>?> getNutritionOverview({
+    String? date,
+  }) async {
+    final endpoint = ApiConfig.buildEndpoint('/workouts/supplements/overview');
+    final data = await _apiClient.get(
+      endpoint,
+      queryParams: date != null && date.isNotEmpty ? {'date': date} : null,
+      context: 'getNutritionOverview',
+    );
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return null;
   }
 }

@@ -12,7 +12,14 @@ import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/screens/all_users_screen.dart';
+import 'package:workout_app/screens/analytics_screen.dart';
+import 'package:workout_app/screens/exercise_list_screen.dart';
+import 'package:workout_app/screens/nutrition_plan_active.dart';
+import 'package:workout_app/screens/nutrition_plans_list.dart';
+import 'package:workout_app/screens/session_history_screen.dart';
 import 'package:workout_app/screens/session_log_screen.dart';
+import 'package:workout_app/screens/user_max_screen.dart';
 import 'package:workout_app/config/constants/route_names.dart';
 import 'dart:typed_data';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -147,10 +154,18 @@ Future<Map<String, dynamic>> _buildProfileChatContext() async {
 class UserProfileScreen extends ConsumerWidget {
   const UserProfileScreen({super.key});
 
+  User? _currentAuthUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _currentAuthUser();
     final profileAsync = ref.watch(userProfileProvider);
 
     return AssistantChatHost(
@@ -217,13 +232,14 @@ class UserProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildStatsRow(BuildContext context, UserStats stats) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       children: [
         Expanded(
           child: _buildStatCard(
             context,
             '${stats.totalWorkouts}',
-            'Total Workouts',
+            l10n.statsTotalWorkouts,
             Theme.of(context).colorScheme.tertiaryContainer,
           ),
         ),
@@ -232,7 +248,7 @@ class UserProfileScreen extends ConsumerWidget {
           child: _buildStatCard(
             context,
             stats.totalVolume.toStringAsFixed(0),
-            'Volume (kg)',
+            l10n.statsVolumeKg,
             Theme.of(context).colorScheme.primaryContainer,
           ),
         ),
@@ -241,7 +257,7 @@ class UserProfileScreen extends ConsumerWidget {
           child: _buildStatCard(
             context,
             '${stats.activeDays}',
-            'Active Days',
+            l10n.statsActiveDays,
             Theme.of(context).colorScheme.secondaryContainer,
           ),
         ),
@@ -293,7 +309,7 @@ class UserProfileScreen extends ConsumerWidget {
           builder: (ctx, setState) {
             final l10n = AppLocalizations.of(ctx);
             return InstrumentDialog(
-              eyebrow: 'PROFILE',
+              eyebrow: l10n.profileEyebrow,
               title: l10n.editProfileTitle,
               content: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -580,8 +596,8 @@ class UserProfileScreen extends ConsumerWidget {
                 top: 16,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
               ),
-              child: SingleChildScrollView(
-                child: _buildAvatarGenerator(ctx, ref),
+              child: const SingleChildScrollView(
+                child: _AvatarGeneratorSheet(),
               ),
             ),
           );
@@ -621,7 +637,12 @@ class UserProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Member since ${user?.metadata.creationTime != null ? DateFormat('yyyy').format(user!.metadata.creationTime!) : DateFormat('yyyy').format(DateTime.now())}',
+                      AppLocalizations.of(context).profileMemberSince(
+                        user?.metadata.creationTime != null
+                            ? DateFormat('yyyy')
+                                .format(user!.metadata.creationTime!)
+                            : DateFormat('yyyy').format(DateTime.now()),
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -635,6 +656,10 @@ class UserProfileScreen extends ConsumerWidget {
                         child: _buildStatsRow(context, stats),
                       ),
                     ),
+                    SizedBox(height: dimensions.sectionGap),
+                    _buildCoachingShortcutsCard(context),
+                    SizedBox(height: dimensions.sectionGap),
+                    _buildTrainingHubCard(context),
                     if (sectionPrefs.showWorkoutAnalytics) ...[
                       SizedBox(height: dimensions.sectionGap),
                       const _UserHistoryAnalyticsSection(),
@@ -675,170 +700,210 @@ class UserProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAvatarGenerator(BuildContext context, WidgetRef ref) {
-    final loading = ref.watch(avatarLoadingProvider);
-    final imageBytes = ref.watch(avatarImageProvider);
-    final prompt = ref.watch(avatarPromptProvider);
+  Widget _buildHubRow(
+    BuildContext context, {
+    required Key key,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.edit, color: AppColors.primary, size: 20),
-            SizedBox(width: 8),
-            Text(
-              'Generate your Avatar',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface,
+  Widget _buildCoachingShortcutsCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final hairline =
+        (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
+            .withValues(alpha: isDark ? 0.85 : 0.55);
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      width: double.infinity,
+      accentColor: instrument.workingAura,
+      borderRadius: BorderRadius.circular(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Text(
+              l10n.coachDirectoryEyebrow,
+              style: InstrumentTheme.microLabel(
+                context,
+                color: instrument.workingAura,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Use fofr/sdxl-emoji to create something unique.',
-          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 12),
-        if (imageBytes != null)
-          Center(
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: const BoxDecoration(shape: BoxShape.circle),
-              clipBehavior: Clip.antiAlias,
-              child: Image.memory(imageBytes, fit: BoxFit.cover),
             ),
           ),
-        if (imageBytes != null) const SizedBox(height: 8),
-        if (imageBytes != null)
-          Center(
-            child: TextButton.icon(
-              onPressed: loading
-                  ? null
-                  : () async {
-                      try {
-                        final svc = ref.read(sl.avatarServiceProvider);
-                        final url = await svc.applyAsProfile(
-                          pngBytes: imageBytes,
-                        );
-                        try {
-                          await FirebaseAuth.instance.currentUser?.reload();
-                        } catch (_) {}
-                        ref.invalidate(profileAggregatesProvider);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                url.isNotEmpty
-                                    ? 'Profile photo updated'
-                                    : 'Saved avatar',
-                              ),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                AppLocalizations.of(context).failedToApply('$e'),
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                    },
-              icon: const Icon(Icons.check_circle_outline),
-              label: Text(AppLocalizations.of(context).useAsProfilePicture),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_my_coaches_row'),
+            icon: Icons.school_outlined,
+            iconColor: instrument.workingAura,
+            title: l10n.myCoachesTitle,
+            onTap: () => Navigator.of(context).pushNamed(RouteNames.myCoaches),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_all_users_row'),
+            icon: Icons.people_outline_rounded,
+            iconColor: instrument.successColor,
+            title: l10n.allUsersTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AllUsersScreen()),
             ),
           ),
-        if (imageBytes != null) const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                initialValue: prompt,
-                onChanged: (v) =>
-                    ref.read(avatarPromptProvider.notifier).state = v,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.casino_outlined),
-                  hintText: AppLocalizations.of(context).describeYourAvatarHint,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  filled: true,
-                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrainingHubCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final hairline =
+        (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
+            .withValues(alpha: isDark ? 0.85 : 0.55);
+
+    void pushScreen(Widget screen) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    }
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      width: double.infinity,
+      accentColor: instrument.workingAura,
+      borderRadius: BorderRadius.circular(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.profileTrainingHubEyebrow,
+                  style: InstrumentTheme.microLabel(
+                    context,
+                    color: instrument.workingAura,
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              height: 44,
-              child: ElevatedButton(
-                onPressed: loading
-                    ? null
-                    : () async {
-                        final text = ref.read(avatarPromptProvider);
-                        if (text.trim().isEmpty) return;
-                        ref.read(avatarLoadingProvider.notifier).state = true;
-                        try {
-                          final svc = ref.read(sl.avatarServiceProvider);
-                          final bytes = await svc.generateAvatar(prompt: text);
-                          ref.read(avatarImageProvider.notifier).state = bytes;
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  ).failedWithError('$e'),
-                                ),
-                              ),
-                            );
-                          }
-                        } finally {
-                          ref.read(avatarLoadingProvider.notifier).state =
-                              false;
-                        }
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.profileToolsAndHistoryTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
-                child: loading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(AppLocalizations.of(context).generate),
-              ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Randomize or write your own prompt! Your avatar will be displayed on your public profile.',
-          style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-      ],
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_user_maxes_row'),
+            icon: Icons.emoji_events_outlined,
+            iconColor: instrument.moderateEffortColor,
+            title: l10n.userMaxesTitle,
+            onTap: () => pushScreen(const UserMaxScreen()),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_exercises_row'),
+            icon: Icons.fitness_center_rounded,
+            iconColor: instrument.workingAura,
+            title: l10n.exerciseListTitle,
+            onTap: () => pushScreen(const ExerciseListScreen()),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_session_history_row'),
+            icon: Icons.history_rounded,
+            iconColor: instrument.deloadAura,
+            title: l10n.sessionHistoryTitle,
+            onTap: () => pushScreen(const SessionHistoryScreen()),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_analytics_row'),
+            icon: Icons.show_chart_rounded,
+            iconColor: instrument.successColor,
+            title: l10n.analyticsLabel,
+            onTap: () => pushScreen(const AnalyticsScreen()),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_nutrition_diary_row'),
+            icon: Icons.restaurant_menu_rounded,
+            iconColor: scheme.primary,
+            title: l10n.nutritionSessionsTitle,
+            onTap: () => pushScreen(const NutritionPlansList()),
+          ),
+          Container(height: 1, color: hairline),
+          _buildHubRow(
+            context,
+            key: const ValueKey('profile_nutrition_active_row'),
+            icon: Icons.local_fire_department_outlined,
+            iconColor: instrument.peakEffortColor,
+            title: l10n.activeNutritionPlanTitle,
+            onTap: () => pushScreen(const NutritionPlanActive()),
+          ),
+        ],
+      ),
     );
   }
 
@@ -875,41 +940,48 @@ class UserProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildActivitySection(BuildContext context, UserStats stats) {
+    final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Activity',
+          l10n.activityTitle,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.onSurface,
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Last $kActivityWeeks weeks',
-              style: InstrumentTheme.tabular(
-                TextStyle(
-                  fontSize: 14,
-                  color: colors.onSurfaceVariant,
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text(
+                l10n.profileLastWeeks(kActivityWeeks.toString()),
+                style: InstrumentTheme.tabular(
+                  TextStyle(
+                    fontSize: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              'Max: ${stats.maxDayVolume.toStringAsFixed(0)} kg/day',
-              style: InstrumentTheme.tabular(
-                TextStyle(
-                  fontSize: 12,
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+              Text(
+                l10n.profileMaxDayVolume(stats.maxDayVolume.toStringAsFixed(0)),
+                style: InstrumentTheme.tabular(
+                  TextStyle(
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         _buildActivityGrid(context, stats.activityMap, stats.maxDayVolume),
@@ -1029,12 +1101,13 @@ class UserProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildActivityLegend(BuildContext context, double maxVolume) {
+    final l10n = AppLocalizations.of(context);
     final colors = ActivityHeatmapColors.palette(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Less',
+          l10n.less,
           style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(width: 4),
@@ -1049,7 +1122,7 @@ class UserProfileScreen extends ConsumerWidget {
         _legendBox(colors[4]),
         const SizedBox(width: 4),
         Text(
-          'More',
+          l10n.more,
           style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
@@ -1075,12 +1148,14 @@ class UserProfileScreen extends ConsumerWidget {
         Row(
           children: [
             Icon(Icons.calendar_today, color: AppColors.primary, size: 24),
-            SizedBox(width: 8),
-            Text(
-              'Completed Workouts',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).completedWorkoutsTitle,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
           ],
@@ -1352,7 +1427,7 @@ class _UserHistoryAnalyticsSectionState
   ) {
     final metricLabel = _metricLabel(s.metric);
     if (s.isAll) {
-      return 'All · $metricLabel';
+      return AppLocalizations.of(context).profileAllMetric(metricLabel);
     }
 
     final parts = <String>[];
@@ -1534,7 +1609,9 @@ class _UserHistoryAnalyticsSectionState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      initial == null ? 'Add series' : 'Edit series',
+                      initial == null
+                          ? AppLocalizations.of(ctx2).profileAddSeriesTitle
+                          : AppLocalizations.of(ctx2).profileEditSeriesTitle,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -1686,7 +1763,7 @@ class _UserHistoryAnalyticsSectionState
         }
 
         final title = Text(
-          'WORKOUT ANALYTICS',
+          AppLocalizations.of(context).profileWorkoutAnalyticsEyebrow,
           style: InstrumentTheme.microLabel(context),
         );
 
@@ -1806,6 +1883,224 @@ class _UserHistoryAnalyticsSectionState
           ),
         );
       },
+    );
+  }
+}
+
+class _AvatarGeneratorSheet extends ConsumerStatefulWidget {
+  const _AvatarGeneratorSheet();
+
+  @override
+  ConsumerState<_AvatarGeneratorSheet> createState() =>
+      _AvatarGeneratorSheetState();
+}
+
+class _AvatarGeneratorSheetState extends ConsumerState<_AvatarGeneratorSheet> {
+  static const List<String> _randomPrompts = <String>[
+    'Minimalist futuristic athlete portrait with neon cyan rim lighting',
+    'Stylized powerlifter avatar in obsidian gym gear, bold geometric emblem',
+    'Focused strength athlete silhouette with glowing telemetry accents',
+    'Athletic kettlebell warrior mascot, crisp modern badge illustration',
+    'Cybernetic runner emblem with teal and cobalt studio lighting',
+    'Modern fitness coach character with headphones and barbell, high contrast',
+  ];
+
+  final math.Random _random = math.Random();
+  late final TextEditingController _promptController;
+
+  @override
+  void initState() {
+    super.initState();
+    _promptController = TextEditingController(
+      text: ref.read(avatarPromptProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _promptController.dispose();
+    super.dispose();
+  }
+
+  void _randomizePrompt() {
+    final current = _promptController.text.trim();
+    final candidates = _randomPrompts.where((p) => p != current).toList();
+    final pool = candidates.isEmpty ? _randomPrompts : candidates;
+    final next = pool[_random.nextInt(pool.length)];
+    _promptController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    ref.read(avatarPromptProvider.notifier).state = next;
+  }
+
+  Future<void> _generateAvatar() async {
+    final text = _promptController.text.trim();
+    if (text.isEmpty) return;
+    ref.read(avatarPromptProvider.notifier).state = text;
+    ref.read(avatarLoadingProvider.notifier).state = true;
+    try {
+      final svc = ref.read(sl.avatarServiceProvider);
+      final bytes = await svc.generateAvatar(prompt: text);
+      ref.read(avatarImageProvider.notifier).state = bytes;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).failedWithError('$e')),
+          ),
+        );
+      }
+    } finally {
+      ref.read(avatarLoadingProvider.notifier).state = false;
+    }
+  }
+
+  Future<void> _applyAsProfile(Uint8List imageBytes) async {
+    try {
+      final svc = ref.read(sl.avatarServiceProvider);
+      final url = await svc.applyAsProfile(pngBytes: imageBytes);
+      try {
+        await FirebaseAuth.instance.currentUser?.reload();
+      } catch (_) {}
+      ref.invalidate(profileAggregatesProvider);
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              url.isNotEmpty ? l10n.profilePhotoUpdated : l10n.profileAvatarSaved,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).failedToApply('$e')),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loading = ref.watch(avatarLoadingProvider);
+    final imageBytes = ref.watch(avatarImageProvider);
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final promptField = TextField(
+      key: const ValueKey('avatar_prompt_field'),
+      controller: _promptController,
+      onChanged: (v) => ref.read(avatarPromptProvider.notifier).state = v,
+      decoration: InputDecoration(
+        prefixIcon: IconButton(
+          key: const ValueKey('avatar_randomize_prompt_button'),
+          tooltip: l10n.profileRandomizePromptTooltip,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const Icon(Icons.casino_outlined),
+          onPressed: loading ? null : _randomizePrompt,
+        ),
+        hintText: l10n.describeYourAvatarHint,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 14,
+        ),
+        filled: true,
+        fillColor: scheme.surfaceContainerLow,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.auto_awesome_outlined, color: scheme.primary, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.profileGenerateAvatarTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (imageBytes != null) ...[
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(shape: BoxShape.circle),
+              clipBehavior: Clip.antiAlias,
+              child: Image.memory(imageBytes, fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: loading ? null : () => _applyAsProfile(imageBytes),
+              icon: const Icon(Icons.check_circle_outline),
+              label: Text(l10n.useAsProfilePicture),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stackControls =
+                constraints.maxWidth < 360 ||
+                MediaQuery.textScalerOf(context).scale(14) >= 21;
+            if (stackControls) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  promptField,
+                  const SizedBox(height: 10),
+                  InstrumentActionButton(
+                    label: l10n.generate,
+                    loading: loading,
+                    expanded: true,
+                    onPressed: loading ? null : _generateAvatar,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: promptField),
+                const SizedBox(width: 8),
+                InstrumentActionButton(
+                  label: l10n.generate,
+                  loading: loading,
+                  onPressed: loading ? null : _generateAvatar,
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.profileGenerateAvatarHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

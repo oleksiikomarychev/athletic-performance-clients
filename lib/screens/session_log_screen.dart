@@ -1,17 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
-import 'package:intl/intl.dart';
-import 'package:workout_app/models/workout_session.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/models/exercise_instance.dart';
 import 'package:workout_app/models/exercise_set_dto.dart';
+import 'package:workout_app/models/workout.dart';
+import 'package:workout_app/models/workout_session.dart';
+import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/services/service_locator.dart';
-import 'package:workout_app/widgets/primary_app_bar.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/primary_app_bar.dart';
+
+/// Formats a workout session duration in seconds into a compact human-readable
+/// string (e.g. `0s`, `45s`, `12m 5s`, `1h 2m`).
+String formatSessionDuration(int? seconds) {
+  if (seconds == null || seconds <= 0) return '0s';
+  if (seconds < 60) return '${seconds}s';
+  if (seconds < 3600) {
+    final minutes = seconds ~/ 60;
+    final remainingSeconds = seconds % 60;
+    return remainingSeconds == 0
+        ? '${minutes}m'
+        : '${minutes}m ${remainingSeconds}s';
+  }
+  final hours = seconds ~/ 3600;
+  final minutes = (seconds % 3600) ~/ 60;
+  return minutes == 0 ? '${hours}h' : '${hours}h ${minutes}m';
+}
 
 class SessionLogScreen extends ConsumerStatefulWidget {
   final WorkoutSession session;
@@ -24,7 +44,8 @@ class SessionLogScreen extends ConsumerStatefulWidget {
 class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
   Workout? _workout;
   bool _loading = true;
-  Map<int, Set<int>> _completedByInstance = {};
+  String? _loadError;
+  final Map<int, Set<int>> _completedByInstance = {};
 
   String _fmtDate(DateTime? dt) {
     if (dt == null) return '-';
@@ -58,7 +79,10 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
   }
 
   Future<void> _loadWorkout() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final svc = ref.read(workoutServiceProvider);
       final w = await svc.getWorkoutWithDetails(widget.session.workoutId);
@@ -79,14 +103,20 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
         if (!mounted) return;
         setState(() {
           _workout = w.copyWith(exerciseInstances: withNames);
+          _loadError = null;
         });
         return;
       }
       if (!mounted) return;
       setState(() {
         _workout = w;
+        _loadError = null;
       });
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e.toString();
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -95,50 +125,71 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
+    final env = ref.watch(activeTrainingEnvironmentProvider(null));
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final dims = UiDimensions.of(context);
+    final hairline =
+        (theme.brightness == Brightness.dark
+                ? instrument.hairlineBorder
+                : scheme.outlineVariant)
+            .withValues(alpha: 0.65);
 
     return AssistantChatHost(
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        final workoutName = _workout?.name.trim();
+        final appBarTitle = (workoutName != null && workoutName.isNotEmpty)
+            ? workoutName
+            : l10n.sessionNumberTitle('${session.id ?? '-'}');
+
+        return AmbientScaffoldShell(
+          environment: env,
           appBar: PrimaryAppBar(
-            title: l10n.sessionNumberTitle('${session.id ?? '-'}'),
+            title: appBarTitle,
             onTitleTap: openChat,
           ),
           body: ListView(
-            padding: EdgeInsets.all(UiDimensions.of(context).pagePadding),
+            padding: EdgeInsets.fromLTRB(
+              dims.pagePadding,
+              AmbientScaffoldShell.topContentInset(context),
+              dims.pagePadding,
+              AmbientScaffoldShell.bottomContentInset(context),
+            ),
             children: [
               InstrumentSurface(
                 tier: GlassTier.card,
-                padding: EdgeInsets.all(UiDimensions.of(context).cardPadding),
+                padding: EdgeInsets.all(dims.cardPadding),
                 borderRadius: const BorderRadius.all(Radius.circular(18)),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _InfoRow(
-                      label: l10n.workoutIdUpperLabel,
-                      value: session.workoutId.toString(),
-                    ),
                     _InfoRow(
                       label: l10n.statusUpperLabel,
                       value: session.status.toUpperCase(),
                     ),
+                    Container(height: 1, color: hairline),
                     _InfoRow(
                       label: l10n.startedUpperLabel,
                       value: _fmtDate(session.startedAt),
                     ),
+                    Container(height: 1, color: hairline),
                     _InfoRow(
                       label: l10n.finishedUpperLabel,
                       value: _fmtDate(session.finishedAt),
                     ),
+                    Container(height: 1, color: hairline),
                     _InfoRow(
                       label: l10n.durationUpperLabel,
-                      value: '${session.durationSeconds ?? 0} s',
+                      value: formatSessionDuration(session.durationSeconds),
                     ),
                   ],
                 ),
               ),
-              SizedBox(height: UiDimensions.of(context).sectionGap),
+              SizedBox(height: dims.sectionGap),
               Text(
-                'EXERCISES & SETS',
+                l10n.sessionLogExercisesSetsEyebrow,
                 style: InstrumentTheme.microLabel(context),
               ),
               const SizedBox(height: 8),
@@ -149,38 +200,76 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
                     child: CircularProgressIndicator(),
                   ),
                 )
+              else if (_loadError != null)
+                _buildLoadErrorCard(context, l10n, _loadError!)
               else if (_workout == null || _workout!.exerciseInstances.isEmpty)
-                Text(l10n.noExerciseDataForWorkout)
+                InstrumentSurface(
+                  tier: GlassTier.card,
+                  padding: EdgeInsets.all(dims.cardPadding),
+                  borderRadius: const BorderRadius.all(Radius.circular(18)),
+                  child: Text(
+                    l10n.noExerciseDataForWorkout,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
               else
                 ..._workout!.exerciseInstances.map(_buildInstanceCard),
-              SizedBox(height: UiDimensions.of(context).sectionGap),
-              Text(
-                'RAW PROGRESS',
-                style: InstrumentTheme.microLabel(context),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLoadErrorCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    String error,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final dims = UiDimensions.of(context);
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: instrument.peakEffortColor,
+      padding: EdgeInsets.all(dims.cardPadding),
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                color: instrument.peakEffortColor,
+                size: 20,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Diagnostics only: JSON with a "completed" key, where keys are exercise instance IDs and values are arrays of completed set IDs. Used to highlight sets above.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              InstrumentSurface(
-                tier: GlassTier.card,
-                padding: const EdgeInsets.all(12),
-                borderRadius: const BorderRadius.all(Radius.circular(16)),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  session.progress.toString(),
-                  style: InstrumentTheme.tabular(
-                    Theme.of(context).textTheme.bodySmall ?? const TextStyle(),
+                  l10n.failedToLoadExercises(error),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 12),
+          InstrumentActionButton(
+            key: const ValueKey('session_log_retry_button'),
+            label: l10n.retry,
+            icon: Icons.refresh_rounded,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: _loadWorkout,
+          ),
+        ],
+      ),
     );
   }
 
@@ -200,46 +289,56 @@ class _SessionLogScreenState extends ConsumerState<SessionLogScreen> {
         padding: EdgeInsets.all(UiDimensions.of(context).cardPadding),
         borderRadius: const BorderRadius.all(Radius.circular(18)),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.fitness_center, color: colors.primary, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (sets.isNotEmpty)
-                Text(
-                  '${sets.length} SET${sets.length == 1 ? '' : 'S'}',
-                  style: InstrumentTheme.tabular(
-                    InstrumentTheme.microLabel(context),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (sets.isEmpty)
-            Text(
-              'No sets',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            )
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final s in sets)
-                  _SetChip(set: s, completed: completed.contains(s.id)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.fitness_center,
+                    color: colors.primary,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (sets.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '${sets.length} SET${sets.length == 1 ? '' : 'S'}',
+                    style: InstrumentTheme.tabular(
+                      InstrumentTheme.microLabel(context),
+                    ),
+                  ),
+                ],
               ],
             ),
+            const SizedBox(height: 8),
+            if (sets.isEmpty)
+              Text(
+                AppLocalizations.of(context).coachAthletePlanNoSets,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in sets)
+                    _SetChip(set: s, completed: completed.contains(s.id)),
+                ],
+              ),
           ],
         ),
       ),
@@ -255,27 +354,56 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final labelWidget = Text(
+      label,
+      style: InstrumentTheme.microLabel(context),
+    );
+    final valueStyle = InstrumentTheme.tabular(
+      theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ) ??
+          const TextStyle(fontWeight: FontWeight.w600),
+    );
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(label, style: InstrumentTheme.microLabel(context)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: InstrumentTheme.tabular(
-                theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ) ??
-                    const TextStyle(fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isScaledOrNarrow =
+              constraints.maxWidth < 280 ||
+              MediaQuery.textScalerOf(context).scale(14) >= 21;
+          if (isScaledOrNarrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                labelWidget,
+                const SizedBox(height: 2),
+                Text(value, style: valueStyle),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                flex: 2,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: labelWidget,
+                ),
               ),
-            ),
-          ),
-        ],
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: valueStyle,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -312,13 +440,15 @@ class _SetChip extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: iconColor),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: InstrumentTheme.tabular(
-              (Theme.of(context).textTheme.bodySmall ?? const TextStyle())
-                  .copyWith(
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
+          Flexible(
+            child: Text(
+              text,
+              style: InstrumentTheme.tabular(
+                (Theme.of(context).textTheme.bodySmall ?? const TextStyle())
+                    .copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
               ),
             ),
           ),

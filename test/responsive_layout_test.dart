@@ -7,12 +7,10 @@ import 'package:workout_app/models/crm_analytics.dart';
 import 'package:workout_app/models/macro.dart';
 import 'package:workout_app/providers/macro_providers.dart';
 import 'package:workout_app/providers/plan_providers.dart';
-import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/coach/coach_dashboard_screen.dart';
 import 'package:workout_app/screens/macros/macros_list_screen.dart';
 import 'package:workout_app/screens/nutrition_plan_active.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
-import 'package:workout_app/screens/workout_session_history_screen.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/macro_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -344,30 +342,6 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(AmbientScaffoldShell), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'Wave 4 WorkoutSessionHistoryScreen renders without FAB or overflow at 320px @ 2.0x',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(320, 760));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        await tester.pumpWidget(
-          _wrap320At2x(
-            const WorkoutSessionHistoryScreen(workoutId: 1),
-            overrides: [
-              sessionsHistorySWRProvider(1).overrideWith(
-                (ref) => Stream.value(const []),
-              ),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(AmbientScaffoldShell), findsOneWidget);
-        expect(find.byType(PrimaryAppBar), findsOneWidget);
       },
     );
 

@@ -5212,4 +5212,770 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get userIdFieldLabel => 'User ID';
+
+  @override
+  String get settingsInstrumentControlEyebrow => 'INSTRUMENT CONTROL';
+
+  @override
+  String get settingsWorkspaceAndAccountTitle => 'Workspace & Account';
+
+  @override
+  String get settingsGeneralSubtitle =>
+      'Theme, density, language, coaching & account';
+
+  @override
+  String get settingsLegalTitle => 'Privacy policy & Terms';
+
+  @override
+  String get settingsLegalSubtitle =>
+      'Privacy Policy, Terms of Service & Health Disclaimer';
+
+  @override
+  String get importCsvPipelineEyebrow => 'CSV DATA PIPELINE';
+
+  @override
+  String get importHevyTitle => 'Hevy Workout Export';
+
+  @override
+  String get importHevyDescription =>
+      'Import workout history from a Hevy CSV export file. Go to Hevy app → Settings → Export data to get the file.';
+
+  @override
+  String get importSelectCsvFile => 'Select CSV file';
+
+  @override
+  String get importInProgress => 'Importing...';
+
+  @override
+  String get importStart => 'Start import';
+
+  @override
+  String get importLargeFileHint =>
+      'This may take a few minutes for large files...';
+
+  @override
+  String get importCompleteTitle => 'Import complete';
+
+  @override
+  String get importFailedReadBytes => 'Failed to read file bytes';
+
+  @override
+  String get importFailedGeneric => 'Import failed';
+
+  @override
+  String get settingsCoachProfileEyebrow => 'COACH PROFILE';
+
+  @override
+  String get settingsLocalizationEyebrow => 'LOCALIZATION';
+
+  @override
+  String get settingsRegionClockEyebrow => 'REGION & CLOCK';
+
+  @override
+  String get settingsPublicTrainingDataTitle => 'Public training data';
+
+  @override
+  String get settingsCoachingEnabled => 'Coaching enabled';
+
+  @override
+  String settingsFailedUpdateCoaching(String error) {
+    return 'Failed to update coaching: $error';
+  }
+
+  @override
+  String get settingsCoachingProfileUpdated => 'Coaching profile updated';
+
+  @override
+  String settingsFailedUpdateCoachingProfile(String error) {
+    return 'Failed to update coaching profile: $error';
+  }
+
+  @override
+  String settingsFailedUpdateTrainingVisibility(String error) {
+    return 'Failed to update training visibility: $error';
+  }
+
+  @override
+  String get settingsAccountDeletionScheduled => 'Account deletion scheduled';
+
+  @override
+  String settingsFailedDeleteAccount(String error) {
+    return 'Failed to delete account: $error';
+  }
+
+  @override
+  String get settingsOpeningStripeSetup => 'Opening Stripe setup...';
+
+  @override
+  String get settingsFailedOpenStripeSetup => 'Failed to open Stripe setup';
+
+  @override
+  String settingsFailedConnectStripe(String error) {
+    return 'Failed to connect Stripe: $error';
+  }
+
+  @override
+  String get legalTitle => 'Legal & Privacy';
+
+  @override
+  String get legalCopyDocumentTooltip => 'Copy document text';
+
+  @override
+  String get legalDocumentCopied => 'Document text copied to clipboard';
+
+  @override
+  String get restTimerEyebrow => 'REST TIMER';
+
+  @override
+  String get restTimerLabel => 'Rest timer';
+
+  @override
+  String get restTimerStatusDone => 'REST DONE';
+
+  @override
+  String get restTimerStatusResting => 'RESTING';
+
+  @override
+  String get restTimerStatusPaused => 'PAUSED';
+
+  @override
+  String get restTimerStatusReady => 'READY';
+
+  @override
+  String get restTimerAutoOn => 'AUTO ON';
+
+  @override
+  String get restTimerAutoOff => 'AUTO OFF';
+
+  @override
+  String get restTimerPause => 'Pause';
+
+  @override
+  String get restTimerStart => 'Start';
+
+  @override
+  String chatConversationCount(String count) {
+    return 'CONVERSATION · $count';
+  }
+
+  @override
+  String get chatClearHistoryTooltip => 'Clear history';
+
+  @override
+  String get chatAiAssistantEyebrow => 'AI ASSISTANT';
+
+  @override
+  String get chatEmptyPromptSubtitle =>
+      'Ask about your active plan, edit workouts in bulk, or generate a new training block.';
+
+  @override
+  String get chatQuickPromptAnalyzePlan => 'Analyze my active plan';
+
+  @override
+  String get socialNoPostsYet => 'No posts yet.';
+
+  @override
+  String get socialLoadMore => 'Load more';
+
+  @override
+  String socialErrorLoadingMore(String error) {
+    return 'Error loading more posts: $error';
+  }
+
+  @override
+  String get socialErrorCreatingPost => 'Error creating post';
+
+  @override
+  String get socialFollowingLabel => 'Following';
+
+  @override
+  String get socialFollowLabel => 'Follow';
+
+  @override
+  String socialErrorUpdatingSubscription(String error) {
+    return 'Error updating subscription: $error';
+  }
+
+  @override
+  String get socialWorkoutLogEyebrow => 'WORKOUT LOG';
+
+  @override
+  String get socialCommentsLabel => 'Comments';
+
+  @override
+  String socialErrorUpdatingReaction(String error) {
+    return 'Error updating reaction: $error';
+  }
+
+  @override
+  String get socialEditPostTitle => 'Edit post';
+
+  @override
+  String get socialErrorUpdatingPost => 'Error updating post';
+
+  @override
+  String get socialDeletePostTitle => 'Delete post';
+
+  @override
+  String get socialDeletePostConfirm =>
+      'Are you sure you want to delete this post?';
+
+  @override
+  String socialErrorDeletingPost(String error) {
+    return 'Error deleting post: $error';
+  }
+
+  @override
+  String get socialComposerHint => 'What\'s on your mind?';
+
+  @override
+  String socialErrorAddingComment(String error) {
+    return 'Error adding comment: $error';
+  }
+
+  @override
+  String get socialNoCommentsYet => 'No comments yet.';
+
+  @override
+  String get socialAddCommentHint => 'Add a comment...';
+
+  @override
+  String get socialSendCommentTooltip => 'Send comment';
+
+  @override
+  String get socialAthleteFallback => 'Athlete';
+
+  @override
+  String genericErrorWithDetails(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get coachCommandTelemetryEyebrow => 'COACH COMMAND · TELEMETRY';
+
+  @override
+  String get coachPortfolioOverviewTitle => 'Portfolio Overview';
+
+  @override
+  String get coachStatusAttention => 'ATTENTION';
+
+  @override
+  String get coachStatusNominal => 'NOMINAL';
+
+  @override
+  String get coachNoAthletesYet => 'No athletes yet';
+
+  @override
+  String get coachAthleteEyebrow => 'ATHLETE';
+
+  @override
+  String get coachPlanAdherenceEyebrow => 'PLAN ADHERENCE';
+
+  @override
+  String get coachNoRpeData => 'No RPE data';
+
+  @override
+  String get coachAthleteTelemetryEyebrow => 'ATHLETE TELEMETRY';
+
+  @override
+  String get coachEffortSpectrumEyebrow => 'EFFORT SPECTRUM · RPE';
+
+  @override
+  String get coachWeeklyBreakdownEyebrow => 'WEEKLY BREAKDOWN';
+
+  @override
+  String get coachNoTrendData => 'No trend data';
+
+  @override
+  String coachLastWorkoutAgo(String date, String days) {
+    return 'Last workout $date · ${days}d ago';
+  }
+
+  @override
+  String coachSessionsCountLabel(String count) {
+    return 'Sessions: $count';
+  }
+
+  @override
+  String coachVolumeShortLabel(String volume) {
+    return 'Vol $volume';
+  }
+
+  @override
+  String get coachChatNoMessagesYet => 'No messages yet.';
+
+  @override
+  String get coachRoleLabel => 'Coach';
+
+  @override
+  String get coachRelationshipsAccepted => 'Accepted';
+
+  @override
+  String get coachRelationships12wSess => '12W SESS';
+
+  @override
+  String get coachRelationshipsAwaitingPayment =>
+      'Awaiting athlete payment to activate';
+
+  @override
+  String get coachAnalyticsTelemetryEyebrow => 'ANALYTICS · TELEMETRY';
+
+  @override
+  String coachPlanStatusEyebrow(String status) {
+    return 'COACH PLAN · $status';
+  }
+
+  @override
+  String coachPlanSetLabel(String number) {
+    return 'SET $number';
+  }
+
+  @override
+  String get myCoachesEmpty => 'No coaches yet';
+
+  @override
+  String get myCoachesEyebrow => 'COACHING';
+
+  @override
+  String get myCoachesChatPendingApproval =>
+      'Chat becomes available once approved';
+
+  @override
+  String myCoachesNoteLabel(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String myCoachesApprovedPayBefore(String date) {
+    return 'Approved by coach — pay before $date to activate';
+  }
+
+  @override
+  String get myCoachesApprovedCompletePayment =>
+      'Approved by coach — complete payment to activate';
+
+  @override
+  String get myCoachesSubscriptionLoading => 'Subscription: loading...';
+
+  @override
+  String myCoachesSubscriptionError(String error) {
+    return 'Subscription error: $error';
+  }
+
+  @override
+  String myCoachesSubscriptionActiveUntil(String date) {
+    return 'Subscription: active until $date';
+  }
+
+  @override
+  String get myCoachesSubscriptionInactive => 'Subscription: inactive';
+
+  @override
+  String get myCoachesSubscriptionUnknownDate => 'unknown';
+
+  @override
+  String get myCoachesRequestCancelled => 'Coaching request cancelled';
+
+  @override
+  String myCoachesFailedUpdateStatus(String error) {
+    return 'Failed to update coaching status: $error';
+  }
+
+  @override
+  String get myCoachesFailedCreateCheckout =>
+      'Failed to create checkout session';
+
+  @override
+  String myCoachesFailedStartCheckout(String error) {
+    return 'Failed to start checkout: $error';
+  }
+
+  @override
+  String get allUsersSearchCoachesHint =>
+      'Search coaches by name, tagline, or specialty';
+
+  @override
+  String get allUsersNoUsersYet => 'No users yet';
+
+  @override
+  String get allUsersSortRecommended => 'Recommended';
+
+  @override
+  String get allUsersSortPriceLowToHigh => 'Price: Low to High';
+
+  @override
+  String get allUsersSortPriceHighToLow => 'Price: High to Low';
+
+  @override
+  String get profileEyebrow => 'PROFILE';
+
+  @override
+  String profileMemberSince(String date) {
+    return 'Member since $date';
+  }
+
+  @override
+  String get profileTrainingHubEyebrow => 'TRAINING HUB';
+
+  @override
+  String get profileToolsAndHistoryTitle => 'Tools & History';
+
+  @override
+  String profileLastWeeks(String weeks) {
+    return 'Last $weeks weeks';
+  }
+
+  @override
+  String profileMaxDayVolume(String volume) {
+    return 'Max: $volume kg/day';
+  }
+
+  @override
+  String get profileWorkoutAnalyticsEyebrow => 'WORKOUT ANALYTICS';
+
+  @override
+  String get profileAddSeriesTitle => 'Add series';
+
+  @override
+  String get profileEditSeriesTitle => 'Edit series';
+
+  @override
+  String profileAllMetric(String metric) {
+    return 'All · $metric';
+  }
+
+  @override
+  String get profilePhotoUpdated => 'Profile photo updated';
+
+  @override
+  String get profileAvatarSaved => 'Saved avatar';
+
+  @override
+  String get profileRandomizePromptTooltip => 'Randomize prompt';
+
+  @override
+  String get profileGenerateAvatarTitle => 'Generate your Avatar';
+
+  @override
+  String get profileGenerateAvatarHint =>
+      'Randomize or write your own prompt! Your avatar will be displayed on your public profile.';
+
+  @override
+  String get publicProfileTrainingHidden =>
+      'Training history and active plan are hidden by this user.';
+
+  @override
+  String get publicProfileActivePlanEyebrow => 'ACTIVE PLAN';
+
+  @override
+  String publicProfileDurationWeeks(String weeks) {
+    return '$weeks weeks';
+  }
+
+  @override
+  String get publicProfilePublishedPlansEyebrow => 'PUBLISHED PLANS';
+
+  @override
+  String publicProfilePlanSummary(String adopters, String weeks) {
+    return '${weeks}w · $adopters adopters';
+  }
+
+  @override
+  String publicProfileFailedOpenChat(String error) {
+    return 'Failed to open chat: $error';
+  }
+
+  @override
+  String publicProfileFailedSendRequest(String error) {
+    return 'Failed to send request: $error';
+  }
+
+  @override
+  String get publicProfileReviewsTitle => 'Reviews';
+
+  @override
+  String get publicProfileFailedLoadReviews => 'Failed to load reviews';
+
+  @override
+  String get publicProfileNoReviewsYet => 'No reviews yet';
+
+  @override
+  String get publicProfileReviewRequirement =>
+      'You need a paid active or ended coaching relationship to leave a review';
+
+  @override
+  String get nutritionApplyPlanPrompt =>
+      'Apply a calendar plan to view its nutrition targets.';
+
+  @override
+  String get nutritionNoGuidelines =>
+      'The active calendar plan does not define nutrition guidelines.';
+
+  @override
+  String get nutritionActiveTargetEyebrow => 'ACTIVE NUTRITION TARGET';
+
+  @override
+  String get nutritionModuleEyebrow => 'NUTRITION MODULE';
+
+  @override
+  String get nutritionAddAtLeastOneEntry => 'Please add at least one entry';
+
+  @override
+  String get nutritionSessionUpdated => 'Session updated successfully';
+
+  @override
+  String get nutritionSessionCreated => 'Session created successfully';
+
+  @override
+  String get nutritionStepSessionEyebrow => '01 · SESSION';
+
+  @override
+  String nutritionStepSelectedIntakeEyebrow(String count) {
+    return '02 · SELECTED INTAKE ($count)';
+  }
+
+  @override
+  String get nutritionStepCatalogEyebrow => '03 · CATALOG';
+
+  @override
+  String get nutritionSessionTelemetryEyebrow => 'SESSION TELEMETRY';
+
+  @override
+  String nutritionIntakeLogEyebrow(String count) {
+    return 'INTAKE LOG · $count';
+  }
+
+  @override
+  String get nutritionUnscheduled => 'UNSCHEDULED';
+
+  @override
+  String nutritionDateEyebrow(String date) {
+    return 'NUTRITION · $date';
+  }
+
+  @override
+  String get macroRuleMetadataEyebrow => 'RULE METADATA';
+
+  @override
+  String get macroStepTriggerEyebrow => '01 · TRIGGER';
+
+  @override
+  String get macroStepConditionEyebrow => '02 · CONDITION';
+
+  @override
+  String get macroStepActionEyebrow => '03 · ACTION';
+
+  @override
+  String get macroStepDurationEyebrow => '04 · DURATION';
+
+  @override
+  String get macroPlainLanguageEyebrow => 'PLAIN-LANGUAGE READOUT';
+
+  @override
+  String get macroContractPayloadEyebrow => 'CONTRACT PAYLOAD';
+
+  @override
+  String get macroEmptyDescription =>
+      'Create rule-based automation to adapt loads, reps, sets, or mesocycles.';
+
+  @override
+  String macroActiveCount(String count) {
+    return 'Active ($count)';
+  }
+
+  @override
+  String macroPausedCount(String count) {
+    return 'Paused ($count)';
+  }
+
+  @override
+  String get macroRuleDefinitionPending => 'Rule definition pending';
+
+  @override
+  String get macroUntitled => 'Untitled macro';
+
+  @override
+  String macroPriorityStatusEyebrow(String priority, String status) {
+    return 'PRIORITY #$priority · $status';
+  }
+
+  @override
+  String get macroStatusActive => 'ACTIVE';
+
+  @override
+  String get macroStatusPaused => 'PAUSED';
+
+  @override
+  String get macroWeightCalibrationEyebrow => 'WEIGHT CALIBRATION REQUIRED';
+
+  @override
+  String get macroDryRunDiffEyebrow => 'DRY-RUN DIFF';
+
+  @override
+  String get macroTriggerScopeEyebrow => 'TRIGGER SCOPE';
+
+  @override
+  String get macroPlanTimelineEyebrow => 'PLAN TIMELINE';
+
+  @override
+  String get macroAllSessionsEyebrow => 'ALL SESSIONS';
+
+  @override
+  String get macroFailedLoadExercises => 'Failed to load exercises';
+
+  @override
+  String activePlanFailedLoad(String error) {
+    return 'Failed to load active plan: $error';
+  }
+
+  @override
+  String activePlanFailedLoadAnalytics(String error) {
+    return 'Failed to load analytics: $error';
+  }
+
+  @override
+  String get activePlanDayScheduleEyebrow => 'DAY SCHEDULE';
+
+  @override
+  String activePlanAdherenceEyebrow(String percent) {
+    return 'ACTIVE PLAN · $percent% ADHERENCE';
+  }
+
+  @override
+  String get analyticsDateRangeEyebrow => 'DATE RANGE';
+
+  @override
+  String analyticsAxisTimelineSuffix(String axis) {
+    return '$axis (TIMELINE / CORRELATION)';
+  }
+
+  @override
+  String planCreateMesocyclesCount(String count) {
+    return 'MESOCYCLES · $count';
+  }
+
+  @override
+  String planCreateMicrocyclesCount(String count) {
+    return 'MICROCYCLES · $count';
+  }
+
+  @override
+  String planCreateDayLabel(String day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get planDetailVariantEyebrow => 'VARIANT';
+
+  @override
+  String planDetailFailedApply(String error) {
+    return 'Failed to apply plan: $error';
+  }
+
+  @override
+  String planDetailMesocycleMicroCount(String count, String index) {
+    return 'MESOCYCLE $index · $count MICRO';
+  }
+
+  @override
+  String planDetailMicroNumber(String number) {
+    return 'Micro $number';
+  }
+
+  @override
+  String get planDetailWeeksLabel => 'Weeks';
+
+  @override
+  String get exerciseDetailSpecEyebrow => 'EXERCISE SPEC';
+
+  @override
+  String get exerciseDetailImageEyebrow => 'IMAGE';
+
+  @override
+  String get exerciseDetailAnimationEyebrow => 'ANIMATION';
+
+  @override
+  String get exerciseDetailFailedLoadImage => 'Failed to load image';
+
+  @override
+  String exerciseListLoadedCount(String count) {
+    return 'Loaded $count exercises';
+  }
+
+  @override
+  String exerciseSelectionDirectoryCount(String count) {
+    return 'DIRECTORY · $count';
+  }
+
+  @override
+  String get planEditorMassReplaceEyebrow => 'MASS REPLACE';
+
+  @override
+  String get planEditorPreviewEyebrow => 'PREVIEW';
+
+  @override
+  String get planEditorMesocycleEyebrow => 'MESOCYCLE';
+
+  @override
+  String get planEditorMicrocycleEyebrow => 'MICROCYCLE';
+
+  @override
+  String get planEditorMassEditEyebrow => 'MASS EDIT';
+
+  @override
+  String get planEditorMassEditPreviewEyebrow => 'MASS EDIT PREVIEW';
+
+  @override
+  String get sessionLogExercisesSetsEyebrow => 'EXERCISES & SETS';
+
+  @override
+  String get userMaxAnalysisEyebrow => 'ANALYSIS';
+
+  @override
+  String get userMaxTopBadge => 'TOP';
+
+  @override
+  String userMaxBestRepsEyebrow(String reps) {
+    return 'BEST · $reps REPS';
+  }
+
+  @override
+  String get userMaxTelemetryEyebrow => '1RM TELEMETRY';
+
+  @override
+  String get workoutDetailFailedRefreshReadiness =>
+      'Failed to refresh workout before applying readiness';
+
+  @override
+  String get workoutDetailMissingSetIds =>
+      'Workout is not ready for set updates (missing ids)';
+
+  @override
+  String workoutDetailAppliedReadiness(
+    String count,
+    String factor,
+    String readiness,
+  ) {
+    return 'Applied readiness $readiness/10 (x$factor) to $count sets';
+  }
+
+  @override
+  String get workoutDetailExerciseEyebrow => 'EXERCISE';
+
+  @override
+  String get workoutDetailSetEyebrow => 'SET';
+
+  @override
+  String get workoutsEyebrow => 'WORKOUT';
+
+  @override
+  String get workoutsNameRequiredLabel => 'Name *';
+
+  @override
+  String get workoutsStartNowLabel => 'Start now (sets started_at)';
+
+  @override
+  String workoutsFailedCreate(String error) {
+    return 'Failed to create workout: $error';
+  }
 }

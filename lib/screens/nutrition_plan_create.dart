@@ -21,12 +21,11 @@ class NutritionPlanCreate extends StatefulWidget {
 
 class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
   final _formKey = GlobalKey<FormState>();
-  final _sessionIdController = TextEditingController(
-    text: DateTime.now().millisecondsSinceEpoch.toString(),
-  );
-  final _userIdController = TextEditingController(text: '1');
-  final _workoutIdController = TextEditingController();
-  final _appliedPlanWorkoutIdController = TextEditingController();
+
+  late final String _sessionId;
+  late final bool _isEditing;
+  int? _workoutId;
+  int? _appliedPlanWorkoutId;
 
   List<Map<String, dynamic>> _foodList = [];
   List<Map<String, dynamic>> _supplementList = [];
@@ -38,37 +37,41 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
   bool _isLoadingItems = false;
   DateTime _selectedDate = DateTime.now();
 
-  @override
-  void initState() {
-    super.initState();
-    _loadItems();
-    if (widget.initialPlan != null) {
-      _sessionIdController.text =
-          widget.initialPlan!['session_id']?.toString() ?? '';
-      _userIdController.text =
-          widget.initialPlan!['user_id']?.toString() ?? '1';
-      _workoutIdController.text =
-          widget.initialPlan!['workout_id']?.toString() ?? '';
-      _appliedPlanWorkoutIdController.text =
-          widget.initialPlan!['applied_plan_workout_id']?.toString() ?? '';
-      final rawDate = widget.initialPlan!['date']?.toString();
-      if (rawDate != null && rawDate.isNotEmpty) {
-        final parsed = DateTime.tryParse(rawDate);
-        if (parsed != null) _selectedDate = parsed;
-      }
-      _selectedEntries = List<Map<String, dynamic>>.from(
-        widget.initialPlan!['entries'] ?? const [],
-      );
-    }
+  int? _parseOptionalInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
   }
 
   @override
-  void dispose() {
-    _sessionIdController.dispose();
-    _userIdController.dispose();
-    _workoutIdController.dispose();
-    _appliedPlanWorkoutIdController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    final rawSessionId = widget.initialPlan?['session_id']?.toString().trim();
+    if (rawSessionId != null && rawSessionId.isNotEmpty) {
+      _isEditing = true;
+      _sessionId = rawSessionId;
+    } else {
+      _isEditing = false;
+      _sessionId = DateTime.now().millisecondsSinceEpoch.toString();
+    }
+    _workoutId = _parseOptionalInt(widget.initialPlan?['workout_id']);
+    _appliedPlanWorkoutId = _parseOptionalInt(
+      widget.initialPlan?['applied_plan_workout_id'],
+    );
+    final rawDate = widget.initialPlan?['date']?.toString();
+    if (rawDate != null && rawDate.isNotEmpty) {
+      final parsed = DateTime.tryParse(rawDate);
+      if (parsed != null) _selectedDate = parsed;
+    }
+    final rawEntries = widget.initialPlan?['entries'];
+    if (rawEntries is List) {
+      _selectedEntries = rawEntries
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+    _loadItems();
   }
 
   Future<void> _loadItems() async {
@@ -172,14 +175,14 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) {
+    if (!(_formKey.currentState?.validate() ?? true)) {
       return;
     }
 
     if (_selectedEntries.isEmpty) {
       showAppSnackBar(
         context,
-        'Please add at least one entry',
+        AppLocalizations.of(context).nutritionAddAtLeastOneEntry,
         isError: true,
       );
       return;
@@ -188,41 +191,34 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
     setState(() => _isLoading = true);
 
     try {
-      final userId = int.tryParse(_userIdController.text) ?? 1;
-      final sessionId = _sessionIdController.text;
-      final workoutId = int.tryParse(_workoutIdController.text);
-      final appliedPlanWorkoutId = int.tryParse(
-        _appliedPlanWorkoutIdController.text,
-      );
       final date = _selectedDate.toIso8601String();
 
       final Map<String, dynamic>? result;
-      if (widget.initialPlan != null) {
+      if (_isEditing) {
         result = await NutritionApi.updateSession(
-          sessionId,
-          userId: userId,
+          _sessionId,
           entries: _selectedEntries,
-          workoutId: workoutId,
-          appliedPlanWorkoutId: appliedPlanWorkoutId,
+          workoutId: _workoutId,
+          appliedPlanWorkoutId: _appliedPlanWorkoutId,
           date: date,
         );
       } else {
         result = await NutritionApi.createSession(
-          userId: userId,
-          sessionId: sessionId,
+          sessionId: _sessionId,
           entries: _selectedEntries,
-          workoutId: workoutId,
-          appliedPlanWorkoutId: appliedPlanWorkoutId,
+          workoutId: _workoutId,
+          appliedPlanWorkoutId: _appliedPlanWorkoutId,
           date: date,
         );
       }
 
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       showAppSnackBar(
         context,
-        widget.initialPlan != null
-            ? 'Session updated successfully'
-            : 'Session created successfully',
+        _isEditing
+            ? l10n.nutritionSessionUpdated
+            : l10n.nutritionSessionCreated,
       );
       Navigator.pop(context, result);
     } catch (e) {
@@ -244,8 +240,11 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
     return AssistantChatHost(
       contextBuilder: () async => {
         'screen': 'nutrition_plan_create',
-        'is_editing': widget.initialPlan != null,
-        'entities': {'selected_entries_count': _selectedEntries.length},
+        'is_editing': _isEditing,
+        'entities': {
+          'selected_entries_count': _selectedEntries.length,
+          if (_workoutId != null) 'workout_id': _workoutId,
+        },
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
@@ -254,19 +253,19 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
         final instrument = InstrumentTheme.of(context);
         final topInset = AmbientScaffoldShell.topContentInset(context);
         final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
-        final tabularStyle = theme.textTheme.bodyLarge?.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
+        final formattedDate =
+            _selectedDate.toLocal().toString().split(' ').first;
 
         return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
-            title: widget.initialPlan != null
-                ? 'Edit Nutrition Session'
-                : 'Create Nutrition Session',
+            title: _isEditing
+                ? l10n.nutritionEditSession
+                : l10n.nutritionCreateSession,
             onTitleTap: openChat,
             showBack: true,
             actions: [
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: _isLoading ? null : _save,
                 icon: const Icon(Icons.check_rounded),
                 tooltip: l10n.save,
@@ -284,104 +283,98 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
               ),
               children: [
                 _NutritionFormCard(
-                  eyebrow: '01 · SESSION CONFIG',
+                  eyebrow: l10n.nutritionStepSessionEyebrow,
                   title: l10n.sessionConfigurationTitle,
+                  flushBody: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final sessionIdField = TextFormField(
-                            controller: _sessionIdController,
-                            style: tabularStyle,
-                            decoration: InstrumentTheme.inputDecoration(
-                              context,
-                              labelText: l10n.sessionIdLabel,
-                            ),
-                            validator: (value) => value?.isEmpty == true
-                                ? l10n.requiredField
-                                : null,
-                          );
-                          final userIdField = TextFormField(
-                            controller: _userIdController,
-                            style: tabularStyle,
-                            decoration: InstrumentTheme.inputDecoration(
-                              context,
-                              labelText: l10n.userIdFieldLabel,
-                            ),
-                            keyboardType: TextInputType.number,
-                            validator: (value) => value?.isEmpty == true
-                                ? l10n.requiredField
-                                : null,
-                          );
-
-                          if (constraints.maxWidth < 300) {
-                            return Column(
-                              children: [
-                                sessionIdField,
-                                const SizedBox(height: 12),
-                                userIdField,
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              Expanded(child: sessionIdField),
-                              const SizedBox(width: 12),
-                              Expanded(child: userIdField),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _workoutIdController,
-                        style: tabularStyle,
-                        decoration: InstrumentTheme.inputDecoration(
-                          context,
-                          labelText: l10n.workoutIdOptionalLabel,
-                        ),
-                        keyboardType: TextInputType.number,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _appliedPlanWorkoutIdController,
-                        style: tabularStyle,
-                        decoration: InstrumentTheme.inputDecoration(
-                          context,
-                          labelText: l10n.appliedPlanWorkoutIdOptionalLabel,
-                        ),
-                        keyboardType: TextInputType.number,
-                      ),
-                      const SizedBox(height: 12),
                       InkWell(
                         onTap: _pickDate,
-                        borderRadius: BorderRadius.circular(14),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 52),
-                          child: InputDecorator(
-                            decoration: InstrumentTheme.inputDecoration(
-                              context,
-                              labelText: l10n.dateLabel,
-                              suffixIcon: Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                                color: instrument.workingAura,
-                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
                             ),
-                            child: Text(
-                              _selectedDate.toLocal().toString().split(' ').first,
-                              style: tabularStyle,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.dateLabel,
+                                        style: InstrumentTheme.microLabel(
+                                          context,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        formattedDate,
+                                        style: theme.textTheme.bodyLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 20,
+                                  color: instrument.workingAura,
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
+                      if (_workoutId != null) ...[
+                        Container(height: 1, color: instrument.hairlineBorder),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                l10n.workoutIdLabel,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                '#$_workoutId',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
                 _NutritionFormCard(
-                  eyebrow: '02 · SELECTED INTAKE (${_selectedEntries.length})',
+                  eyebrow: l10n.nutritionStepSelectedIntakeEyebrow(
+                    _selectedEntries.length.toString(),
+                  ),
                   title: l10n.selectedEntriesTitle,
                   accentColor: instrument.deloadAura,
                   flushBody: true,
@@ -389,7 +382,7 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
                       ? Padding(
                           padding: const EdgeInsets.all(20),
                           child: Text(
-                            'No entries selected',
+                            l10n.nutritionNoEntriesSelected,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -414,7 +407,7 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
                 ),
                 const SizedBox(height: 14),
                 _NutritionFormCard(
-                  eyebrow: '03 · CATALOG',
+                  eyebrow: l10n.nutritionStepCatalogEyebrow,
                   title: l10n.availableItemsTitle,
                   flushBody: true,
                   child: _isLoadingItems
@@ -449,9 +442,9 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
                 ),
                 const SizedBox(height: 16),
                 InstrumentActionButton(
-                  label: widget.initialPlan != null
-                      ? 'Update Session'
-                      : 'Create Session',
+                  label: _isEditing
+                      ? l10n.updateSession
+                      : l10n.createSessionButton,
                   icon: Icons.check_rounded,
                   expanded: true,
                   loading: _isLoading,
@@ -529,7 +522,7 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Text(
-                'No items available',
+                AppLocalizations.of(context).nutritionNoItemsAvailable,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

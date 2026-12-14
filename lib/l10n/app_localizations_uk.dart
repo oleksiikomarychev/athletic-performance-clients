@@ -5236,4 +5236,774 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get userIdFieldLabel => 'ID користувача';
+
+  @override
+  String get settingsInstrumentControlEyebrow => 'КЕРУВАННЯ ІНСТРУМЕНТОМ';
+
+  @override
+  String get settingsWorkspaceAndAccountTitle => 'Простір і акаунт';
+
+  @override
+  String get settingsGeneralSubtitle =>
+      'Тема, щільність, мова, коучинг і акаунт';
+
+  @override
+  String get settingsLegalTitle => 'Політика конфіденційності та умови';
+
+  @override
+  String get settingsLegalSubtitle =>
+      'Політика конфіденційності, Умови використання та Застереження щодо здоров’я';
+
+  @override
+  String get importCsvPipelineEyebrow => 'ІМПОРТ CSV-ДАНИХ';
+
+  @override
+  String get importHevyTitle => 'Експорт тренувань Hevy';
+
+  @override
+  String get importHevyDescription =>
+      'Імпортуйте історію тренувань із CSV-файлу експорту Hevy. Відкрийте Hevy → Налаштування → Експорт даних, щоб отримати файл.';
+
+  @override
+  String get importSelectCsvFile => 'Обрати CSV-файл';
+
+  @override
+  String get importInProgress => 'Імпорт...';
+
+  @override
+  String get importStart => 'Почати імпорт';
+
+  @override
+  String get importLargeFileHint =>
+      'Для великих файлів це може зайняти кілька хвилин...';
+
+  @override
+  String get importCompleteTitle => 'Імпорт завершено';
+
+  @override
+  String get importFailedReadBytes => 'Не вдалося прочитати вміст файлу';
+
+  @override
+  String get importFailedGeneric => 'Помилка імпорту';
+
+  @override
+  String get settingsCoachProfileEyebrow => 'ПРОФІЛЬ ТРЕНЕРА';
+
+  @override
+  String get settingsLocalizationEyebrow => 'ЛОКАЛІЗАЦІЯ';
+
+  @override
+  String get settingsRegionClockEyebrow => 'РЕГІОН І ЧАС';
+
+  @override
+  String get settingsPublicTrainingDataTitle => 'Публічні дані тренувань';
+
+  @override
+  String get settingsCoachingEnabled => 'Коучинг увімкнено';
+
+  @override
+  String settingsFailedUpdateCoaching(String error) {
+    return 'Не вдалося оновити коучинг: $error';
+  }
+
+  @override
+  String get settingsCoachingProfileUpdated => 'Профіль тренера оновлено';
+
+  @override
+  String settingsFailedUpdateCoachingProfile(String error) {
+    return 'Не вдалося оновити профіль тренера: $error';
+  }
+
+  @override
+  String settingsFailedUpdateTrainingVisibility(String error) {
+    return 'Не вдалося оновити видимість тренувань: $error';
+  }
+
+  @override
+  String get settingsAccountDeletionScheduled =>
+      'Видалення акаунта заплановано';
+
+  @override
+  String settingsFailedDeleteAccount(String error) {
+    return 'Не вдалося видалити акаунт: $error';
+  }
+
+  @override
+  String get settingsOpeningStripeSetup => 'Відкриваємо налаштування Stripe...';
+
+  @override
+  String get settingsFailedOpenStripeSetup =>
+      'Не вдалося відкрити налаштування Stripe';
+
+  @override
+  String settingsFailedConnectStripe(String error) {
+    return 'Не вдалося підключити Stripe: $error';
+  }
+
+  @override
+  String get legalTitle => 'Правова інформація та конфіденційність';
+
+  @override
+  String get legalCopyDocumentTooltip => 'Копіювати текст документа';
+
+  @override
+  String get legalDocumentCopied => 'Текст документа скопійовано';
+
+  @override
+  String get restTimerEyebrow => 'ТАЙМЕР ВІДПОЧИНКУ';
+
+  @override
+  String get restTimerLabel => 'Таймер відпочинку';
+
+  @override
+  String get restTimerStatusDone => 'ВІДПОЧИНОК ЗАВЕРШЕНО';
+
+  @override
+  String get restTimerStatusResting => 'ВІДПОЧИНОК';
+
+  @override
+  String get restTimerStatusPaused => 'ПАУЗА';
+
+  @override
+  String get restTimerStatusReady => 'ГОТОВО';
+
+  @override
+  String get restTimerAutoOn => 'АВТО УВІМК.';
+
+  @override
+  String get restTimerAutoOff => 'АВТО ВИМК.';
+
+  @override
+  String get restTimerPause => 'Пауза';
+
+  @override
+  String get restTimerStart => 'Старт';
+
+  @override
+  String chatConversationCount(String count) {
+    return 'ДІАЛОГ · $count';
+  }
+
+  @override
+  String get chatClearHistoryTooltip => 'Очистити історію';
+
+  @override
+  String get chatAiAssistantEyebrow => 'ШІ-АСИСТЕНТ';
+
+  @override
+  String get chatEmptyPromptSubtitle =>
+      'Запитайте про активний план, відредагуйте тренування масово або згенеруйте новий тренувальний блок.';
+
+  @override
+  String get chatQuickPromptAnalyzePlan => 'Проаналізуй мій активний план';
+
+  @override
+  String get socialNoPostsYet => 'Публікацій ще немає.';
+
+  @override
+  String get socialLoadMore => 'Завантажити ще';
+
+  @override
+  String socialErrorLoadingMore(String error) {
+    return 'Помилка завантаження публікацій: $error';
+  }
+
+  @override
+  String get socialErrorCreatingPost => 'Помилка створення публікації';
+
+  @override
+  String get socialFollowingLabel => 'Відстежуєте';
+
+  @override
+  String get socialFollowLabel => 'Підписатися';
+
+  @override
+  String socialErrorUpdatingSubscription(String error) {
+    return 'Помилка оновлення підписки: $error';
+  }
+
+  @override
+  String get socialWorkoutLogEyebrow => 'ЖУРНАЛ ТРЕНУВАННЯ';
+
+  @override
+  String get socialCommentsLabel => 'Коментарі';
+
+  @override
+  String socialErrorUpdatingReaction(String error) {
+    return 'Помилка оновлення реакції: $error';
+  }
+
+  @override
+  String get socialEditPostTitle => 'Редагувати публікацію';
+
+  @override
+  String get socialErrorUpdatingPost => 'Помилка оновлення публікації';
+
+  @override
+  String get socialDeletePostTitle => 'Видалити публікацію';
+
+  @override
+  String get socialDeletePostConfirm =>
+      'Ви впевнені, що хочете видалити цю публікацію?';
+
+  @override
+  String socialErrorDeletingPost(String error) {
+    return 'Помилка видалення публікації: $error';
+  }
+
+  @override
+  String get socialComposerHint => 'Про що ви думаєте?';
+
+  @override
+  String socialErrorAddingComment(String error) {
+    return 'Помилка додавання коментаря: $error';
+  }
+
+  @override
+  String get socialNoCommentsYet => 'Коментарів ще немає.';
+
+  @override
+  String get socialAddCommentHint => 'Додати коментар...';
+
+  @override
+  String get socialSendCommentTooltip => 'Надіслати коментар';
+
+  @override
+  String get socialAthleteFallback => 'Атлет';
+
+  @override
+  String genericErrorWithDetails(String error) {
+    return 'Помилка: $error';
+  }
+
+  @override
+  String get coachCommandTelemetryEyebrow => 'ПАНЕЛЬ ТРЕНЕРА · ТЕЛЕМЕТРІЯ';
+
+  @override
+  String get coachPortfolioOverviewTitle => 'Огляд портфоліо';
+
+  @override
+  String get coachStatusAttention => 'УВАГА';
+
+  @override
+  String get coachStatusNominal => 'НОРМА';
+
+  @override
+  String get coachNoAthletesYet => 'Атлетів ще немає';
+
+  @override
+  String get coachAthleteEyebrow => 'АТЛЕТ';
+
+  @override
+  String get coachPlanAdherenceEyebrow => 'ДОТРИМАННЯ ПЛАНУ';
+
+  @override
+  String get coachNoRpeData => 'Немає даних RPE';
+
+  @override
+  String get coachAthleteTelemetryEyebrow => 'ТЕЛЕМЕТРІЯ АТЛЕТА';
+
+  @override
+  String get coachEffortSpectrumEyebrow => 'СПЕКТР ЗУСИЛЬ · RPE';
+
+  @override
+  String get coachWeeklyBreakdownEyebrow => 'ТИЖНЕВИЙ РОЗБІР';
+
+  @override
+  String get coachNoTrendData => 'Немає даних тренду';
+
+  @override
+  String coachLastWorkoutAgo(String date, String days) {
+    return 'Останнє тренування $date · $days дн. тому';
+  }
+
+  @override
+  String coachSessionsCountLabel(String count) {
+    return 'Сесії: $count';
+  }
+
+  @override
+  String coachVolumeShortLabel(String volume) {
+    return 'Обсяг $volume';
+  }
+
+  @override
+  String get coachChatNoMessagesYet => 'Повідомлень ще немає.';
+
+  @override
+  String get coachRoleLabel => 'Тренер';
+
+  @override
+  String get coachRelationshipsAccepted => 'Прийнято';
+
+  @override
+  String get coachRelationships12wSess => '12Т СЕСІЙ';
+
+  @override
+  String get coachRelationshipsAwaitingPayment =>
+      'Очікується оплата атлета для активації';
+
+  @override
+  String get coachAnalyticsTelemetryEyebrow => 'АНАЛІТИКА · ТЕЛЕМЕТРІЯ';
+
+  @override
+  String coachPlanStatusEyebrow(String status) {
+    return 'ПЛАН ТРЕНЕРА · $status';
+  }
+
+  @override
+  String coachPlanSetLabel(String number) {
+    return 'ПІДХІД $number';
+  }
+
+  @override
+  String get myCoachesEmpty => 'Тренерів ще немає';
+
+  @override
+  String get myCoachesEyebrow => 'КОУЧИНГ';
+
+  @override
+  String get myCoachesChatPendingApproval =>
+      'Чат стане доступним після підтвердження';
+
+  @override
+  String myCoachesNoteLabel(String note) {
+    return 'Примітка: $note';
+  }
+
+  @override
+  String myCoachesApprovedPayBefore(String date) {
+    return 'Схвалено тренером — оплатіть до $date, щоб активувати';
+  }
+
+  @override
+  String get myCoachesApprovedCompletePayment =>
+      'Схвалено тренером — завершіть оплату для активації';
+
+  @override
+  String get myCoachesSubscriptionLoading => 'Підписка: завантаження...';
+
+  @override
+  String myCoachesSubscriptionError(String error) {
+    return 'Помилка підписки: $error';
+  }
+
+  @override
+  String myCoachesSubscriptionActiveUntil(String date) {
+    return 'Підписка: активна до $date';
+  }
+
+  @override
+  String get myCoachesSubscriptionInactive => 'Підписка: неактивна';
+
+  @override
+  String get myCoachesSubscriptionUnknownDate => 'невідомо';
+
+  @override
+  String get myCoachesRequestCancelled => 'Запит на коучинг скасовано';
+
+  @override
+  String myCoachesFailedUpdateStatus(String error) {
+    return 'Не вдалося оновити статус коучингу: $error';
+  }
+
+  @override
+  String get myCoachesFailedCreateCheckout =>
+      'Не вдалося створити сесію оплати';
+
+  @override
+  String myCoachesFailedStartCheckout(String error) {
+    return 'Не вдалося розпочати оплату: $error';
+  }
+
+  @override
+  String get allUsersSearchCoachesHint =>
+      'Пошук тренерів за ім’ям, слоганом або спеціалізацією';
+
+  @override
+  String get allUsersNoUsersYet => 'Користувачів ще немає';
+
+  @override
+  String get allUsersSortRecommended => 'Рекомендовані';
+
+  @override
+  String get allUsersSortPriceLowToHigh => 'Ціна: від низької до високої';
+
+  @override
+  String get allUsersSortPriceHighToLow => 'Ціна: від високої до низької';
+
+  @override
+  String get profileEyebrow => 'ПРОФІЛЬ';
+
+  @override
+  String profileMemberSince(String date) {
+    return 'Учасник з $date';
+  }
+
+  @override
+  String get profileTrainingHubEyebrow => 'ТРЕНУВАЛЬНИЙ ХАБ';
+
+  @override
+  String get profileToolsAndHistoryTitle => 'Інструменти та історія';
+
+  @override
+  String profileLastWeeks(String weeks) {
+    return 'Останні $weeks тиж.';
+  }
+
+  @override
+  String profileMaxDayVolume(String volume) {
+    return 'Макс.: $volume кг/день';
+  }
+
+  @override
+  String get profileWorkoutAnalyticsEyebrow => 'АНАЛІТИКА ТРЕНУВАНЬ';
+
+  @override
+  String get profileAddSeriesTitle => 'Додати серію';
+
+  @override
+  String get profileEditSeriesTitle => 'Редагувати серію';
+
+  @override
+  String profileAllMetric(String metric) {
+    return 'Усі · $metric';
+  }
+
+  @override
+  String get profilePhotoUpdated => 'Фото профілю оновлено';
+
+  @override
+  String get profileAvatarSaved => 'Аватар збережено';
+
+  @override
+  String get profileRandomizePromptTooltip => 'Випадковий промпт';
+
+  @override
+  String get profileGenerateAvatarTitle => 'Згенеруйте свій аватар';
+
+  @override
+  String get profileGenerateAvatarHint =>
+      'Згенеруйте випадковий або напишіть власний промпт! Ваш аватар відображатиметься у публічному профілі.';
+
+  @override
+  String get publicProfileTrainingHidden =>
+      'Історія тренувань та активний план приховані цим користувачем.';
+
+  @override
+  String get publicProfileActivePlanEyebrow => 'АКТИВНИЙ ПЛАН';
+
+  @override
+  String publicProfileDurationWeeks(String weeks) {
+    return '$weeks тиж.';
+  }
+
+  @override
+  String get publicProfilePublishedPlansEyebrow => 'ОПУБЛІКОВАНІ ПЛАНИ';
+
+  @override
+  String publicProfilePlanSummary(String adopters, String weeks) {
+    return '$weeksт · $adopters користувачів';
+  }
+
+  @override
+  String publicProfileFailedOpenChat(String error) {
+    return 'Не вдалося відкрити чат: $error';
+  }
+
+  @override
+  String publicProfileFailedSendRequest(String error) {
+    return 'Не вдалося надіслати запит: $error';
+  }
+
+  @override
+  String get publicProfileReviewsTitle => 'Відгуки';
+
+  @override
+  String get publicProfileFailedLoadReviews => 'Не вдалося завантажити відгуки';
+
+  @override
+  String get publicProfileNoReviewsYet => 'Відгуків ще немає';
+
+  @override
+  String get publicProfileReviewRequirement =>
+      'Щоб залишити відгук, потрібна оплачена активна або завершена співпраця з тренером';
+
+  @override
+  String get nutritionApplyPlanPrompt =>
+      'Застосуйте календарний план, щоб переглянути цілі харчування.';
+
+  @override
+  String get nutritionNoGuidelines =>
+      'Активний календарний план не містить рекомендацій щодо харчування.';
+
+  @override
+  String get nutritionActiveTargetEyebrow => 'АКТИВНА ЦІЛЬ ХАРЧУВАННЯ';
+
+  @override
+  String get nutritionModuleEyebrow => 'МОДУЛЬ ХАРЧУВАННЯ';
+
+  @override
+  String get nutritionAddAtLeastOneEntry => 'Додайте принаймні один запис';
+
+  @override
+  String get nutritionSessionUpdated => 'Сесію успішно оновлено';
+
+  @override
+  String get nutritionSessionCreated => 'Сесію успішно створено';
+
+  @override
+  String get nutritionStepSessionEyebrow => '01 · СЕСІЯ';
+
+  @override
+  String nutritionStepSelectedIntakeEyebrow(String count) {
+    return '02 · ОБРАНЕ СПОЖИВАННЯ ($count)';
+  }
+
+  @override
+  String get nutritionStepCatalogEyebrow => '03 · КАТАЛОГ';
+
+  @override
+  String get nutritionSessionTelemetryEyebrow => 'ТЕЛЕМЕТРІЯ СЕСІЇ';
+
+  @override
+  String nutritionIntakeLogEyebrow(String count) {
+    return 'ЖУРНАЛ ПРИЙОМУ · $count';
+  }
+
+  @override
+  String get nutritionUnscheduled => 'БЕЗ РОЗКЛАДУ';
+
+  @override
+  String nutritionDateEyebrow(String date) {
+    return 'ХАРЧУВАННЯ · $date';
+  }
+
+  @override
+  String get macroRuleMetadataEyebrow => 'МЕТАДАНІ ПРАВИЛА';
+
+  @override
+  String get macroStepTriggerEyebrow => '01 · ТРИГЕР';
+
+  @override
+  String get macroStepConditionEyebrow => '02 · УМОВА';
+
+  @override
+  String get macroStepActionEyebrow => '03 · ДІЯ';
+
+  @override
+  String get macroStepDurationEyebrow => '04 · ТРИВАЛІСТЬ';
+
+  @override
+  String get macroPlainLanguageEyebrow => 'ТЕКСТОВИЙ ОПИС';
+
+  @override
+  String get macroContractPayloadEyebrow => 'СТРУКТУРА КОНТРАКТУ';
+
+  @override
+  String get macroEmptyDescription =>
+      'Створіть автоматизацію на основі правил для адаптації навантажень, повторень, підходів або мезоциклів.';
+
+  @override
+  String macroActiveCount(String count) {
+    return 'Активні ($count)';
+  }
+
+  @override
+  String macroPausedCount(String count) {
+    return 'На паузі ($count)';
+  }
+
+  @override
+  String get macroRuleDefinitionPending => 'Опис правила очікується';
+
+  @override
+  String get macroUntitled => 'Макрос без назви';
+
+  @override
+  String macroPriorityStatusEyebrow(String priority, String status) {
+    return 'ПРІОРИТЕТ #$priority · $status';
+  }
+
+  @override
+  String get macroStatusActive => 'АКТИВНИЙ';
+
+  @override
+  String get macroStatusPaused => 'ПАУЗА';
+
+  @override
+  String get macroWeightCalibrationEyebrow => 'ПОТРІБНЕ КАЛІБРУВАННЯ ВАГИ';
+
+  @override
+  String get macroDryRunDiffEyebrow => 'ПОПЕРЕДНІЙ ПЕРЕГЛЯД ЗМІН';
+
+  @override
+  String get macroTriggerScopeEyebrow => 'ОБЛАСТЬ ТРИГЕРА';
+
+  @override
+  String get macroPlanTimelineEyebrow => 'ГРАФІК ПЛАНУ';
+
+  @override
+  String get macroAllSessionsEyebrow => 'УСІ СЕСІЇ';
+
+  @override
+  String get macroFailedLoadExercises => 'Не вдалося завантажити вправи';
+
+  @override
+  String activePlanFailedLoad(String error) {
+    return 'Не вдалося завантажити активний план: $error';
+  }
+
+  @override
+  String activePlanFailedLoadAnalytics(String error) {
+    return 'Не вдалося завантажити аналітику: $error';
+  }
+
+  @override
+  String get activePlanDayScheduleEyebrow => 'РОЗКЛАД ДНЯ';
+
+  @override
+  String activePlanAdherenceEyebrow(String percent) {
+    return 'АКТИВНИЙ ПЛАН · $percent% ВИКОНАННЯ';
+  }
+
+  @override
+  String get analyticsDateRangeEyebrow => 'ДІАПАЗОН ДАТ';
+
+  @override
+  String analyticsAxisTimelineSuffix(String axis) {
+    return '$axis (ШКАЛА ЧАСУ / КОРЕЛЯЦІЯ)';
+  }
+
+  @override
+  String planCreateMesocyclesCount(String count) {
+    return 'МЕЗОЦИКЛИ · $count';
+  }
+
+  @override
+  String planCreateMicrocyclesCount(String count) {
+    return 'МІКРОЦИКЛИ · $count';
+  }
+
+  @override
+  String planCreateDayLabel(String day) {
+    return 'День $day';
+  }
+
+  @override
+  String get planDetailVariantEyebrow => 'ВАРІАНТ';
+
+  @override
+  String planDetailFailedApply(String error) {
+    return 'Не вдалося застосувати план: $error';
+  }
+
+  @override
+  String planDetailMesocycleMicroCount(String count, String index) {
+    return 'МЕЗОЦИКЛ $index · $count МІКРО';
+  }
+
+  @override
+  String planDetailMicroNumber(String number) {
+    return 'Мікро $number';
+  }
+
+  @override
+  String get planDetailWeeksLabel => 'Тижні';
+
+  @override
+  String get exerciseDetailSpecEyebrow => 'ПАРАМЕТРИ ВПРАВИ';
+
+  @override
+  String get exerciseDetailImageEyebrow => 'ЗОБРАЖЕННЯ';
+
+  @override
+  String get exerciseDetailAnimationEyebrow => 'АНІМАЦІЯ';
+
+  @override
+  String get exerciseDetailFailedLoadImage =>
+      'Не вдалося завантажити зображення';
+
+  @override
+  String exerciseListLoadedCount(String count) {
+    return 'Завантажено вправ: $count';
+  }
+
+  @override
+  String exerciseSelectionDirectoryCount(String count) {
+    return 'КАТАЛОГ · $count';
+  }
+
+  @override
+  String get planEditorMassReplaceEyebrow => 'МАСОВА ЗАМІНА';
+
+  @override
+  String get planEditorPreviewEyebrow => 'ПОПЕРЕДНІЙ ПЕРЕГЛЯД';
+
+  @override
+  String get planEditorMesocycleEyebrow => 'МЕЗОЦИКЛ';
+
+  @override
+  String get planEditorMicrocycleEyebrow => 'МІКРОЦИКЛ';
+
+  @override
+  String get planEditorMassEditEyebrow => 'МАСОВЕ РЕДАГУВАННЯ';
+
+  @override
+  String get planEditorMassEditPreviewEyebrow =>
+      'ПЕРЕГЛЯД МАСОВОГО РЕДАГУВАННЯ';
+
+  @override
+  String get sessionLogExercisesSetsEyebrow => 'ВПРАВИ ТА ПІДХОДИ';
+
+  @override
+  String get userMaxAnalysisEyebrow => 'АНАЛІЗ';
+
+  @override
+  String get userMaxTopBadge => 'ТОП';
+
+  @override
+  String userMaxBestRepsEyebrow(String reps) {
+    return 'НАЙКРАЩЕ · $reps ПОВТ.';
+  }
+
+  @override
+  String get userMaxTelemetryEyebrow => 'ТЕЛЕМЕТРІЯ 1RM';
+
+  @override
+  String get workoutDetailFailedRefreshReadiness =>
+      'Не вдалося оновити тренування перед застосуванням готовності';
+
+  @override
+  String get workoutDetailMissingSetIds =>
+      'Тренування не готове до оновлення підходів (відсутні ID)';
+
+  @override
+  String workoutDetailAppliedReadiness(
+    String count,
+    String factor,
+    String readiness,
+  ) {
+    return 'Застосовано готовність $readiness/10 (x$factor) до $count підх.';
+  }
+
+  @override
+  String get workoutDetailExerciseEyebrow => 'ВПРАВА';
+
+  @override
+  String get workoutDetailSetEyebrow => 'ПІДХІД';
+
+  @override
+  String get workoutsEyebrow => 'ТРЕНУВАННЯ';
+
+  @override
+  String get workoutsNameRequiredLabel => 'Назва *';
+
+  @override
+  String get workoutsStartNowLabel => 'Почати зараз';
+
+  @override
+  String workoutsFailedCreate(String error) {
+    return 'Не вдалося створити тренування: $error';
+  }
 }

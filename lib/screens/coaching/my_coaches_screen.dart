@@ -87,7 +87,7 @@ class MyCoachesScreen extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(dims.pagePadding),
                 child: Text(
-                  'Error: $error',
+                  l10n.genericErrorWithDetails(error.toString()),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -99,7 +99,7 @@ class MyCoachesScreen extends ConsumerWidget {
               if (links.isEmpty) {
                 return Center(
                   child: Text(
-                    'No coaches yet',
+                    l10n.myCoachesEmpty,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -188,11 +188,9 @@ class MyCoachesScreen extends ConsumerWidget {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'COACH LINK · #${index + 1}',
-                                            style: InstrumentTheme.tabular(
-                                              InstrumentTheme.microLabel(
-                                                context,
-                                              ),
+                                            l10n.myCoachesEyebrow,
+                                            style: InstrumentTheme.microLabel(
+                                              context,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -216,21 +214,19 @@ class MyCoachesScreen extends ConsumerWidget {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Channel: ${link.channelId ?? 'not created'}',
-                                  style: InstrumentTheme.tabular(
-                                    (theme.textTheme.bodySmall ??
-                                            const TextStyle())
-                                        .copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
+                                if (!hasChannel) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    l10n.myCoachesChatPendingApproval,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
+                                ],
                                 if ((link.note ?? '').isNotEmpty) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Note: ${link.note}',
+                                    l10n.myCoachesNoteLabel(link.note!),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: scheme.onSurfaceVariant,
                                     ),
@@ -240,8 +236,12 @@ class MyCoachesScreen extends ConsumerWidget {
                                   const SizedBox(height: 6),
                                   Text(
                                     link.expiresAt != null
-                                        ? 'Approved by coach — pay before ${DateFormat('MMM d, HH:mm').format(link.expiresAt!.toLocal())} to activate'
-                                        : 'Approved by coach — complete payment to activate',
+                                        ? l10n.myCoachesApprovedPayBefore(
+                                            DateFormat('MMM d, HH:mm').format(
+                                              link.expiresAt!.toLocal(),
+                                            ),
+                                          )
+                                        : l10n.myCoachesApprovedCompletePayment,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: instrument.workingAura,
                                       fontWeight: FontWeight.w600,
@@ -251,13 +251,15 @@ class MyCoachesScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 subscriptionAsync.when(
                                   loading: () => Text(
-                                    'Subscription: loading...',
+                                    l10n.myCoachesSubscriptionLoading,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: scheme.onSurfaceVariant,
                                     ),
                                   ),
                                   error: (error, _) => Text(
-                                    'Subscription error: $error',
+                                    l10n.myCoachesSubscriptionError(
+                                      error.toString(),
+                                    ),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: instrument.peakEffortColor,
                                     ),
@@ -268,8 +270,11 @@ class MyCoachesScreen extends ConsumerWidget {
                                         ?.toString();
                                     return Text(
                                       active
-                                          ? 'Subscription: active until ${validUntil ?? 'unknown'}'
-                                          : 'Subscription: inactive',
+                                          ? l10n.myCoachesSubscriptionActiveUntil(
+                                              validUntil ??
+                                                  l10n.myCoachesSubscriptionUnknownDate,
+                                            )
+                                          : l10n.myCoachesSubscriptionInactive,
                                       style: InstrumentTheme.tabular(
                                         (theme.textTheme.bodySmall ??
                                                 const TextStyle())
@@ -318,6 +323,9 @@ class MyCoachesScreen extends ConsumerWidget {
                                             arguments: CoachChatScreenArgs(
                                               channelId: link.channelId!,
                                               title: coachTitle,
+                                              peerUserId: link.coachId,
+                                              peerDisplayName: coachTitle,
+                                              viewerRole: 'athlete',
                                             ),
                                           );
                                         }
@@ -398,18 +406,20 @@ Future<void> _updateAthleteLinkStatus(
     ref.invalidate(myCoachesProvider);
     ref.invalidate(coachSubscriptionStatusProvider(linkId));
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       showAppSnackBar(
         context,
         targetStatus == 'cancelled'
-            ? 'Coaching request cancelled'
-            : 'Coaching ended',
+            ? l10n.myCoachesRequestCancelled
+            : l10n.coachRelationshipsCoachingEnded,
       );
     }
   } catch (e) {
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       final message = e is ApiException
           ? e.message
-          : 'Failed to update coaching status: $e';
+          : l10n.myCoachesFailedUpdateStatus(e.toString());
       showAppSnackBar(context, message, isError: true);
     }
   }
@@ -428,7 +438,7 @@ Future<void> _startCheckoutForLink(
       if (context.mounted) {
         showAppSnackBar(
           context,
-          'Failed to create checkout session',
+          AppLocalizations.of(context).myCoachesFailedCreateCheckout,
           isError: true,
         );
       }
@@ -461,7 +471,9 @@ Future<void> _startCheckoutForLink(
     if (context.mounted) {
       final message = e is ApiException
           ? e.message
-          : 'Failed to start checkout: $e';
+          : AppLocalizations.of(context).myCoachesFailedStartCheckout(
+              e.toString(),
+            );
       showAppSnackBar(context, message, isError: true);
     }
   }

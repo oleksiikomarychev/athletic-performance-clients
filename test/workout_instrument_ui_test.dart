@@ -1688,8 +1688,6 @@ void main() {
           'lib/screens/nutrition_plan_active.dart',
           'lib/screens/nutrition_plan_detail.dart',
           'lib/screens/nutrition_plan_create.dart',
-          'lib/screens/workout_list_screen.dart',
-          'lib/screens/workout_session_history_screen.dart',
           'lib/screens/exercise_list_screen.dart',
           'lib/screens/exercise_form_screen.dart',
           'lib/screens/exercise_selection_screen.dart',

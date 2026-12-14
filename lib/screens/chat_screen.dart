@@ -5,6 +5,7 @@ import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
 import '../models/chat_message.dart';
@@ -81,7 +82,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       trigger: '/',
       keyword: 'mass_edit',
       display: '/mass_edit',
-      title: 'Mass edit',
+      title: l10n.massEditLabel,
       description: l10n.chatMassEditDesc,
       icon: Icons.edit_note_rounded,
     ),
@@ -135,14 +136,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.embedded && !widget.transparentBackground)
+        if (!widget.transparentBackground)
           Padding(
-            padding: const EdgeInsets.all(12.0),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
             child: _ConnectionBanner(
               label: connectionLabel,
               state: chatState.connectionState,
               sessionId: chatState.sessionId,
             ),
+          ),
+        if (chatState.messages.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              UiDimensions.of(context).pagePadding,
+              4,
+              UiDimensions.of(context).pagePadding,
+              4,
+            ),
+            child: _buildHistoryActionsRow(chatState.messages.length),
           ),
         if (chatState.lastMassEditResult != null)
           Padding(
@@ -160,7 +171,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         .withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(12),
                   ),
-            child: _buildMessageList(chatState.messages),
+            child: _buildMessageList(chatState.messages, canSend: canSend),
           ),
         ),
         if (chatState.isTyping)
@@ -189,17 +200,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           appBar: PrimaryAppBar(
             title: AppLocalizations.of(context).chatAssistantTitle,
             onTitleTap: openChat,
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(72),
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: _ConnectionBanner(
-                  label: connectionLabel,
-                  state: chatState.connectionState,
-                  sessionId: chatState.sessionId,
-                ),
-              ),
-            ),
           ),
           body: SafeArea(
             top: false,
@@ -210,15 +210,177 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Widget _buildMessageList(List<ChatMessage> messages) {
+  Widget _buildHistoryActionsRow(int messageCount) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.chatConversationCount(messageCount.toString()),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: InstrumentTheme.tabular(
+              InstrumentTheme.microLabel(
+                context,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: IconButton(
+            key: const ValueKey('chat_clear_history_button'),
+            tooltip: l10n.chatClearHistoryTooltip,
+            style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            icon: Icon(
+              Icons.delete_sweep_outlined,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
+            onPressed: () {
+              ref.read(chatControllerProvider.notifier).clearHistory();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState({required bool canSend}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final dimensions = UiDimensions.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final hairline =
+        (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
+            .withValues(alpha: isDark ? 0.85 : 0.55);
+    final l10n = AppLocalizations.of(context);
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(dimensions.pagePadding),
+        child: InstrumentSurface(
+          key: const ValueKey('chat_empty_welcome_card'),
+          tier: GlassTier.card,
+          accentColor: instrument.workingAura,
+          borderRadius: BorderRadius.circular(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.chatAiAssistantEyebrow,
+                      style: InstrumentTheme.microLabel(
+                        context,
+                        color: instrument.workingAura,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.chatAssistantTitle,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.chatEmptyPromptSubtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(height: 1, color: hairline),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    InstrumentSelectablePill(
+                      key: const ValueKey('chat_quick_prompt_plan'),
+                      label: l10n.chatQuickPromptAnalyzePlan,
+                      icon: Icons.insights_rounded,
+                      selected: false,
+                      bordered: false,
+                      accentColor: instrument.workingAura,
+                      onTap: () => _handleQuickPrompt(
+                        l10n.chatQuickPromptAnalyzePlan,
+                        sendImmediately: canSend,
+                      ),
+                    ),
+                    InstrumentSelectablePill(
+                      key: const ValueKey('chat_quick_prompt_mass_edit'),
+                      label: '/mass_edit',
+                      icon: Icons.edit_note_rounded,
+                      selected: false,
+                      bordered: false,
+                      accentColor: instrument.workingAura,
+                      onTap: () => _handleQuickPrompt(
+                        '/mass_edit ',
+                        sendImmediately: false,
+                      ),
+                    ),
+                    InstrumentSelectablePill(
+                      key: const ValueKey('chat_quick_prompt_generator'),
+                      label: '@fsm_plan_generator',
+                      icon: Icons.auto_awesome_motion_rounded,
+                      selected: false,
+                      bordered: false,
+                      accentColor: instrument.workingAura,
+                      onTap: () => _handleQuickPrompt(
+                        '@fsm_plan_generator ',
+                        sendImmediately: false,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleQuickPrompt(String prompt, {required bool sendImmediately}) {
+    if (sendImmediately) {
+      ref.read(chatControllerProvider.notifier).sendMessage(prompt.trim());
+      _inputController.clear();
+      setState(() {
+        _activeTrigger = null;
+      });
+      return;
+    }
+
+    _inputController.value = TextEditingValue(
+      text: prompt,
+      selection: TextSelection.collapsed(offset: prompt.length),
+    );
+    _inputFocusNode.requestFocus();
+  }
+
+  Widget _buildMessageList(List<ChatMessage> messages, {required bool canSend}) {
   final dimensions = UiDimensions.of(context);
   if (messages.isEmpty) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(dimensions.pagePadding),
-        ),
-      );
-    }
+    return _buildEmptyState(canSend: canSend);
+  }
 
   final bool transparent = widget.transparentBackground;
 
@@ -726,60 +888,101 @@ class _ConnectionBanner extends StatelessWidget {
         break;
     }
 
+    final Widget statusHeader = Row(
+      children: [
+        Icon(
+          _iconForState(state),
+          color: foreground,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(color: foreground),
+              ),
+              if (sessionId != null && sessionId!.isNotEmpty)
+                Text(
+                  AppLocalizations.of(context).chatSessionLabel(sessionId!),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: foreground.withValues(alpha: 0.8),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (state == ChatConnectionState.reconnecting ||
+            state == ChatConnectionState.connecting) ...[
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(foreground),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final bool showRetry = state == ChatConnectionState.error ||
+        state == ChatConnectionState.disconnected;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        children: [
-          Icon(
-            _iconForState(state),
-            color: foreground,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final retryWidget = Consumer(
+            builder: (context, ref, _) => TextButton.icon(
+              onPressed: () {
+                ref.read(chatControllerProvider.notifier).reconnect();
+              },
+              icon: const Icon(Icons.refresh),
+              label: Text(AppLocalizations.of(context).retry),
+              style: TextButton.styleFrom(
+                foregroundColor: foreground,
+                minimumSize: const Size(48, 48),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
+            ),
+          );
+
+          if (showRetry && constraints.maxWidth < 340) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: theme.textTheme.titleSmall?.copyWith(color: foreground),
+                statusHeader,
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: retryWidget,
                 ),
-                if (sessionId != null && sessionId!.isNotEmpty)
-                  Text(
-                    AppLocalizations.of(context).chatSessionLabel(sessionId!),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: foreground.withValues(alpha: 0.8),
-                    ),
-                  ),
               ],
-            ),
-          ),
-          if (state == ChatConnectionState.error ||
-              state == ChatConnectionState.disconnected)
-            Consumer(
-              builder: (context, ref, _) => TextButton.icon(
-                onPressed: () {
-                  ref.read(chatControllerProvider.notifier).reconnect();
-                },
-                icon: const Icon(Icons.refresh),
-                label: Text(AppLocalizations.of(context).retry),
-                style: TextButton.styleFrom(foregroundColor: foreground),
-              ),
-            )
-          else if (state == ChatConnectionState.reconnecting ||
-              state == ChatConnectionState.connecting)
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(foreground),
-              ),
-            ),
-        ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: statusHeader),
+              if (showRetry) ...[
+                const SizedBox(width: 8),
+                retryWidget,
+              ],
+            ],
+          );
+        },
       ),
     );
   }

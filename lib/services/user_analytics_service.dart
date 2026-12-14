@@ -937,6 +937,7 @@ class UserAnalyticsService {
     required String featureUsed,
     required String entryPoint,
     required String context,
+    String? userExperienceLevel,
     Map<String, dynamic>? properties,
   }) async {
     final eventProperties = <String, dynamic>{
@@ -947,7 +948,7 @@ class UserAnalyticsService {
       'entry_point':
           entryPoint, // 'workout_detail|plan_editor|chat_button|voice_command'
       'context': context, // 'active_plan|plan_creation|troubleshooting'
-      'user_experience_level': _getUserExperienceLevel(),
+      'user_experience_level': resolveUserExperienceLevel(userExperienceLevel),
       'first_use_date': DateTime.now().toIso8601String(),
       ...?properties,
     };
@@ -1099,19 +1100,24 @@ class UserAnalyticsService {
     required double avgAdherenceAtDropout,
     required List<String> topRiskFactors,
     required double interventionSuccessRate,
+    int? totalActivePlans,
     Map<String, dynamic>? properties,
   }) async {
     final eventProperties = <String, dynamic>{
       'metric': 'dropout_analysis',
       'event': 'summary_analysis',
       'total_dropouts': totalDropouts,
+      if (totalActivePlans != null) 'total_active_plans': totalActivePlans,
       'dropout_reasons': dropoutReasons,
       'avg_weeks_before_dropout': avgWeeksBeforeDropout,
       'avg_adherence_at_dropout': avgAdherenceAtDropout,
       'top_risk_factors': topRiskFactors,
       'intervention_success_rate': interventionSuccessRate,
       'most_common_reason': _getMostCommonReason(dropoutReasons),
-      'dropout_rate': _calculateDropoutRate(totalDropouts),
+      'dropout_rate': calculateDropoutRate(
+        totalDropouts,
+        totalActivePlans: totalActivePlans,
+      ),
       'analysis_period': DateTime.now().toIso8601String(),
       ...?properties,
     };
@@ -1128,9 +1134,12 @@ class UserAnalyticsService {
     return 'F';
   }
 
-  String _getUserExperienceLevel() {
-    // This would typically come from user profile or plan data
-    return 'intermediate'; // Placeholder
+  String resolveUserExperienceLevel(String? level) {
+    final normalized = level?.trim();
+    if (normalized == null || normalized.isEmpty) {
+      return 'unknown';
+    }
+    return normalized;
   }
 
   String _getAISessionType(int usageCount) {
@@ -1194,10 +1203,14 @@ class UserAnalyticsService {
     return sortedEntries.first.key;
   }
 
-  double _calculateDropoutRate(int totalDropouts) {
-    // This would need total active plans context
-    // For now, returning a placeholder calculation
-    return (totalDropouts / 100.0) * 100; // Placeholder
+  double calculateDropoutRate(int totalDropouts, {int? totalActivePlans}) {
+    if (totalActivePlans == null || totalActivePlans <= 0) {
+      return 0.0;
+    }
+    if (totalDropouts <= 0) {
+      return 0.0;
+    }
+    return ((totalDropouts / totalActivePlans) * 100.0).clamp(0.0, 100.0);
   }
 
   // Метод для отладки - показывает информацию о сервисе

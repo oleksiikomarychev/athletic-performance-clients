@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
@@ -9,7 +10,13 @@ import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
 class SettingsHomeScreen extends StatelessWidget {
-  const SettingsHomeScreen({super.key});
+  const SettingsHomeScreen({
+    super.key,
+    this.showDebugToolsOverride,
+  });
+
+  @visibleForTesting
+  final bool? showDebugToolsOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +25,7 @@ class SettingsHomeScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final showDebugTools = showDebugToolsOverride ?? kDebugMode;
     final hairline =
         (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
             .withValues(alpha: isDark ? 0.85 : 0.55);
@@ -48,7 +56,7 @@ class SettingsHomeScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'INSTRUMENT CONTROL',
+                          l10n.settingsInstrumentControlEyebrow,
                           style: InstrumentTheme.microLabel(
                             context,
                             color: instrument.workingAura,
@@ -56,7 +64,7 @@ class SettingsHomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Workspace & Account',
+                          l10n.settingsWorkspaceAndAccountTitle,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -69,7 +77,7 @@ class SettingsHomeScreen extends StatelessWidget {
                     icon: Icons.tune_rounded,
                     iconColor: instrument.workingAura,
                     title: l10n.settingsGeneral,
-                    subtitle: 'Theme, density, language, coaching & account',
+                    subtitle: l10n.settingsGeneralSubtitle,
                     onTap: () {
                       Navigator.of(context).pushNamed(RouteNames.settingsGeneral);
                     },
@@ -84,23 +92,24 @@ class SettingsHomeScreen extends StatelessWidget {
                       Navigator.of(context).pushNamed(RouteNames.settingsImport);
                     },
                   ),
-                  Container(height: 1, color: hairline),
-                  _SettingsNavRow(
-                    icon: Icons.analytics_outlined,
-                    iconColor: instrument.moderateEffortColor,
-                    title: l10n.settingsAmplitudeTest,
-                    subtitle: l10n.settingsAmplitudeTestSubtitle,
-                    onTap: () {
-                      Navigator.of(context).pushNamed(RouteNames.amplitudeTest);
-                    },
-                  ),
+                  if (showDebugTools) ...[
+                    Container(height: 1, color: hairline),
+                    _SettingsNavRow(
+                      icon: Icons.analytics_outlined,
+                      iconColor: instrument.moderateEffortColor,
+                      title: l10n.settingsAmplitudeTest,
+                      subtitle: l10n.settingsAmplitudeTestSubtitle,
+                      onTap: () {
+                        Navigator.of(context).pushNamed(RouteNames.amplitudeTest);
+                      },
+                    ),
+                  ],
                   Container(height: 1, color: hairline),
                   _SettingsNavRow(
                     icon: Icons.gavel_outlined,
                     iconColor: scheme.onSurfaceVariant,
-                    title: 'Privacy policy & Terms',
-                    subtitle:
-                        'Privacy Policy, Terms of Service & Health Disclaimer',
+                    title: l10n.settingsLegalTitle,
+                    subtitle: l10n.settingsLegalSubtitle,
                     onTap: () {
                       Navigator.of(context).pushNamed(RouteNames.settingsLegal);
                     },

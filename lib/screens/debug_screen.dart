@@ -34,7 +34,6 @@ import 'coaching/my_coaches_screen.dart';
 import 'exercise_form_screen.dart';
 import 'exercise_list_screen.dart';
 import 'exercise_selection_screen.dart';
-import 'exercises_screen.dart';
 import 'home_screen_new.dart';
 import 'macros/macro_editor_screen.dart';
 import 'macros/macros_list_screen.dart';
@@ -45,17 +44,13 @@ import 'nutrition_plan_detail.dart';
 import 'nutrition_plans_list.dart';
 import 'plan_editor_screen.dart';
 import 'plan_microcycle_editor.dart';
-import 'progression_detail_screen.dart';
 import 'public_user_profile_screen.dart';
 import 'session_history_screen.dart';
 import 'session_log_screen.dart';
 import 'social/social_feed_screen.dart';
-import 'splash_screen_new.dart';
 import 'user_max_screen.dart';
 import 'user_profile_screen.dart';
 import 'workout_detail_screen.dart';
-import 'workout_list_screen.dart';
-import 'workout_session_history_screen.dart';
 import 'workouts_screen.dart';
 
 class DebugScreen extends StatelessWidget {
@@ -76,9 +71,7 @@ class DebugScreen extends StatelessWidget {
           ExerciseFormScreen(exercise: _stubExerciseDefinition(), workoutId: 0),
       'Workout Detail': (context) => WorkoutDetailScreen(workoutId: 2000),
       'Workouts': (context) => WorkoutsScreen(),
-      'Workout List': (context) => WorkoutListScreen(progressionId: 1),
       'Exercise List': (context) => ExerciseListScreen(),
-      'Exercises Screen': (context) => const ExercisesScreen(),
       'Home Screen': (context) => const HomeScreenNew(),
       'Macro Editor': (context) =>
           MacroEditorScreen(initial: _stubPlanMacro(), calendarPlanId: 1),
@@ -89,17 +82,12 @@ class DebugScreen extends StatelessWidget {
           PlanEditorScreen(plan: _stubCalendarPlan()),
       'Plan Microcycle Editor (stub)': (context) =>
           PlanMicrocycleEditor(microcycle: _stubMicrocycle()),
-      'Progression Detail (stub)': (context) =>
-          const ProgressionDetailScreen(templateId: 1),
       'User Maxes': (context) => const UserMaxScreen(),
       'Session History': (context) => const SessionHistoryScreen(),
       'Session Log': (context) =>
           SessionLogScreen(session: _stubWorkoutSession()),
-      'Splash Screen': (context) => const SplashScreenNew(),
       'User Profile': (context) => const UserProfileScreen(),
       'All Users (list)': (context) => const AllUsersScreen(),
-      'Workout Session History': (context) =>
-          const WorkoutSessionHistoryScreen(workoutId: 1),
       'Coach Dashboard (CRM)': (context) => const CoachDashboardScreen(),
       'Coach Athletes (CRM)': (context) => const CoachAthletesScreen(),
       'Nutrition Plan Active': (context) => const NutritionPlanActive(),

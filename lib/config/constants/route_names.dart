@@ -58,6 +58,7 @@ class RouteNames {
   static const String coachAthleteDetail = '/coach/athletes/detail';
   static const String coachRelationships = '/coach/relationships';
   static const String coachChat = '/coach/chat';
+  static const String messagesInbox = '/messaging/inbox';
   static const String myCoaches = '/coaching/my-coaches';
 
 

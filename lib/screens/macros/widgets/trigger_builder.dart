@@ -103,7 +103,7 @@ class _TriggerBuilderState extends ConsumerState<TriggerBuilder> {
 
     final confirmed = await showInstrumentBottomSheet<bool>(
       context: context,
-      eyebrow: 'TRIGGER SCOPE',
+      eyebrow: l10n.macroTriggerScopeEyebrow,
       title: l10n.planDetailSelectExercises,
       heightFactor: 0.85,
       builder: (ctx) {

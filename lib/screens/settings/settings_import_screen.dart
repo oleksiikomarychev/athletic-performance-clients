@@ -52,7 +52,7 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
 
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) {
-      setState(() => _error = 'Failed to read file bytes');
+      setState(() => _error = AppLocalizations.of(context).importFailedReadBytes);
       return;
     }
 
@@ -136,7 +136,10 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
       }
 
       if (status == 'FAILURE') {
-        final err = statusJson['error']?.toString() ?? 'Import failed';
+        final fallbackErr = mounted
+            ? AppLocalizations.of(context).importFailedGeneric
+            : 'Import failed';
+        final err = statusJson['error']?.toString() ?? fallbackErr;
         throw Exception(err);
       }
 
@@ -191,7 +194,7 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'CSV DATA PIPELINE',
+                                l10n.importCsvPipelineEyebrow,
                                 style: InstrumentTheme.microLabel(
                                   context,
                                   color: instrument.deloadAura,
@@ -202,15 +205,14 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Hevy Workout Export',
+                          l10n.importHevyTitle,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Import workout history from a Hevy CSV export file. '
-                          'Go to Hevy app → Settings → Export data to get the file.',
+                          l10n.importHevyDescription,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -225,7 +227,7 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         InstrumentActionButton(
-                          label: _selectedFileName ?? 'Select CSV file',
+                          label: _selectedFileName ?? l10n.importSelectCsvFile,
                           icon: Icons.file_upload_outlined,
                           variant: InstrumentActionVariant.secondary,
                           expanded: true,
@@ -234,7 +236,9 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                         if (_selectedFile != null && _result == null) ...[
                           const SizedBox(height: 12),
                           InstrumentActionButton(
-                            label: _importing ? 'Importing...' : 'Start import',
+                            label: _importing
+                                ? l10n.importInProgress
+                                : l10n.importStart,
                             icon: Icons.cloud_upload_rounded,
                             variant: InstrumentActionVariant.primary,
                             accentColor: instrument.deloadAura,
@@ -262,7 +266,7 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'This may take a few minutes for large files...',
+                            l10n.importLargeFileHint,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -322,7 +326,7 @@ class _SettingsImportScreenState extends State<SettingsImportScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Import complete',
+                              l10n.importCompleteTitle,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),

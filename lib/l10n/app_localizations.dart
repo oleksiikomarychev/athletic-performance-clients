@@ -9045,6 +9045,1288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User ID'**
   String get userIdFieldLabel;
+
+  /// No description provided for @settingsInstrumentControlEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'INSTRUMENT CONTROL'**
+  String get settingsInstrumentControlEyebrow;
+
+  /// No description provided for @settingsWorkspaceAndAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace & Account'**
+  String get settingsWorkspaceAndAccountTitle;
+
+  /// No description provided for @settingsGeneralSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, density, language, coaching & account'**
+  String get settingsGeneralSubtitle;
+
+  /// No description provided for @settingsLegalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy & Terms'**
+  String get settingsLegalTitle;
+
+  /// No description provided for @settingsLegalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy, Terms of Service & Health Disclaimer'**
+  String get settingsLegalSubtitle;
+
+  /// No description provided for @importCsvPipelineEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV DATA PIPELINE'**
+  String get importCsvPipelineEyebrow;
+
+  /// No description provided for @importHevyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hevy Workout Export'**
+  String get importHevyTitle;
+
+  /// No description provided for @importHevyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Import workout history from a Hevy CSV export file. Go to Hevy app → Settings → Export data to get the file.'**
+  String get importHevyDescription;
+
+  /// No description provided for @importSelectCsvFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select CSV file'**
+  String get importSelectCsvFile;
+
+  /// No description provided for @importInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing...'**
+  String get importInProgress;
+
+  /// No description provided for @importStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start import'**
+  String get importStart;
+
+  /// No description provided for @importLargeFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This may take a few minutes for large files...'**
+  String get importLargeFileHint;
+
+  /// No description provided for @importCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete'**
+  String get importCompleteTitle;
+
+  /// No description provided for @importFailedReadBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to read file bytes'**
+  String get importFailedReadBytes;
+
+  /// No description provided for @importFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get importFailedGeneric;
+
+  /// No description provided for @settingsCoachProfileEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'COACH PROFILE'**
+  String get settingsCoachProfileEyebrow;
+
+  /// No description provided for @settingsLocalizationEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'LOCALIZATION'**
+  String get settingsLocalizationEyebrow;
+
+  /// No description provided for @settingsRegionClockEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'REGION & CLOCK'**
+  String get settingsRegionClockEyebrow;
+
+  /// No description provided for @settingsPublicTrainingDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Public training data'**
+  String get settingsPublicTrainingDataTitle;
+
+  /// No description provided for @settingsCoachingEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching enabled'**
+  String get settingsCoachingEnabled;
+
+  /// No description provided for @settingsFailedUpdateCoaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update coaching: {error}'**
+  String settingsFailedUpdateCoaching(String error);
+
+  /// No description provided for @settingsCoachingProfileUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching profile updated'**
+  String get settingsCoachingProfileUpdated;
+
+  /// No description provided for @settingsFailedUpdateCoachingProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update coaching profile: {error}'**
+  String settingsFailedUpdateCoachingProfile(String error);
+
+  /// No description provided for @settingsFailedUpdateTrainingVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update training visibility: {error}'**
+  String settingsFailedUpdateTrainingVisibility(String error);
+
+  /// No description provided for @settingsAccountDeletionScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion scheduled'**
+  String get settingsAccountDeletionScheduled;
+
+  /// No description provided for @settingsFailedDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete account: {error}'**
+  String settingsFailedDeleteAccount(String error);
+
+  /// No description provided for @settingsOpeningStripeSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Stripe setup...'**
+  String get settingsOpeningStripeSetup;
+
+  /// No description provided for @settingsFailedOpenStripeSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to open Stripe setup'**
+  String get settingsFailedOpenStripeSetup;
+
+  /// No description provided for @settingsFailedConnectStripe.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to connect Stripe: {error}'**
+  String settingsFailedConnectStripe(String error);
+
+  /// No description provided for @legalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal & Privacy'**
+  String get legalTitle;
+
+  /// No description provided for @legalCopyDocumentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy document text'**
+  String get legalCopyDocumentTooltip;
+
+  /// No description provided for @legalDocumentCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Document text copied to clipboard'**
+  String get legalDocumentCopied;
+
+  /// No description provided for @restTimerEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'REST TIMER'**
+  String get restTimerEyebrow;
+
+  /// No description provided for @restTimerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer'**
+  String get restTimerLabel;
+
+  /// No description provided for @restTimerStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'REST DONE'**
+  String get restTimerStatusDone;
+
+  /// No description provided for @restTimerStatusResting.
+  ///
+  /// In en, this message translates to:
+  /// **'RESTING'**
+  String get restTimerStatusResting;
+
+  /// No description provided for @restTimerStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'PAUSED'**
+  String get restTimerStatusPaused;
+
+  /// No description provided for @restTimerStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'READY'**
+  String get restTimerStatusReady;
+
+  /// No description provided for @restTimerAutoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO ON'**
+  String get restTimerAutoOn;
+
+  /// No description provided for @restTimerAutoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO OFF'**
+  String get restTimerAutoOff;
+
+  /// No description provided for @restTimerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get restTimerPause;
+
+  /// No description provided for @restTimerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get restTimerStart;
+
+  /// No description provided for @chatConversationCount.
+  ///
+  /// In en, this message translates to:
+  /// **'CONVERSATION · {count}'**
+  String chatConversationCount(String count);
+
+  /// No description provided for @chatClearHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get chatClearHistoryTooltip;
+
+  /// No description provided for @chatAiAssistantEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'AI ASSISTANT'**
+  String get chatAiAssistantEyebrow;
+
+  /// No description provided for @chatEmptyPromptSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your active plan, edit workouts in bulk, or generate a new training block.'**
+  String get chatEmptyPromptSubtitle;
+
+  /// No description provided for @chatQuickPromptAnalyzePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze my active plan'**
+  String get chatQuickPromptAnalyzePlan;
+
+  /// No description provided for @socialNoPostsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet.'**
+  String get socialNoPostsYet;
+
+  /// No description provided for @socialLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get socialLoadMore;
+
+  /// No description provided for @socialErrorLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading more posts: {error}'**
+  String socialErrorLoadingMore(String error);
+
+  /// No description provided for @socialErrorCreatingPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Error creating post'**
+  String get socialErrorCreatingPost;
+
+  /// No description provided for @socialFollowingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get socialFollowingLabel;
+
+  /// No description provided for @socialFollowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get socialFollowLabel;
+
+  /// No description provided for @socialErrorUpdatingSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Error updating subscription: {error}'**
+  String socialErrorUpdatingSubscription(String error);
+
+  /// No description provided for @socialWorkoutLogEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'WORKOUT LOG'**
+  String get socialWorkoutLogEyebrow;
+
+  /// No description provided for @socialCommentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get socialCommentsLabel;
+
+  /// No description provided for @socialErrorUpdatingReaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Error updating reaction: {error}'**
+  String socialErrorUpdatingReaction(String error);
+
+  /// No description provided for @socialEditPostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit post'**
+  String get socialEditPostTitle;
+
+  /// No description provided for @socialErrorUpdatingPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Error updating post'**
+  String get socialErrorUpdatingPost;
+
+  /// No description provided for @socialDeletePostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get socialDeletePostTitle;
+
+  /// No description provided for @socialDeletePostConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this post?'**
+  String get socialDeletePostConfirm;
+
+  /// No description provided for @socialErrorDeletingPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Error deleting post: {error}'**
+  String socialErrorDeletingPost(String error);
+
+  /// No description provided for @socialComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s on your mind?'**
+  String get socialComposerHint;
+
+  /// No description provided for @socialErrorAddingComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Error adding comment: {error}'**
+  String socialErrorAddingComment(String error);
+
+  /// No description provided for @socialNoCommentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet.'**
+  String get socialNoCommentsYet;
+
+  /// No description provided for @socialAddCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment...'**
+  String get socialAddCommentHint;
+
+  /// No description provided for @socialSendCommentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send comment'**
+  String get socialSendCommentTooltip;
+
+  /// No description provided for @socialAthleteFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Athlete'**
+  String get socialAthleteFallback;
+
+  /// No description provided for @genericErrorWithDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String genericErrorWithDetails(String error);
+
+  /// No description provided for @coachCommandTelemetryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'COACH COMMAND · TELEMETRY'**
+  String get coachCommandTelemetryEyebrow;
+
+  /// No description provided for @coachPortfolioOverviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio Overview'**
+  String get coachPortfolioOverviewTitle;
+
+  /// No description provided for @coachStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'ATTENTION'**
+  String get coachStatusAttention;
+
+  /// No description provided for @coachStatusNominal.
+  ///
+  /// In en, this message translates to:
+  /// **'NOMINAL'**
+  String get coachStatusNominal;
+
+  /// No description provided for @coachNoAthletesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No athletes yet'**
+  String get coachNoAthletesYet;
+
+  /// No description provided for @coachAthleteEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ATHLETE'**
+  String get coachAthleteEyebrow;
+
+  /// No description provided for @coachPlanAdherenceEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAN ADHERENCE'**
+  String get coachPlanAdherenceEyebrow;
+
+  /// No description provided for @coachNoRpeData.
+  ///
+  /// In en, this message translates to:
+  /// **'No RPE data'**
+  String get coachNoRpeData;
+
+  /// No description provided for @coachAthleteTelemetryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ATHLETE TELEMETRY'**
+  String get coachAthleteTelemetryEyebrow;
+
+  /// No description provided for @coachEffortSpectrumEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'EFFORT SPECTRUM · RPE'**
+  String get coachEffortSpectrumEyebrow;
+
+  /// No description provided for @coachWeeklyBreakdownEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'WEEKLY BREAKDOWN'**
+  String get coachWeeklyBreakdownEyebrow;
+
+  /// No description provided for @coachNoTrendData.
+  ///
+  /// In en, this message translates to:
+  /// **'No trend data'**
+  String get coachNoTrendData;
+
+  /// No description provided for @coachLastWorkoutAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Last workout {date} · {days}d ago'**
+  String coachLastWorkoutAgo(String date, String days);
+
+  /// No description provided for @coachSessionsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions: {count}'**
+  String coachSessionsCountLabel(String count);
+
+  /// No description provided for @coachVolumeShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vol {volume}'**
+  String coachVolumeShortLabel(String volume);
+
+  /// No description provided for @coachChatNoMessagesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.'**
+  String get coachChatNoMessagesYet;
+
+  /// No description provided for @coachRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get coachRoleLabel;
+
+  /// No description provided for @coachRelationshipsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get coachRelationshipsAccepted;
+
+  /// No description provided for @coachRelationships12wSess.
+  ///
+  /// In en, this message translates to:
+  /// **'12W SESS'**
+  String get coachRelationships12wSess;
+
+  /// No description provided for @coachRelationshipsAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting athlete payment to activate'**
+  String get coachRelationshipsAwaitingPayment;
+
+  /// No description provided for @coachAnalyticsTelemetryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ANALYTICS · TELEMETRY'**
+  String get coachAnalyticsTelemetryEyebrow;
+
+  /// No description provided for @coachPlanStatusEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'COACH PLAN · {status}'**
+  String coachPlanStatusEyebrow(String status);
+
+  /// No description provided for @coachPlanSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SET {number}'**
+  String coachPlanSetLabel(String number);
+
+  /// No description provided for @myCoachesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No coaches yet'**
+  String get myCoachesEmpty;
+
+  /// No description provided for @myCoachesEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'COACHING'**
+  String get myCoachesEyebrow;
+
+  /// No description provided for @myCoachesChatPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat becomes available once approved'**
+  String get myCoachesChatPendingApproval;
+
+  /// No description provided for @myCoachesNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String myCoachesNoteLabel(String note);
+
+  /// No description provided for @myCoachesApprovedPayBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by coach — pay before {date} to activate'**
+  String myCoachesApprovedPayBefore(String date);
+
+  /// No description provided for @myCoachesApprovedCompletePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by coach — complete payment to activate'**
+  String get myCoachesApprovedCompletePayment;
+
+  /// No description provided for @myCoachesSubscriptionLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription: loading...'**
+  String get myCoachesSubscriptionLoading;
+
+  /// No description provided for @myCoachesSubscriptionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription error: {error}'**
+  String myCoachesSubscriptionError(String error);
+
+  /// No description provided for @myCoachesSubscriptionActiveUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription: active until {date}'**
+  String myCoachesSubscriptionActiveUntil(String date);
+
+  /// No description provided for @myCoachesSubscriptionInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription: inactive'**
+  String get myCoachesSubscriptionInactive;
+
+  /// No description provided for @myCoachesSubscriptionUnknownDate.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get myCoachesSubscriptionUnknownDate;
+
+  /// No description provided for @myCoachesRequestCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching request cancelled'**
+  String get myCoachesRequestCancelled;
+
+  /// No description provided for @myCoachesFailedUpdateStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update coaching status: {error}'**
+  String myCoachesFailedUpdateStatus(String error);
+
+  /// No description provided for @myCoachesFailedCreateCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create checkout session'**
+  String get myCoachesFailedCreateCheckout;
+
+  /// No description provided for @myCoachesFailedStartCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start checkout: {error}'**
+  String myCoachesFailedStartCheckout(String error);
+
+  /// No description provided for @allUsersSearchCoachesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search coaches by name, tagline, or specialty'**
+  String get allUsersSearchCoachesHint;
+
+  /// No description provided for @allUsersNoUsersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No users yet'**
+  String get allUsersNoUsersYet;
+
+  /// No description provided for @allUsersSortRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get allUsersSortRecommended;
+
+  /// No description provided for @allUsersSortPriceLowToHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: Low to High'**
+  String get allUsersSortPriceLowToHigh;
+
+  /// No description provided for @allUsersSortPriceHighToLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: High to Low'**
+  String get allUsersSortPriceHighToLow;
+
+  /// No description provided for @profileEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PROFILE'**
+  String get profileEyebrow;
+
+  /// No description provided for @profileMemberSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Member since {date}'**
+  String profileMemberSince(String date);
+
+  /// No description provided for @profileTrainingHubEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAINING HUB'**
+  String get profileTrainingHubEyebrow;
+
+  /// No description provided for @profileToolsAndHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools & History'**
+  String get profileToolsAndHistoryTitle;
+
+  /// No description provided for @profileLastWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {weeks} weeks'**
+  String profileLastWeeks(String weeks);
+
+  /// No description provided for @profileMaxDayVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Max: {volume} kg/day'**
+  String profileMaxDayVolume(String volume);
+
+  /// No description provided for @profileWorkoutAnalyticsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'WORKOUT ANALYTICS'**
+  String get profileWorkoutAnalyticsEyebrow;
+
+  /// No description provided for @profileAddSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add series'**
+  String get profileAddSeriesTitle;
+
+  /// No description provided for @profileEditSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit series'**
+  String get profileEditSeriesTitle;
+
+  /// No description provided for @profileAllMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {metric}'**
+  String profileAllMetric(String metric);
+
+  /// No description provided for @profilePhotoUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo updated'**
+  String get profilePhotoUpdated;
+
+  /// No description provided for @profileAvatarSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved avatar'**
+  String get profileAvatarSaved;
+
+  /// No description provided for @profileRandomizePromptTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Randomize prompt'**
+  String get profileRandomizePromptTooltip;
+
+  /// No description provided for @profileGenerateAvatarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate your Avatar'**
+  String get profileGenerateAvatarTitle;
+
+  /// No description provided for @profileGenerateAvatarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Randomize or write your own prompt! Your avatar will be displayed on your public profile.'**
+  String get profileGenerateAvatarHint;
+
+  /// No description provided for @publicProfileTrainingHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history and active plan are hidden by this user.'**
+  String get publicProfileTrainingHidden;
+
+  /// No description provided for @publicProfileActivePlanEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE PLAN'**
+  String get publicProfileActivePlanEyebrow;
+
+  /// No description provided for @publicProfileDurationWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks} weeks'**
+  String publicProfileDurationWeeks(String weeks);
+
+  /// No description provided for @publicProfilePublishedPlansEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLISHED PLANS'**
+  String get publicProfilePublishedPlansEyebrow;
+
+  /// No description provided for @publicProfilePlanSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}w · {adopters} adopters'**
+  String publicProfilePlanSummary(String adopters, String weeks);
+
+  /// No description provided for @publicProfileFailedOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to open chat: {error}'**
+  String publicProfileFailedOpenChat(String error);
+
+  /// No description provided for @publicProfileFailedSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to send request: {error}'**
+  String publicProfileFailedSendRequest(String error);
+
+  /// No description provided for @publicProfileReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get publicProfileReviewsTitle;
+
+  /// No description provided for @publicProfileFailedLoadReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load reviews'**
+  String get publicProfileFailedLoadReviews;
+
+  /// No description provided for @publicProfileNoReviewsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get publicProfileNoReviewsYet;
+
+  /// No description provided for @publicProfileReviewRequirement.
+  ///
+  /// In en, this message translates to:
+  /// **'You need a paid active or ended coaching relationship to leave a review'**
+  String get publicProfileReviewRequirement;
+
+  /// No description provided for @nutritionApplyPlanPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply a calendar plan to view its nutrition targets.'**
+  String get nutritionApplyPlanPrompt;
+
+  /// No description provided for @nutritionNoGuidelines.
+  ///
+  /// In en, this message translates to:
+  /// **'The active calendar plan does not define nutrition guidelines.'**
+  String get nutritionNoGuidelines;
+
+  /// No description provided for @nutritionActiveTargetEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE NUTRITION TARGET'**
+  String get nutritionActiveTargetEyebrow;
+
+  /// No description provided for @nutritionModuleEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'NUTRITION MODULE'**
+  String get nutritionModuleEyebrow;
+
+  /// No description provided for @nutritionAddAtLeastOneEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Please add at least one entry'**
+  String get nutritionAddAtLeastOneEntry;
+
+  /// No description provided for @nutritionSessionUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Session updated successfully'**
+  String get nutritionSessionUpdated;
+
+  /// No description provided for @nutritionSessionCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Session created successfully'**
+  String get nutritionSessionCreated;
+
+  /// No description provided for @nutritionStepSessionEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'01 · SESSION'**
+  String get nutritionStepSessionEyebrow;
+
+  /// No description provided for @nutritionStepSelectedIntakeEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'02 · SELECTED INTAKE ({count})'**
+  String nutritionStepSelectedIntakeEyebrow(String count);
+
+  /// No description provided for @nutritionStepCatalogEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'03 · CATALOG'**
+  String get nutritionStepCatalogEyebrow;
+
+  /// No description provided for @nutritionSessionTelemetryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'SESSION TELEMETRY'**
+  String get nutritionSessionTelemetryEyebrow;
+
+  /// No description provided for @nutritionIntakeLogEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'INTAKE LOG · {count}'**
+  String nutritionIntakeLogEyebrow(String count);
+
+  /// No description provided for @nutritionUnscheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'UNSCHEDULED'**
+  String get nutritionUnscheduled;
+
+  /// No description provided for @nutritionDateEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'NUTRITION · {date}'**
+  String nutritionDateEyebrow(String date);
+
+  /// No description provided for @macroRuleMetadataEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'RULE METADATA'**
+  String get macroRuleMetadataEyebrow;
+
+  /// No description provided for @macroStepTriggerEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'01 · TRIGGER'**
+  String get macroStepTriggerEyebrow;
+
+  /// No description provided for @macroStepConditionEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'02 · CONDITION'**
+  String get macroStepConditionEyebrow;
+
+  /// No description provided for @macroStepActionEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'03 · ACTION'**
+  String get macroStepActionEyebrow;
+
+  /// No description provided for @macroStepDurationEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'04 · DURATION'**
+  String get macroStepDurationEyebrow;
+
+  /// No description provided for @macroPlainLanguageEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAIN-LANGUAGE READOUT'**
+  String get macroPlainLanguageEyebrow;
+
+  /// No description provided for @macroContractPayloadEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTRACT PAYLOAD'**
+  String get macroContractPayloadEyebrow;
+
+  /// No description provided for @macroEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Create rule-based automation to adapt loads, reps, sets, or mesocycles.'**
+  String get macroEmptyDescription;
+
+  /// No description provided for @macroActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({count})'**
+  String macroActiveCount(String count);
+
+  /// No description provided for @macroPausedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused ({count})'**
+  String macroPausedCount(String count);
+
+  /// No description provided for @macroRuleDefinitionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule definition pending'**
+  String get macroRuleDefinitionPending;
+
+  /// No description provided for @macroUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled macro'**
+  String get macroUntitled;
+
+  /// No description provided for @macroPriorityStatusEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PRIORITY #{priority} · {status}'**
+  String macroPriorityStatusEyebrow(String priority, String status);
+
+  /// No description provided for @macroStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE'**
+  String get macroStatusActive;
+
+  /// No description provided for @macroStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'PAUSED'**
+  String get macroStatusPaused;
+
+  /// No description provided for @macroWeightCalibrationEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'WEIGHT CALIBRATION REQUIRED'**
+  String get macroWeightCalibrationEyebrow;
+
+  /// No description provided for @macroDryRunDiffEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'DRY-RUN DIFF'**
+  String get macroDryRunDiffEyebrow;
+
+  /// No description provided for @macroTriggerScopeEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'TRIGGER SCOPE'**
+  String get macroTriggerScopeEyebrow;
+
+  /// No description provided for @macroPlanTimelineEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAN TIMELINE'**
+  String get macroPlanTimelineEyebrow;
+
+  /// No description provided for @macroAllSessionsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL SESSIONS'**
+  String get macroAllSessionsEyebrow;
+
+  /// No description provided for @macroFailedLoadExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load exercises'**
+  String get macroFailedLoadExercises;
+
+  /// No description provided for @activePlanFailedLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load active plan: {error}'**
+  String activePlanFailedLoad(String error);
+
+  /// No description provided for @activePlanFailedLoadAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load analytics: {error}'**
+  String activePlanFailedLoadAnalytics(String error);
+
+  /// No description provided for @activePlanDayScheduleEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'DAY SCHEDULE'**
+  String get activePlanDayScheduleEyebrow;
+
+  /// No description provided for @activePlanAdherenceEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE PLAN · {percent}% ADHERENCE'**
+  String activePlanAdherenceEyebrow(String percent);
+
+  /// No description provided for @analyticsDateRangeEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'DATE RANGE'**
+  String get analyticsDateRangeEyebrow;
+
+  /// No description provided for @analyticsAxisTimelineSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{axis} (TIMELINE / CORRELATION)'**
+  String analyticsAxisTimelineSuffix(String axis);
+
+  /// No description provided for @planCreateMesocyclesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'MESOCYCLES · {count}'**
+  String planCreateMesocyclesCount(String count);
+
+  /// No description provided for @planCreateMicrocyclesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'MICROCYCLES · {count}'**
+  String planCreateMicrocyclesCount(String count);
+
+  /// No description provided for @planCreateDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String planCreateDayLabel(String day);
+
+  /// No description provided for @planDetailVariantEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'VARIANT'**
+  String get planDetailVariantEyebrow;
+
+  /// No description provided for @planDetailFailedApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to apply plan: {error}'**
+  String planDetailFailedApply(String error);
+
+  /// No description provided for @planDetailMesocycleMicroCount.
+  ///
+  /// In en, this message translates to:
+  /// **'MESOCYCLE {index} · {count} MICRO'**
+  String planDetailMesocycleMicroCount(String count, String index);
+
+  /// No description provided for @planDetailMicroNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Micro {number}'**
+  String planDetailMicroNumber(String number);
+
+  /// No description provided for @planDetailWeeksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get planDetailWeeksLabel;
+
+  /// No description provided for @exerciseDetailSpecEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'EXERCISE SPEC'**
+  String get exerciseDetailSpecEyebrow;
+
+  /// No description provided for @exerciseDetailImageEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAGE'**
+  String get exerciseDetailImageEyebrow;
+
+  /// No description provided for @exerciseDetailAnimationEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ANIMATION'**
+  String get exerciseDetailAnimationEyebrow;
+
+  /// No description provided for @exerciseDetailFailedLoadImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load image'**
+  String get exerciseDetailFailedLoadImage;
+
+  /// No description provided for @exerciseListLoadedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {count} exercises'**
+  String exerciseListLoadedCount(String count);
+
+  /// No description provided for @exerciseSelectionDirectoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'DIRECTORY · {count}'**
+  String exerciseSelectionDirectoryCount(String count);
+
+  /// No description provided for @planEditorMassReplaceEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MASS REPLACE'**
+  String get planEditorMassReplaceEyebrow;
+
+  /// No description provided for @planEditorPreviewEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIEW'**
+  String get planEditorPreviewEyebrow;
+
+  /// No description provided for @planEditorMesocycleEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MESOCYCLE'**
+  String get planEditorMesocycleEyebrow;
+
+  /// No description provided for @planEditorMicrocycleEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MICROCYCLE'**
+  String get planEditorMicrocycleEyebrow;
+
+  /// No description provided for @planEditorMassEditEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MASS EDIT'**
+  String get planEditorMassEditEyebrow;
+
+  /// No description provided for @planEditorMassEditPreviewEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MASS EDIT PREVIEW'**
+  String get planEditorMassEditPreviewEyebrow;
+
+  /// No description provided for @sessionLogExercisesSetsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'EXERCISES & SETS'**
+  String get sessionLogExercisesSetsEyebrow;
+
+  /// No description provided for @userMaxAnalysisEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ANALYSIS'**
+  String get userMaxAnalysisEyebrow;
+
+  /// No description provided for @userMaxTopBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'TOP'**
+  String get userMaxTopBadge;
+
+  /// No description provided for @userMaxBestRepsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST · {reps} REPS'**
+  String userMaxBestRepsEyebrow(String reps);
+
+  /// No description provided for @userMaxTelemetryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'1RM TELEMETRY'**
+  String get userMaxTelemetryEyebrow;
+
+  /// No description provided for @workoutDetailFailedRefreshReadiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to refresh workout before applying readiness'**
+  String get workoutDetailFailedRefreshReadiness;
+
+  /// No description provided for @workoutDetailMissingSetIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout is not ready for set updates (missing ids)'**
+  String get workoutDetailMissingSetIds;
+
+  /// No description provided for @workoutDetailAppliedReadiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied readiness {readiness}/10 (x{factor}) to {count} sets'**
+  String workoutDetailAppliedReadiness(
+    String count,
+    String factor,
+    String readiness,
+  );
+
+  /// No description provided for @workoutDetailExerciseEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'EXERCISE'**
+  String get workoutDetailExerciseEyebrow;
+
+  /// No description provided for @workoutDetailSetEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'SET'**
+  String get workoutDetailSetEyebrow;
+
+  /// No description provided for @workoutsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'WORKOUT'**
+  String get workoutsEyebrow;
+
+  /// No description provided for @workoutsNameRequiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name *'**
+  String get workoutsNameRequiredLabel;
+
+  /// No description provided for @workoutsStartNowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now (sets started_at)'**
+  String get workoutsStartNowLabel;
+
+  /// No description provided for @workoutsFailedCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create workout: {error}'**
+  String workoutsFailedCreate(String error);
 }
 
 class _AppLocalizationsDelegate

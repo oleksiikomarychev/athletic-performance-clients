@@ -310,7 +310,7 @@ class _CoachAthletePlanScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ANALYTICS · TELEMETRY',
+                    AppLocalizations.of(context).coachAnalyticsTelemetryEyebrow,
                     style: InstrumentTheme.microLabel(
                       context,
                       color: instrument.workingAura,
@@ -441,7 +441,9 @@ class _CoachAthletePlanScreenState
                     children: [
                       Expanded(
                         child: Text(
-                          'COACH PLAN · $statusLabel',
+                          AppLocalizations.of(
+                            context,
+                          ).coachPlanStatusEyebrow(statusLabel),
                           style: InstrumentTheme.microLabel(
                             context,
                             color: statusColor,
@@ -1312,7 +1314,9 @@ class _CoachAthletePlanScreenState
                       Row(
                         children: [
                           Text(
-                            'SET ${index + 1}',
+                            AppLocalizations.of(
+                              context,
+                            ).coachPlanSetLabel((index + 1).toString()),
                             style: InstrumentTheme.tabular(
                               InstrumentTheme.microLabel(dialogCtx),
                             ),

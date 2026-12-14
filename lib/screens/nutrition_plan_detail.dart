@@ -48,7 +48,8 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
 
     if (confirmed == true) {
       try {
-        await NutritionApi.deleteSession(widget.sessionData['session_id']);
+        final sessionId = widget.sessionData['session_id']?.toString() ?? '';
+        await NutritionApi.deleteSession(sessionId);
         if (!mounted) return;
         showAppSnackBar(context, l10n.sessionDeletedSuccess);
         Navigator.pop(context);
@@ -81,8 +82,8 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
       contextBuilder: () async => {
         'screen': 'nutrition_plan_detail',
         'entities': {
-          'session_id': widget.sessionData['session_id'],
-          'user_id': widget.sessionData['user_id'],
+          'session_id': widget.sessionData['session_id']?.toString(),
+          'user_id': widget.sessionData['user_id']?.toString(),
           'entries_count': entries.length,
         },
       },
@@ -93,7 +94,7 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
         return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.nutritionSessionTitle(
-              widget.sessionData['session_id'].toString(),
+              widget.sessionData['session_id']?.toString() ?? '—',
             ),
             onTitleTap: openChat,
             showBack: true,
@@ -168,7 +169,7 @@ class _SessionTelemetryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SESSION TELEMETRY',
+                  l10n.nutritionSessionTelemetryEyebrow,
                   style: InstrumentTheme.microLabel(
                     context,
                     color: instrument.deloadAura,
@@ -177,7 +178,7 @@ class _SessionTelemetryCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   l10n.nutritionSessionTitle(
-                    sessionData['session_id'].toString(),
+                    sessionData['session_id']?.toString() ?? '—',
                   ),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -196,22 +197,26 @@ class _SessionTelemetryCard extends StatelessWidget {
           ],
           Container(height: 1, color: instrument.hairlineBorder),
           _TelemetryLineRow(
-            label: l10n.userIdLabel(sessionData['user_id'].toString()),
-            value: '${entries.length} ${l10n.nutritionEntriesLabel.toLowerCase()}',
+            label: l10n.nutritionEntriesLabel,
+            value: '${entries.length}',
           ),
           Container(height: 1, color: instrument.hairlineBorder),
           _TelemetryLineRow(label: l10n.dateLabel, value: dateText),
-          Container(height: 1, color: instrument.hairlineBorder),
-          _TelemetryLineRow(
-            label: l10n.workoutIdLabel,
-            value: sessionData['workout_id']?.toString() ?? 'N/A',
-          ),
-          Container(height: 1, color: instrument.hairlineBorder),
-          _TelemetryLineRow(
-            label: l10n.appliedPlanWorkoutIdLabel,
-            value: sessionData['applied_plan_workout_id']?.toString() ?? 'N/A',
-            mutedValue: scheme.onSurfaceVariant,
-          ),
+          if (sessionData['workout_id'] != null) ...[
+            Container(height: 1, color: instrument.hairlineBorder),
+            _TelemetryLineRow(
+              label: l10n.workoutIdLabel,
+              value: '#${sessionData['workout_id']}',
+            ),
+          ],
+          if (sessionData['applied_plan_workout_id'] != null) ...[
+            Container(height: 1, color: instrument.hairlineBorder),
+            _TelemetryLineRow(
+              label: l10n.appliedPlanWorkoutIdLabel,
+              value: '#${sessionData['applied_plan_workout_id']}',
+              mutedValue: scheme.onSurfaceVariant,
+            ),
+          ],
         ],
       ),
     );
@@ -221,7 +226,7 @@ class _SessionTelemetryCard extends StatelessWidget {
     BuildContext context,
   ) {
     double? kcal = _sumNumericField(['kcal', 'calories']);
-    double? protein = _sumNumericField(['protein', 'protein_g']);
+    double? protein = _sumNumericField(['protein', 'proteins', 'protein_g']);
     double? fat = _sumNumericField(['fat', 'fats', 'fat_g']);
     double? carbs = _sumNumericField(['carbs', 'carbohydrates', 'carbs_g']);
 
@@ -356,7 +361,7 @@ class _NutritionEntriesModule extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'INTAKE LOG · ${entries.length}',
+                  l10n.nutritionIntakeLogEyebrow(entries.length.toString()),
                   style: InstrumentTheme.microLabel(context).copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
@@ -81,6 +82,13 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
             title: l10n.allUsersTitle,
             onTitleTap: openChat,
             actions: [
+              IconButton(
+                key: const ValueKey('all_users_my_coaches_button'),
+                icon: const Icon(Icons.school_outlined),
+                tooltip: l10n.myCoachesTitle,
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(RouteNames.myCoaches),
+              ),
               if (_filterCoaches)
                 IconButton(
                   icon: const Icon(Icons.tune),
@@ -237,7 +245,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
               },
               decoration: InstrumentTheme.inputDecoration(
                 context,
-                hintText: 'Search coaches by name, tagline, or specialty',
+                hintText: AppLocalizations.of(context).allUsersSearchCoachesHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: (_searchController.text.isNotEmpty ||
                         (_filters.query?.isNotEmpty ?? false))
@@ -313,7 +321,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
             padding: EdgeInsets.all(dims.pagePadding * 2),
             child: Center(
               child: Text(
-                'No users yet',
+                AppLocalizations.of(context).allUsersNoUsersYet,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -686,21 +694,25 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             labelText: AppLocalizations.of(context).sortByLabel,
           ),
           items: [
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: 'recommended',
-              child: Text('Recommended'),
+              child: Text(AppLocalizations.of(context).allUsersSortRecommended),
             ),
             DropdownMenuItem(
               value: 'rating',
               child: Text(AppLocalizations.of(context).sortRating),
             ),
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: 'price_asc',
-              child: Text('Price: Low to High'),
+              child: Text(
+                AppLocalizations.of(context).allUsersSortPriceLowToHigh,
+              ),
             ),
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: 'price_desc',
-              child: Text('Price: High to Low'),
+              child: Text(
+                AppLocalizations.of(context).allUsersSortPriceHighToLow,
+              ),
             ),
             DropdownMenuItem(
               value: 'last_active',

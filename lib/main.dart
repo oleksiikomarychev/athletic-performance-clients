@@ -23,6 +23,7 @@ import 'package:workout_app/screens/coach/athlete_detail_screen.dart';
 import 'package:workout_app/screens/coach/coach_relationships_screen.dart';
 import 'package:workout_app/screens/coaching/my_coaches_screen.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
+import 'package:workout_app/screens/messaging/messages_inbox_screen.dart';
 import 'package:workout_app/screens/social/social_feed_screen.dart';
 import 'package:workout_app/screens/settings/settings_general_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
@@ -169,6 +170,11 @@ class MyApp extends ConsumerWidget {
             case RouteNames.myCoaches:
               return MaterialPageRoute(
                 builder: (_) => const MyCoachesScreen(),
+                settings: settings,
+              );
+            case RouteNames.messagesInbox:
+              return MaterialPageRoute(
+                builder: (_) => const MessagesInboxScreen(),
                 settings: settings,
               );
             case RouteNames.coachChat:

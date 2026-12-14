@@ -87,7 +87,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
 
       await showInstrumentBottomSheet<void>(
         context: context,
-        eyebrow: 'ANALYSIS',
+        eyebrow: AppLocalizations.of(context).userMaxAnalysisEyebrow,
         title: AppLocalizations.of(context).userMaxWeakMusclesTitle,
         heightFactor: 0.78,
         headerActions: data['llm_enabled'] == true
@@ -319,7 +319,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'TOP',
+                          AppLocalizations.of(context).userMaxTopBadge,
                           style: InstrumentTheme.microLabel(
                             context,
                             color: instrument.successColor,
@@ -417,7 +417,9 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         ),
                       ),
                       Text(
-                        'BEST · ${top.repMax} REPS',
+                        AppLocalizations.of(
+                          context,
+                        ).userMaxBestRepsEyebrow(top.repMax.toString()),
                         style: InstrumentTheme.tabular(
                           InstrumentTheme.microLabel(context),
                         ),

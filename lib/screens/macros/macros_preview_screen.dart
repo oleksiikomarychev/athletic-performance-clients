@@ -265,7 +265,7 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'WEIGHT CALIBRATION REQUIRED',
+                        l10n.macroWeightCalibrationEyebrow,
                         style: InstrumentTheme.microLabel(
                           context,
                           color: instrument.moderateEffortColor,
@@ -502,7 +502,7 @@ class _MacroDiffGroupCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'DRY-RUN DIFF',
+                        AppLocalizations.of(context).macroDryRunDiffEyebrow,
                         style: InstrumentTheme.microLabel(
                           context,
                           color: instrument.workingAura,

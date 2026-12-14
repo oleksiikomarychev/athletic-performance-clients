@@ -207,7 +207,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Training history and active plan are hidden by this user.',
+                    AppLocalizations.of(context).publicProfileTrainingHidden,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -222,10 +222,11 @@ class PublicUserProfileScreen extends ConsumerWidget {
               data: (plan) {
                 if (plan == null) return const SizedBox.shrink();
                 final calPlan = plan['calendar_plan'] as Map<String, dynamic>?;
+                final l10n = AppLocalizations.of(context);
                 final planName =
                     calPlan?['name']?.toString() ??
                     plan['name']?.toString() ??
-                    'Active Plan';
+                    l10n.activePlanTitle;
                 final durationWeeks = calPlan?['duration_weeks'];
                 return Padding(
                   padding: EdgeInsets.only(top: dims.sectionGap),
@@ -237,7 +238,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ACTIVE PLAN',
+                          l10n.publicProfileActivePlanEyebrow,
                           style: InstrumentTheme.microLabel(context),
                         ),
                         const SizedBox(height: 6),
@@ -250,7 +251,9 @@ class PublicUserProfileScreen extends ConsumerWidget {
                         if (durationWeeks != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '$durationWeeks weeks',
+                            l10n.publicProfileDurationWeeks(
+                              durationWeeks.toString(),
+                            ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -295,7 +298,9 @@ class PublicUserProfileScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'PUBLISHED PLANS',
+                        AppLocalizations.of(
+                          context,
+                        ).publicProfilePublishedPlansEyebrow,
                         style: InstrumentTheme.microLabel(context),
                       ),
                       const SizedBox(height: 8),
@@ -314,7 +319,12 @@ class PublicUserProfileScreen extends ConsumerWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                '${plan.durationWeeks}w · ${plan.uniqueAdopters} adopters',
+                                AppLocalizations.of(
+                                  context,
+                                ).publicProfilePlanSummary(
+                                  plan.durationWeeks.toString(),
+                                  plan.uniqueAdopters.toString(),
+                                ),
                                 style: InstrumentTheme.tabular(
                                   (theme.textTheme.bodySmall ??
                                           const TextStyle())
@@ -359,13 +369,19 @@ class PublicUserProfileScreen extends ConsumerWidget {
         arguments: CoachChatScreenArgs(
           channelId: channelId,
           title: profile.displayName ?? profile.userId,
+          peerUserId: profile.userId,
+          peerDisplayName: profile.displayName,
+          viewerRole: 'athlete',
+          currentUserId: currentUser.uid,
         ),
       );
     } catch (e) {
       if (context.mounted) {
         final message = e is ApiException
             ? e.message
-            : 'Failed to open chat: $e';
+            : AppLocalizations.of(
+                context,
+              ).publicProfileFailedOpenChat(e.toString());
         showAppSnackBar(context, message, isError: true);
       }
     }
@@ -421,7 +437,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
       if (context.mounted) {
         final message = e is ApiException
             ? e.message
-            : 'Failed to send request: $e';
+            : l10n.publicProfileFailedSendRequest(e.toString());
         showAppSnackBar(context, message, isError: true);
       }
     }
@@ -436,6 +452,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
     final coaching = profile.coaching;
     final currentUser = FirebaseAuth.instance.currentUser;
     final isSelf = currentUser != null && currentUser.uid == profile.userId;
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dims = UiDimensions.of(context);
@@ -449,7 +466,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              'Reviews',
+              l10n.publicProfileReviewsTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -464,7 +481,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         if (!isSelf && coaching != null && coaching.enabled) ...[
           InstrumentActionButton(
-            label: AppLocalizations.of(context).writeReviewLabel,
+            label: l10n.writeReviewLabel,
             icon: Icons.star_rounded,
             variant: InstrumentActionVariant.primary,
             onPressed: () => _showReviewDialog(context, ref, profile),
@@ -475,7 +492,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(
             child: Text(
-              'Failed to load reviews',
+              l10n.publicProfileFailedLoadReviews,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -489,7 +506,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(dims.cardPadding),
                 child: Center(
                   child: Text(
-                    'No reviews yet',
+                    l10n.publicProfileNoReviewsYet,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -523,9 +540,10 @@ class PublicUserProfileScreen extends ConsumerWidget {
           .where((l) => l.coachId == profile.userId && l.isReviewableStatus)
           .toList();
       if (matching.isEmpty) {
-        throw Exception(
-          'You need a paid active or ended coaching relationship to leave a review',
-        );
+        final msg = context.mounted
+            ? AppLocalizations.of(context).publicProfileReviewRequirement
+            : 'You need a paid active or ended coaching relationship to leave a review';
+        throw Exception(msg);
       }
       final link = matching.first;
 

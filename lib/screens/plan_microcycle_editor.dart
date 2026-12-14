@@ -66,7 +66,7 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
 
     await showInstrumentDialog<void>(
       context: context,
-      eyebrow: 'MICROCYCLE',
+      eyebrow: AppLocalizations.of(context).planEditorMicrocycleEyebrow,
       title: AppLocalizations.of(context).microEditorMassEditTitle,
       content: Builder(
         builder: (ctx) {
@@ -676,7 +676,7 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'MICROCYCLE',
+      eyebrow: l10n.planEditorMicrocycleEyebrow,
       title: l10n.planEditorDeleteMicrocycleTitle,
       message: l10n.planEditorDeleteMicrocycleBody(_editing.name),
       accentColor: InstrumentTheme.of(context).peakEffortColor,

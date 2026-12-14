@@ -158,7 +158,7 @@ class CoachRelationshipsScreen extends ConsumerWidget {
                         ),
                         CanvasPillItem(
                           key: const ValueKey('status_accepted'),
-                          label: 'Accepted',
+                          label: l10n.coachRelationshipsAccepted,
                           selected: filter == 'accepted',
                           accentColor: instrument.workingAura,
                           onTap: () =>
@@ -351,8 +351,8 @@ class _RelationshipModule extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(
                     link.expiresAt != null
-                        ? 'Awaiting athlete payment until ${DateFormat('MMM d, HH:mm').format(link.expiresAt!.toLocal())}'
-                        : 'Awaiting athlete payment to activate',
+                        ? '${l10n.coachRelationshipsAwaitingPayment} (${DateFormat('MMM d, HH:mm').format(link.expiresAt!.toLocal())})'
+                        : l10n.coachRelationshipsAwaitingPayment,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: instrument.workingAura,
                       fontWeight: FontWeight.w600,
@@ -379,7 +379,7 @@ class _RelationshipModule extends ConsumerWidget {
                 cells: [
                   InstrumentMetricCellData(
                     slot: MetricSlot.setsCount,
-                    label: '12W SESS',
+                    label: l10n.coachRelationships12wSess,
                     value: '${summary!.sessionsCount}',
                   ),
                   InstrumentMetricCellData(
@@ -451,6 +451,9 @@ class _RelationshipModule extends ConsumerWidget {
                                   arguments: CoachChatScreenArgs(
                                     channelId: link.channelId!,
                                     title: athleteName,
+                                    peerUserId: link.athleteId,
+                                    peerDisplayName: athleteName,
+                                    viewerRole: 'coach',
                                   ),
                                 );
                               }

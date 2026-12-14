@@ -13,7 +13,7 @@ import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import '../config/api_config.dart';
 import '../models/exercise_definition.dart';
-import 'exercises_screen.dart';
+import 'package:workout_app/providers/exercise_pagination_provider.dart';
 
 class ExerciseDetailScreen extends ConsumerWidget {
   final int exerciseId;
@@ -121,7 +121,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'EXERCISE SPEC',
+                                l10n.exerciseDetailSpecEyebrow,
                                 style: InstrumentTheme.microLabel(
                                   context,
                                   color: instrument.workingAura,
@@ -146,7 +146,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'IMAGE',
+                                  l10n.exerciseDetailImageEyebrow,
                                   style: InstrumentTheme.microLabel(context),
                                 ),
                                 const SizedBox(height: 8),
@@ -164,7 +164,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'ANIMATION',
+                                  l10n.exerciseDetailAnimationEyebrow,
                                   style: InstrumentTheme.microLabel(context),
                                 ),
                                 const SizedBox(height: 8),
@@ -440,7 +440,7 @@ class _ExerciseImage extends StatelessWidget {
                   height: 220,
                   child: Center(
                     child: Text(
-                      'Failed to load image',
+                      AppLocalizations.of(context).exerciseDetailFailedLoadImage,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

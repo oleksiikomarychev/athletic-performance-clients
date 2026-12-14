@@ -84,7 +84,7 @@ class CoachDashboardScreen extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(dims.pagePadding),
                 child: Text(
-                  'Error: $error',
+                  l10n.genericErrorWithDetails(error.toString()),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -139,7 +139,7 @@ class CoachDashboardScreen extends ConsumerWidget {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'COACH COMMAND · TELEMETRY',
+                                              l10n.coachCommandTelemetryEyebrow,
                                               style: InstrumentTheme.microLabel(
                                                 context,
                                                 color: instrument.workingAura,
@@ -147,7 +147,7 @@ class CoachDashboardScreen extends ConsumerWidget {
                                             ),
                                             const SizedBox(height: 6),
                                             Text(
-                                              'Portfolio Overview',
+                                              l10n.coachPortfolioOverviewTitle,
                                               style: theme.textTheme.titleLarge
                                                   ?.copyWith(
                                                     fontWeight: FontWeight.w700,
@@ -159,8 +159,8 @@ class CoachDashboardScreen extends ConsumerWidget {
                                       const SizedBox(width: 12),
                                       Text(
                                         summary.inactiveAthletesCount > 0
-                                            ? 'ATTENTION'
-                                            : 'NOMINAL',
+                                            ? l10n.coachStatusAttention
+                                            : l10n.coachStatusNominal,
                                         style: InstrumentTheme.microLabel(
                                           context,
                                           color: summary.inactiveAthletesCount > 0
