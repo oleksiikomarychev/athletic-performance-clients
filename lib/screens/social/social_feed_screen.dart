@@ -577,12 +577,16 @@ class SocialFeedScreen extends ConsumerWidget {
                 return true;
               }).toList();
 
+              final contentCount =
+                  filteredPosts.isEmpty ? 1 : filteredPosts.length;
+              final itemCount = 1 + contentCount + (feedState.hasMore ? 1 : 0);
+
               return RefreshIndicator(
                 onRefresh: () =>
                     ref.read(socialFeedControllerProvider.notifier).refresh(),
                 child: ResponsiveContainer(
                   maxWidth: Breakpoints.maxContentWidthNarrow,
-                  child: ListView(
+                  child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
                       0,
@@ -590,52 +594,70 @@ class SocialFeedScreen extends ConsumerWidget {
                       0,
                       AmbientScaffoldShell.bottomContentInset(context),
                     ),
-                    children: [
-                      CanvasPillStrip(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: dims.pagePadding,
-                        ),
-                        items: [
-                          CanvasPillItem(
-                            key: const ValueKey('feed_all'),
-                            label: l10n.allPostsLabel,
-                            selected: activeFilter == _SocialFeedFilter.all,
-                            onTap: () =>
-                                ref
-                                        .read(_socialFeedFilterProvider.notifier)
-                                        .state =
-                                    _SocialFeedFilter.all,
-                          ),
-                          CanvasPillItem(
-                            key: const ValueKey('feed_stats'),
-                            label: l10n.withStatsLabel,
-                            icon: Icons.bar_chart_rounded,
-                            selected:
-                                activeFilter == _SocialFeedFilter.withStats,
-                            accentColor: instrument.workingAura,
-                            onTap: () =>
-                                ref
-                                        .read(_socialFeedFilterProvider.notifier)
-                                        .state =
+                    itemCount: itemCount,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CanvasPillStrip(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: dims.pagePadding,
+                            ),
+                            items: [
+                              CanvasPillItem(
+                                key: const ValueKey('feed_all'),
+                                label: l10n.allPostsLabel,
+                                selected:
+                                    activeFilter == _SocialFeedFilter.all,
+                                onTap: () =>
+                                    ref
+                                            .read(
+                                              _socialFeedFilterProvider
+                                                  .notifier,
+                                            )
+                                            .state =
+                                        _SocialFeedFilter.all,
+                              ),
+                              CanvasPillItem(
+                                key: const ValueKey('feed_stats'),
+                                label: l10n.withStatsLabel,
+                                icon: Icons.bar_chart_rounded,
+                                selected:
+                                    activeFilter ==
                                     _SocialFeedFilter.withStats,
+                                accentColor: instrument.workingAura,
+                                onTap: () =>
+                                    ref
+                                            .read(
+                                              _socialFeedFilterProvider
+                                                  .notifier,
+                                            )
+                                            .state =
+                                        _SocialFeedFilter.withStats,
+                              ),
+                              CanvasPillItem(
+                                key: const ValueKey('feed_liked'),
+                                label: l10n.likedLabel,
+                                icon: Icons.favorite_outline,
+                                selected:
+                                    activeFilter == _SocialFeedFilter.liked,
+                                accentColor: instrument.peakEffortColor,
+                                onTap: () =>
+                                    ref
+                                            .read(
+                                              _socialFeedFilterProvider
+                                                  .notifier,
+                                            )
+                                            .state =
+                                        _SocialFeedFilter.liked,
+                              ),
+                            ],
                           ),
-                          CanvasPillItem(
-                            key: const ValueKey('feed_liked'),
-                            label: l10n.likedLabel,
-                            icon: Icons.favorite_outline,
-                            selected: activeFilter == _SocialFeedFilter.liked,
-                            accentColor: instrument.peakEffortColor,
-                            onTap: () =>
-                                ref
-                                        .read(_socialFeedFilterProvider.notifier)
-                                        .state =
-                                    _SocialFeedFilter.liked,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (filteredPosts.isEmpty)
-                        Padding(
+                        );
+                      }
+
+                      if (filteredPosts.isEmpty && index == 1) {
+                        return Padding(
                           padding: EdgeInsets.all(dims.pagePadding * 2),
                           child: Center(
                             child: Text(
@@ -645,66 +667,72 @@ class SocialFeedScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        )
-                      else
-                        for (final post in filteredPosts) ...[
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: dims.pagePadding,
-                            ),
-                            child: _SocialPostModule(
-                              post: post,
-                              authors: feedState.authors,
-                              followingIds: feedState.followingIds,
-                              likingPostIds: feedState.likingPostIds,
-                              togglingFollowUserIds:
-                                  feedState.togglingFollowUserIds,
-                              currentUserId: currentUserId,
-                              hairline: hairline,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      if (feedState.hasMore)
-                        Padding(
+                        );
+                      }
+
+                      final postIndex = index - 1;
+                      if (filteredPosts.isNotEmpty &&
+                          postIndex < filteredPosts.length) {
+                        final post = filteredPosts[postIndex];
+                        return Padding(
                           padding: EdgeInsets.fromLTRB(
                             dims.pagePadding,
-                            4,
+                            0,
                             dims.pagePadding,
-                            16,
+                            12,
                           ),
-                          child: InstrumentActionButton(
-                            key: const ValueKey('social_load_more_button'),
-                            label: l10n.socialLoadMore,
-                            icon: Icons.expand_more,
-                            variant: InstrumentActionVariant.secondary,
-                            expanded: true,
-                            loading: feedState.isLoadingMore,
-                            onPressed: feedState.isLoadingMore
-                                ? null
-                                : () async {
-                                    try {
-                                      await ref
-                                          .read(
-                                            socialFeedControllerProvider
-                                                .notifier,
-                                          )
-                                          .loadMore();
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        showAppSnackBar(
-                                          context,
-                                          l10n.socialErrorLoadingMore(
-                                            e.toString(),
-                                          ),
-                                          isError: true,
-                                        );
-                                      }
-                                    }
-                                  },
+                          child: _SocialPostModule(
+                            post: post,
+                            authors: feedState.authors,
+                            followingIds: feedState.followingIds,
+                            likingPostIds: feedState.likingPostIds,
+                            togglingFollowUserIds:
+                                feedState.togglingFollowUserIds,
+                            currentUserId: currentUserId,
+                            hairline: hairline,
                           ),
+                        );
+                      }
+
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          dims.pagePadding,
+                          4,
+                          dims.pagePadding,
+                          16,
                         ),
-                    ],
+                        child: InstrumentActionButton(
+                          key: const ValueKey('social_load_more_button'),
+                          label: l10n.socialLoadMore,
+                          icon: Icons.expand_more,
+                          variant: InstrumentActionVariant.secondary,
+                          expanded: true,
+                          loading: feedState.isLoadingMore,
+                          onPressed: feedState.isLoadingMore
+                              ? null
+                              : () async {
+                                  try {
+                                    await ref
+                                        .read(
+                                          socialFeedControllerProvider
+                                              .notifier,
+                                        )
+                                        .loadMore();
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      showAppSnackBar(
+                                        context,
+                                        l10n.socialErrorLoadingMore(
+                                          e.toString(),
+                                        ),
+                                        isError: true,
+                                      );
+                                    }
+                                  }
+                                },
+                        ),
+                      );
+                    },
                   ),
                 ),
               );

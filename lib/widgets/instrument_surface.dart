@@ -25,6 +25,30 @@ enum GlassTier {
   card,
 }
 
+/// Wraps [BackdropGroup] with a state-owned [BackdropKey] so rebuilds of
+/// stateless parents do not recreate the group key and invalidate cached
+/// backdrop layers.
+class StableBackdropGroup extends StatefulWidget {
+  final Widget child;
+
+  const StableBackdropGroup({super.key, required this.child});
+
+  @override
+  State<StableBackdropGroup> createState() => _StableBackdropGroupState();
+}
+
+class _StableBackdropGroupState extends State<StableBackdropGroup> {
+  final BackdropKey _backdropKey = BackdropKey();
+
+  @override
+  Widget build(BuildContext context) {
+    return BackdropGroup(
+      backdropKey: _backdropKey,
+      child: widget.child,
+    );
+  }
+}
+
 /// Single-source-of-truth glassmorphic surface widget built purely on Flutter SDK
 /// primitives (`ClipRRect`/`ClipOval`, `BackdropFilter`, directional sheen, and
 /// a `1px` specular gradient border preserving `Max Border Depth = 1`).
@@ -45,6 +69,7 @@ class InstrumentSurface extends StatelessWidget {
   final VoidCallback? onTap;
   final bool topBorderOnly;
   final BackdropKey? backdropKey;
+  final bool enableBlur;
 
   const InstrumentSurface({
     super.key,
@@ -64,6 +89,7 @@ class InstrumentSurface extends StatelessWidget {
     this.onTap,
     this.topBorderOnly = false,
     this.backdropKey,
+    this.enableBlur = true,
   });
 
   @override
@@ -84,6 +110,7 @@ class InstrumentSurface extends StatelessWidget {
     };
 
     final bool suppressBlur =
+        !enableBlur ||
         reducedMotion ||
         baseBlur <= 0.0 ||
         (isLiveExecution &&
@@ -163,13 +190,13 @@ class InstrumentSurface extends StatelessWidget {
               ? switch (tier) {
                   GlassTier.chrome => 0.07,
                   GlassTier.modal => 0.08,
-                  GlassTier.hero => 0.08,
+                  GlassTier.hero => 0.11,
                   GlassTier.card => 0.05,
                 }
               : switch (tier) {
                   GlassTier.chrome => 0.14,
                   GlassTier.modal => 0.20,
-                  GlassTier.hero => 0.18,
+                  GlassTier.hero => 0.22,
                   GlassTier.card => 0.12,
                 });
 
@@ -193,19 +220,49 @@ class InstrumentSurface extends StatelessWidget {
       width: width,
       height: height,
       constraints: constraints,
-      decoration: BoxDecoration(
-        shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: isCircular ? null : borderRadius,
-        color: fillColor != null && fillGradient == null ? resolvedFill : null,
-        gradient: fillColor != null && fillGradient == null
-            ? null
-            : effectiveFillGradient,
-      ),
       child: Stack(
         fit: StackFit.passthrough,
         children: [
+          if (effectiveBlur > 0)
+            Positioned.fill(
+              key: const ValueKey('_instrument_surface_blur'),
+              child: backdropKey != null
+                  ? BackdropFilter(
+                      backdropGroupKey: backdropKey,
+                      filter: ImageFilter.blur(
+                        sigmaX: effectiveBlur,
+                        sigmaY: effectiveBlur,
+                      ),
+                      child: const SizedBox.expand(),
+                    )
+                  : BackdropFilter.grouped(
+                      filter: ImageFilter.blur(
+                        sigmaX: effectiveBlur,
+                        sigmaY: effectiveBlur,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+            ),
+          Positioned.fill(
+            key: const ValueKey('_instrument_surface_fill'),
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
+                  borderRadius: isCircular ? null : borderRadius,
+                  color: fillColor != null && fillGradient == null
+                      ? resolvedFill
+                      : null,
+                  gradient: fillColor != null && fillGradient == null
+                      ? null
+                      : effectiveFillGradient,
+                ),
+              ),
+            ),
+          ),
           if (sheenAlpha > 0)
             Positioned.fill(
+              key: const ValueKey('_instrument_surface_sheen'),
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -234,23 +291,6 @@ class InstrumentSurface extends StatelessWidget {
         ],
       ),
     );
-
-    if (effectiveBlur > 0) {
-      final blurFilter = ImageFilter.blur(
-        sigmaX: effectiveBlur,
-        sigmaY: effectiveBlur,
-      );
-      surface = backdropKey != null
-          ? BackdropFilter(
-              backdropGroupKey: backdropKey,
-              filter: blurFilter,
-              child: surface,
-            )
-          : BackdropFilter.grouped(
-              filter: blurFilter,
-              child: surface,
-            );
-    }
 
     if (resolvedBorderWidth > 0) {
       surface = CustomPaint(

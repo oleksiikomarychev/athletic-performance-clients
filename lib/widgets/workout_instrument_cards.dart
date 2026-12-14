@@ -162,6 +162,28 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
       child: Stack(
         children: [
           media,
+          if (!isLiveExecution)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 0.95,
+                      colors: [
+                        Colors.transparent,
+                        Colors.transparent,
+                        (isDark
+                                ? InstrumentPalette.obsidianCanvas
+                                : scheme.surface)
+                            .withValues(alpha: isDark ? 0.32 : 0.22),
+                      ],
+                      stops: const [0.0, 0.62, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (!isLiveExecution && widget.items.length > 1)
             Positioned.fill(
               child: IgnorePointer(
@@ -955,8 +977,9 @@ class _WorkoutSparkWave extends StatelessWidget {
         ),
         SizedBox(
           height: 104,
-          child: LineChart(
-            LineChartData(
+          child: RepaintBoundary(
+            child: LineChart(
+              LineChartData(
               minX: 0,
               maxX: points.length == 1 ? 1 : (points.length - 1).toDouble(),
               minY: adjustedMin,
@@ -1011,6 +1034,7 @@ class _WorkoutSparkWave extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ],

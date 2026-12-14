@@ -176,81 +176,83 @@ class PlanAnalyticsChart extends StatelessWidget {
           TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
     );
 
-    return LineChart(
-      LineChartData(
-        minY: adjustedMin,
-        maxY: adjustedMax,
-        gridData: _buildGrid(scheme),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              interval: 1,
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= labels.length) {
-                  return const SizedBox.shrink();
-                }
-                if (idx % effectiveModulo != 0) {
-                  return const SizedBox.shrink();
-                }
-                final previousLabelIndex = idx - effectiveModulo;
-                if (previousLabelIndex >= 0 &&
-                    labels[idx] == labels[previousLabelIndex]) {
-                  return const SizedBox.shrink();
-                }
-                return SideTitleWidget(
-                  meta: meta,
-                  child: Text(labels[idx], style: axisStyle),
-                );
+    return RepaintBoundary(
+      child: LineChart(
+        LineChartData(
+          minY: adjustedMin,
+          maxY: adjustedMax,
+          gridData: _buildGrid(scheme),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= labels.length) {
+                    return const SizedBox.shrink();
+                  }
+                  if (idx % effectiveModulo != 0) {
+                    return const SizedBox.shrink();
+                  }
+                  final previousLabelIndex = idx - effectiveModulo;
+                  if (previousLabelIndex >= 0 &&
+                      labels[idx] == labels[previousLabelIndex]) {
+                    return const SizedBox.shrink();
+                  }
+                  return SideTitleWidget(
+                    meta: meta,
+                    child: Text(labels[idx], style: axisStyle),
+                  );
+                },
+              ),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: !bleedMode,
+                interval: yInterval,
+                reservedSize: bleedMode ? 0 : 44,
+                getTitlesWidget: bleedMode
+                    ? (_, _) => const SizedBox.shrink()
+                    : (value, meta) => SideTitleWidget(
+                        meta: meta,
+                        child: Text(value.toStringAsFixed(0), style: axisStyle),
+                      ),
+              ),
+            ),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+          ),
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => scheme.inverseSurface,
+              getTooltipItems: (touchedSpots) {
+                return touchedSpots.map((spot) {
+                  final name =
+                      (spot.barIndex >= 0 && spot.barIndex < barLabels.length)
+                      ? barLabels[spot.barIndex]
+                      : '';
+                  return LineTooltipItem(
+                    '$name: ${spot.y.toStringAsFixed(2)}',
+                    InstrumentTheme.tabular(
+                      TextStyle(
+                        color: scheme.onInverseSurface,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  );
+                }).toList();
               },
             ),
           ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: !bleedMode,
-              interval: yInterval,
-              reservedSize: bleedMode ? 0 : 44,
-              getTitlesWidget: bleedMode
-                  ? (_, _) => const SizedBox.shrink()
-                  : (value, meta) => SideTitleWidget(
-                      meta: meta,
-                      child: Text(value.toStringAsFixed(0), style: axisStyle),
-                    ),
-            ),
-          ),
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
+          lineBarsData: bars,
         ),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => scheme.inverseSurface,
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final name =
-                    (spot.barIndex >= 0 && spot.barIndex < barLabels.length)
-                    ? barLabels[spot.barIndex]
-                    : '';
-                return LineTooltipItem(
-                  '$name: ${spot.y.toStringAsFixed(2)}',
-                  InstrumentTheme.tabular(
-                    TextStyle(
-                      color: scheme.onInverseSurface,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                );
-              }).toList();
-            },
-          ),
-        ),
-        lineBarsData: bars,
       ),
     );
   }
@@ -297,41 +299,43 @@ class PlanAnalyticsChart extends StatelessWidget {
           TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
     );
 
-    return ScatterChart(
-      ScatterChartData(
-        scatterSpots: scatterSpots,
-        gridData: _buildGrid(scheme),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: showScatterAxisTitles,
-              reservedSize: showScatterAxisTitles ? 28 : 10,
-              getTitlesWidget: (value, meta) => !showScatterAxisTitles
-                  ? const SizedBox.shrink()
-                  : SideTitleWidget(
-                      meta: meta,
-                      child: Text(value.toStringAsFixed(1), style: axisStyle),
-                    ),
+    return RepaintBoundary(
+      child: ScatterChart(
+        ScatterChartData(
+          scatterSpots: scatterSpots,
+          gridData: _buildGrid(scheme),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: showScatterAxisTitles,
+                reservedSize: showScatterAxisTitles ? 28 : 10,
+                getTitlesWidget: (value, meta) => !showScatterAxisTitles
+                    ? const SizedBox.shrink()
+                    : SideTitleWidget(
+                        meta: meta,
+                        child: Text(value.toStringAsFixed(1), style: axisStyle),
+                      ),
+              ),
             ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: showScatterAxisTitles,
-              reservedSize: showScatterAxisTitles ? 40 : 10,
-              getTitlesWidget: (value, meta) => !showScatterAxisTitles
-                  ? const SizedBox.shrink()
-                  : SideTitleWidget(
-                      meta: meta,
-                      child: Text(value.toStringAsFixed(1), style: axisStyle),
-                    ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: showScatterAxisTitles,
+                reservedSize: showScatterAxisTitles ? 40 : 10,
+                getTitlesWidget: (value, meta) => !showScatterAxisTitles
+                    ? const SizedBox.shrink()
+                    : SideTitleWidget(
+                        meta: meta,
+                        child: Text(value.toStringAsFixed(1), style: axisStyle),
+                      ),
+              ),
             ),
-          ),
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
           ),
         ),
       ),
@@ -510,81 +514,83 @@ class PlanAnalyticsChart extends StatelessWidget {
             ),
           ),
         Expanded(
-          child: LineChart(
-            LineChartData(
-              minY: adjustedMin,
-              maxY: adjustedMax,
-              gridData: _buildGrid(scheme),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: bleedMode ? 22 : 24,
-                    interval: 1,
-                    getTitlesWidget: (value, meta) {
-                      final idx = value.toInt();
-                      if (idx < 0 || idx >= labels.length) {
-                        return const SizedBox.shrink();
-                      }
-                      if (idx % effectiveModulo != 0) {
-                        return const SizedBox.shrink();
-                      }
-                      return SideTitleWidget(
-                        meta: meta,
-                        child: Text(labels[idx], style: axisStyle),
-                      );
+          child: RepaintBoundary(
+            child: LineChart(
+              LineChartData(
+                minY: adjustedMin,
+                maxY: adjustedMax,
+                gridData: _buildGrid(scheme),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: bleedMode ? 22 : 24,
+                      interval: 1,
+                      getTitlesWidget: (value, meta) {
+                        final idx = value.toInt();
+                        if (idx < 0 || idx >= labels.length) {
+                          return const SizedBox.shrink();
+                        }
+                        if (idx % effectiveModulo != 0) {
+                          return const SizedBox.shrink();
+                        }
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(labels[idx], style: axisStyle),
+                        );
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: !bleedMode,
+                      interval: yInterval,
+                      reservedSize: bleedMode ? 0 : 44,
+                      getTitlesWidget: bleedMode
+                          ? (_, _) => const SizedBox.shrink()
+                          : (value, meta) => SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                value.toStringAsFixed(0),
+                                style: axisStyle,
+                              ),
+                            ),
+                    ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                ),
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipColor: (_) => scheme.inverseSurface,
+                    getTooltipItems: (touchedSpots) {
+                      return touchedSpots.map((spot) {
+                        final name =
+                            (spot.barIndex >= 0 &&
+                                spot.barIndex < barSeriesNames.length)
+                            ? barSeriesNames[spot.barIndex]
+                            : '';
+                        return LineTooltipItem(
+                          '$name: ${spot.y.toStringAsFixed(1)}',
+                          InstrumentTheme.tabular(
+                            TextStyle(
+                              color: scheme.onInverseSurface,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                        );
+                      }).toList();
                     },
                   ),
                 ),
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: !bleedMode,
-                    interval: yInterval,
-                    reservedSize: bleedMode ? 0 : 44,
-                    getTitlesWidget: bleedMode
-                        ? (_, _) => const SizedBox.shrink()
-                        : (value, meta) => SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              value.toStringAsFixed(0),
-                              style: axisStyle,
-                            ),
-                          ),
-                  ),
-                ),
-                topTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                rightTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
+                lineBarsData: bars,
               ),
-              lineTouchData: LineTouchData(
-                touchTooltipData: LineTouchTooltipData(
-                  getTooltipColor: (_) => scheme.inverseSurface,
-                  getTooltipItems: (touchedSpots) {
-                    return touchedSpots.map((spot) {
-                      final name =
-                          (spot.barIndex >= 0 &&
-                              spot.barIndex < barSeriesNames.length)
-                          ? barSeriesNames[spot.barIndex]
-                          : '';
-                      return LineTooltipItem(
-                        '$name: ${spot.y.toStringAsFixed(1)}',
-                        InstrumentTheme.tabular(
-                          TextStyle(
-                            color: scheme.onInverseSurface,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      );
-                    }).toList();
-                  },
-                ),
-              ),
-              lineBarsData: bars,
             ),
           ),
         ),
@@ -676,51 +682,53 @@ class PlanAnalyticsChart extends StatelessWidget {
             ),
           ),
         Expanded(
-          child: ScatterChart(
-            ScatterChartData(
-              scatterSpots: [...spots, ...actualSpots],
-              gridData: _buildGrid(scheme),
-              borderData: FlBorderData(show: false),
-              minX: minX - xInterval,
-              maxX: maxX + xInterval,
-              minY: minY - yInterval,
-              maxY: maxY + yInterval,
-              titlesData: FlTitlesData(
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: showScatterAxisTitles,
-                    reservedSize: showScatterAxisTitles ? 28 : 10,
-                    getTitlesWidget: (value, meta) => !showScatterAxisTitles
-                        ? const SizedBox.shrink()
-                        : SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              value.toStringAsFixed(1),
-                              style: axisStyle,
+          child: RepaintBoundary(
+            child: ScatterChart(
+              ScatterChartData(
+                scatterSpots: [...spots, ...actualSpots],
+                gridData: _buildGrid(scheme),
+                borderData: FlBorderData(show: false),
+                minX: minX - xInterval,
+                maxX: maxX + xInterval,
+                minY: minY - yInterval,
+                maxY: maxY + yInterval,
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: showScatterAxisTitles,
+                      reservedSize: showScatterAxisTitles ? 28 : 10,
+                      getTitlesWidget: (value, meta) => !showScatterAxisTitles
+                          ? const SizedBox.shrink()
+                          : SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                value.toStringAsFixed(1),
+                                style: axisStyle,
+                              ),
                             ),
-                          ),
+                    ),
                   ),
-                ),
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: showScatterAxisTitles,
-                    reservedSize: showScatterAxisTitles ? 40 : 10,
-                    getTitlesWidget: (value, meta) => !showScatterAxisTitles
-                        ? const SizedBox.shrink()
-                        : SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              value.toStringAsFixed(1),
-                              style: axisStyle,
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: showScatterAxisTitles,
+                      reservedSize: showScatterAxisTitles ? 40 : 10,
+                      getTitlesWidget: (value, meta) => !showScatterAxisTitles
+                          ? const SizedBox.shrink()
+                          : SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                value.toStringAsFixed(1),
+                                style: axisStyle,
+                              ),
                             ),
-                          ),
+                    ),
                   ),
-                ),
-                topTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                rightTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
               ),
             ),

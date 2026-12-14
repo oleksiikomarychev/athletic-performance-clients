@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
@@ -23,7 +24,25 @@ class RestTimerController extends ChangeNotifier {
   })  : _presetSeconds = initialPresetSeconds.clamp(15, maxSeconds),
         _activeTotalSeconds = initialPresetSeconds.clamp(15, maxSeconds),
         _remainingSeconds = initialPresetSeconds.clamp(15, maxSeconds),
-        _autoStartOnSetComplete = autoStartOnSetComplete;
+        _autoStartOnSetComplete = autoStartOnSetComplete {
+    _countdownNotifier = ValueNotifier<({int remainingSeconds, double progress})>(
+      (remainingSeconds: _remainingSeconds, progress: progress),
+    );
+    _chromeNotifier = ValueNotifier<
+        ({
+          bool isRunning,
+          bool isPaused,
+          bool isFinished,
+          int presetSeconds,
+          bool autoStartOnSetComplete,
+        })>((
+      isRunning: _isRunning,
+      isPaused: _isPaused,
+      isFinished: _isFinished,
+      presetSeconds: _presetSeconds,
+      autoStartOnSetComplete: _autoStartOnSetComplete,
+    ));
+  }
 
   int _presetSeconds;
   int _activeTotalSeconds;
@@ -34,6 +53,28 @@ class RestTimerController extends ChangeNotifier {
   bool _autoStartOnSetComplete;
   Timer? _timer;
   bool _disposed = false;
+  late final ValueNotifier<({int remainingSeconds, double progress})>
+      _countdownNotifier;
+  late final ValueNotifier<
+      ({
+        bool isRunning,
+        bool isPaused,
+        bool isFinished,
+        int presetSeconds,
+        bool autoStartOnSetComplete,
+      })> _chromeNotifier;
+
+  ValueListenable<({int remainingSeconds, double progress})>
+      get countdownListenable => _countdownNotifier;
+
+  ValueListenable<
+      ({
+        bool isRunning,
+        bool isPaused,
+        bool isFinished,
+        int presetSeconds,
+        bool autoStartOnSetComplete,
+      })> get chromeListenable => _chromeNotifier;
 
   int get presetSeconds => _presetSeconds;
   int get remainingSeconds => _remainingSeconds;
@@ -173,6 +214,17 @@ class RestTimerController extends ChangeNotifier {
 
   void _safeNotify() {
     if (!_disposed) {
+      _countdownNotifier.value = (
+        remainingSeconds: _remainingSeconds,
+        progress: progress,
+      );
+      _chromeNotifier.value = (
+        isRunning: _isRunning,
+        isPaused: _isPaused,
+        isFinished: _isFinished,
+        presetSeconds: _presetSeconds,
+        autoStartOnSetComplete: _autoStartOnSetComplete,
+      );
       notifyListeners();
     }
   }
@@ -181,6 +233,8 @@ class RestTimerController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancelTimer();
+    _countdownNotifier.dispose();
+    _chromeNotifier.dispose();
     super.dispose();
   }
 }
@@ -215,229 +269,253 @@ class RestTimerModule extends StatelessWidget {
         (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
             .withValues(alpha: isDark ? 0.85 : 0.55);
 
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final bool isFinished = controller.isFinished;
-        final bool isRunning = controller.isRunning;
-        final bool isPaused = controller.isPaused;
+    return RepaintBoundary(
+      child: ValueListenableBuilder<
+          ({
+            bool isRunning,
+            bool isPaused,
+            bool isFinished,
+            int presetSeconds,
+            bool autoStartOnSetComplete,
+          })>(
+        valueListenable: controller.chromeListenable,
+        builder: (context, chrome, _) {
+          final bool isFinished = chrome.isFinished;
+          final bool isRunning = chrome.isRunning;
+          final bool isPaused = chrome.isPaused;
 
-        final String statusLabel = isFinished
-            ? l10n.restTimerStatusDone
-            : isRunning
-                ? l10n.restTimerStatusResting
-                : isPaused
-                    ? l10n.restTimerStatusPaused
-                    : l10n.restTimerStatusReady;
+          final String statusLabel = isFinished
+              ? l10n.restTimerStatusDone
+              : isRunning
+                  ? l10n.restTimerStatusResting
+                  : isPaused
+                      ? l10n.restTimerStatusPaused
+                      : l10n.restTimerStatusReady;
 
-        final Color baseAccent = accentColor ??
-            (isLiveExecution
-                ? instrument.executionAccent
-                : instrument.workingAura);
+          final Color baseAccent = accentColor ??
+              (isLiveExecution
+                  ? instrument.executionAccent
+                  : instrument.workingAura);
 
-        final Color statusAccent = isFinished
-            ? instrument.successColor
-            : isPaused
-                ? instrument.moderateEffortColor
-                : baseAccent;
+          final Color statusAccent = isFinished
+              ? instrument.successColor
+              : isPaused
+                  ? instrument.moderateEffortColor
+                  : baseAccent;
 
-        final progressBar = ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: SizedBox(
-            height: 4,
-            width: double.infinity,
-            child: ColoredBox(
-              color: scheme.onSurface.withValues(alpha: isDark ? 0.12 : 0.08),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: disableAnimations
-                    ? FractionallySizedBox(
-                        widthFactor: controller.progress,
-                        child: ColoredBox(color: statusAccent),
-                      )
-                    : AnimatedFractionallySizedBox(
-                        duration: InstrumentMotion.snappyDuration,
-                        curve: InstrumentMotion.snappyClampedCurve,
-                        widthFactor: controller.progress,
-                        child: ColoredBox(color: statusAccent),
-                      ),
+          final countdownStyle = InstrumentTheme.tabular(
+            (theme.textTheme.headlineMedium ?? const TextStyle(fontSize: 28))
+                .copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: isFinished ? instrument.successColor : scheme.onSurface,
+            ),
+          );
+
+          final progressBar = ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 4,
+              width: double.infinity,
+              child: ColoredBox(
+                color:
+                    scheme.onSurface.withValues(alpha: isDark ? 0.12 : 0.08),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ValueListenableBuilder<
+                      ({int remainingSeconds, double progress})>(
+                    valueListenable: controller.countdownListenable,
+                    builder: (context, countdown, fillChild) {
+                      return disableAnimations
+                          ? FractionallySizedBox(
+                              widthFactor: countdown.progress,
+                              child: fillChild,
+                            )
+                          : AnimatedFractionallySizedBox(
+                              duration: InstrumentMotion.snappyDuration,
+                              curve: InstrumentMotion.snappyClampedCurve,
+                              widthFactor: countdown.progress,
+                              child: fillChild,
+                            );
+                    },
+                    child: ColoredBox(color: statusAccent),
+                  ),
+                ),
               ),
             ),
-          ),
-        );
+          );
 
-        return InstrumentSurface(
-          key: const ValueKey('rest_timer_module'),
-          tier: GlassTier.card,
-          accentColor: statusAccent,
-          borderRadius: BorderRadius.circular(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  dimensions.cardPadding,
-                  14,
-                  dimensions.cardPadding,
-                  12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      runSpacing: 8,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.restTimerEyebrow,
-                              style: InstrumentTheme.microLabel(
-                                context,
+          return InstrumentSurface(
+            key: const ValueKey('rest_timer_module'),
+            tier: GlassTier.card,
+            accentColor: statusAccent,
+            borderRadius: BorderRadius.circular(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    dimensions.cardPadding,
+                    14,
+                    dimensions.cardPadding,
+                    12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.restTimerEyebrow,
+                                style: InstrumentTheme.microLabel(
+                                  context,
+                                  color: statusAccent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              ValueListenableBuilder<
+                                  ({int remainingSeconds, double progress})>(
+                                valueListenable: controller.countdownListenable,
+                                builder: (context, countdown, _) {
+                                  return Text(
+                                    RestTimerController.formatSeconds(
+                                      countdown.remainingSeconds,
+                                    ),
+                                    key: const ValueKey('rest_timer_countdown'),
+                                    style: countdownStyle,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              InstrumentStatusPill(
+                                key: const ValueKey('rest_timer_status'),
+                                label: statusLabel,
+                                icon: isFinished
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.timer_outlined,
                                 color: statusAccent,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              controller.formattedRemaining,
-                              key: const ValueKey('rest_timer_countdown'),
-                              style: InstrumentTheme.tabular(
-                                (theme.textTheme.headlineMedium ??
-                                        const TextStyle(fontSize: 28))
-                                    .copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                  color: isFinished
-                                      ? instrument.successColor
-                                      : scheme.onSurface,
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                child: InstrumentSelectablePill(
+                                  key: const ValueKey(
+                                    'rest_timer_autostart_toggle',
+                                  ),
+                                  label: chrome.autoStartOnSetComplete
+                                      ? l10n.restTimerAutoOn
+                                      : l10n.restTimerAutoOff,
+                                  icon: Icons.bolt_rounded,
+                                  selected: chrome.autoStartOnSetComplete,
+                                  bordered: false,
+                                  accentColor: statusAccent,
+                                  onTap: controller.toggleAutoStart,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            InstrumentStatusPill(
-                              key: const ValueKey('rest_timer_status'),
-                              label: statusLabel,
-                              icon: isFinished
-                                  ? Icons.check_circle_outline_rounded
-                                  : Icons.timer_outlined,
-                              color: statusAccent,
-                            ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              child: InstrumentSelectablePill(
-                                key: const ValueKey(
-                                  'rest_timer_autostart_toggle',
-                                ),
-                                label: controller.autoStartOnSetComplete
-                                    ? l10n.restTimerAutoOn
-                                    : l10n.restTimerAutoOff,
-                                icon: Icons.bolt_rounded,
-                                selected: controller.autoStartOnSetComplete,
-                                bordered: false,
-                                accentColor: statusAccent,
-                                onTap: controller.toggleAutoStart,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    progressBar,
-                  ],
-                ),
-              ),
-              Container(height: 1, color: hairline),
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: dimensions.cardPadding,
-                  vertical: 8,
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: presets.map((seconds) {
-                    final selected = controller.presetSeconds == seconds;
-                    return ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
+                            ],
+                          ),
+                        ],
                       ),
-                      child: InstrumentSelectablePill(
-                        key: ValueKey('rest_timer_preset_${seconds}s'),
-                        label: '${seconds}s',
-                        selected: selected,
-                        bordered: false,
+                      const SizedBox(height: 10),
+                      progressBar,
+                    ],
+                  ),
+                ),
+                Container(height: 1, color: hairline),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: dimensions.cardPadding,
+                    vertical: 8,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: presets.map((seconds) {
+                      final selected = chrome.presetSeconds == seconds;
+                      return ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        child: InstrumentSelectablePill(
+                          key: ValueKey('rest_timer_preset_${seconds}s'),
+                          label: '${seconds}s',
+                          selected: selected,
+                          bordered: false,
+                          accentColor: statusAccent,
+                          onTap: () => controller.selectPreset(seconds),
+                        ),
+                      );
+                    }).toList(growable: false),
+                  ),
+                ),
+                Container(height: 1, color: hairline),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    dimensions.cardPadding,
+                    10,
+                    dimensions.cardPadding,
+                    12,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _RestControlPill(
+                        key: const ValueKey('rest_timer_minus_15'),
+                        label: '-15s',
+                        onTap: () => controller.adjustBy(-15),
+                      ),
+                      _RestControlPill(
+                        key: const ValueKey('rest_timer_toggle'),
+                        label: isRunning
+                            ? l10n.restTimerPause
+                            : l10n.restTimerStart,
+                        icon: isRunning
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        emphasized: true,
                         accentColor: statusAccent,
-                        onTap: () => controller.selectPreset(seconds),
+                        onTap: controller.toggleStartPause,
                       ),
-                    );
-                  }).toList(growable: false),
+                      _RestControlPill(
+                        key: const ValueKey('rest_timer_plus_15'),
+                        label: '+15s',
+                        onTap: () => controller.adjustBy(15),
+                      ),
+                      _RestControlPill(
+                        key: const ValueKey('rest_timer_reset'),
+                        label: l10n.resetLabel,
+                        icon: Icons.refresh_rounded,
+                        onTap: controller.reset,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Container(height: 1, color: hairline),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  dimensions.cardPadding,
-                  10,
-                  dimensions.cardPadding,
-                  12,
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _RestControlPill(
-                      key: const ValueKey('rest_timer_minus_15'),
-                      label: '-15s',
-                      onTap: () => controller.adjustBy(-15),
-                    ),
-                    _RestControlPill(
-                      key: const ValueKey('rest_timer_toggle'),
-                      label: isRunning
-                          ? l10n.restTimerPause
-                          : l10n.restTimerStart,
-                      icon: isRunning
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      emphasized: true,
-                      accentColor: statusAccent,
-                      onTap: controller.toggleStartPause,
-                    ),
-                    _RestControlPill(
-                      key: const ValueKey('rest_timer_plus_15'),
-                      label: '+15s',
-                      onTap: () => controller.adjustBy(15),
-                    ),
-                    _RestControlPill(
-                      key: const ValueKey('rest_timer_reset'),
-                      label: l10n.resetLabel,
-                      icon: Icons.refresh_rounded,
-                      onTap: controller.reset,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -287,7 +287,7 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
                   : const BoxConstraints(),
               child: SizedBox(
                 height: dimensions.headerHeight,
-                child: BackdropGroup(
+                child: StableBackdropGroup(
                   child: CustomMultiChildLayout(
                     delegate: _HeaderLayoutDelegate(centerTitle: centerTitle),
                     children: [
