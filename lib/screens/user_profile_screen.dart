@@ -28,7 +28,9 @@ import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
-import 'package:workout_app/widgets/activity_heatmap_colors.dart';
+import 'package:workout_app/models/user_stats.dart' show DayActivity;
+import 'package:workout_app/widgets/activity_heatmap.dart';
+export 'package:workout_app/models/user_stats.dart' show DayActivity;
 import 'package:workout_app/providers/profile_screen_sections_provider.dart';
 import '../widgets/user_profile_view.dart';
 
@@ -130,13 +132,6 @@ class UserStats {
     completedSessions: [],
     maxDayVolume: 0,
   );
-}
-
-class DayActivity {
-  final int sessionCount;
-  final double volume;
-
-  const DayActivity({required this.sessionCount, required this.volume});
 }
 
 Future<Map<String, dynamic>> _buildProfileChatContext() async {
@@ -984,159 +979,12 @@ class UserProfileScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _buildActivityGrid(context, stats.activityMap, stats.maxDayVolume),
-        const SizedBox(height: 8),
-        _buildActivityLegend(context, stats.maxDayVolume),
-      ],
-    );
-  }
-
-  Widget _buildActivityGrid(
-    BuildContext context,
-    Map<DateTime, DayActivity> activityMap,
-    double maxVolume,
-  ) {
-    final today = DateTime.now();
-    final endDate = DateTime(today.year, today.month, today.day);
-
-    final endWeekStart = endDate.subtract(Duration(days: endDate.weekday - 1));
-    final startWeekStart = endWeekStart.subtract(
-      Duration(days: (kActivityWeeks - 1) * 7),
-    );
-
-    final weeks = <List<DateTime>>[];
-    for (int w = 0; w < kActivityWeeks; w++) {
-      final weekStart = startWeekStart.add(Duration(days: w * 7));
-      final weekDays = <DateTime>[];
-      for (int d = 0; d < 7; d++) {
-        weekDays.add(weekStart.add(Duration(days: d)));
-      }
-      weeks.add(weekDays);
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: weeks.map((weekDays) {
-          String label = '';
-          for (final d in weekDays) {
-            if (d.day == 1) {
-              label = DateFormat('MMM').format(d);
-              break;
-            }
-          }
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 12,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    textAlign: TextAlign.center,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                for (final date in weekDays)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Builder(
-                      builder: (_) {
-                        final normalized = DateTime(
-                          date.year,
-                          date.month,
-                          date.day,
-                        );
-                        final dayActivity = _getActivityForDate(
-                          activityMap,
-                          normalized,
-                        );
-                        final volume = dayActivity?.volume ?? 0;
-                        final color = ActivityHeatmapColors.forVolume(context, volume, maxVolume);
-                        return Tooltip(
-                          message: dayActivity != null
-                              ? '${DateFormat('MMM d').format(date)}\n${dayActivity.sessionCount} session(s)\n${volume.toStringAsFixed(0)} kg'
-                              : '${DateFormat('MMM d').format(date)}\nNo activity',
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  DayActivity? _getActivityForDate(
-    Map<DateTime, DayActivity> map,
-    DateTime date,
-  ) {
-    for (final entry in map.entries) {
-      final d = entry.key;
-      if (d.year == date.year && d.month == date.month && d.day == date.day) {
-        return entry.value;
-      }
-    }
-    return null;
-  }
-
-  Widget _buildActivityLegend(BuildContext context, double maxVolume) {
-    final l10n = AppLocalizations.of(context);
-    final colors = ActivityHeatmapColors.palette(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          l10n.less,
-          style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(width: 4),
-        _legendBox(colors[0]),
-        const SizedBox(width: 2),
-        _legendBox(colors[1]),
-        const SizedBox(width: 2),
-        _legendBox(colors[2]),
-        const SizedBox(width: 2),
-        _legendBox(colors[3]),
-        const SizedBox(width: 2),
-        _legendBox(colors[4]),
-        const SizedBox(width: 4),
-        Text(
-          l10n.more,
-          style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ActivityHeatmap(
+          activityMap: stats.activityMap,
+          maxVolume: stats.maxDayVolume,
+          weeks: kActivityWeeks,
         ),
       ],
-    );
-  }
-
-  Widget _legendBox(Color color) {
-    return Container(
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
-      ),
     );
   }
 
@@ -1281,6 +1129,38 @@ class _UserHistoryAnalyticsSectionState
   final List<_ProfileAnalyticsSeriesConfig> _seriesConfigs =
       <_ProfileAnalyticsSeriesConfig>[];
   int _nextSeriesId = 1;
+  Map<int, String> _fallbackExerciseLabels = const <int, String>{};
+  bool _hasLoadedFallbackExercises = false;
+
+  Future<void> _ensureFallbackExercisesLoaded(
+    Map<String, dynamic>? meta,
+  ) async {
+    final metaLabels = meta?['exercise_labels'];
+    final hasMetaExercises = metaLabels is Map && metaLabels.isNotEmpty;
+    if (hasMetaExercises || _hasLoadedFallbackExercises) return;
+    _hasLoadedFallbackExercises = true;
+    try {
+      final defs = await ref
+          .read(sl.exerciseServiceProvider)
+          .getExerciseDefinitions(limit: 500);
+      if (!mounted) return;
+      final map = <int, String>{};
+      for (final def in defs) {
+        final id = def.id;
+        final name = def.name.trim();
+        if (id != null && name.isNotEmpty) {
+          map[id] = name;
+        }
+      }
+      if (map.isNotEmpty) {
+        setState(() {
+          _fallbackExerciseLabels = map;
+        });
+      }
+    } catch (_) {
+      _hasLoadedFallbackExercises = false;
+    }
+  }
 
   void _ensureDefaultSeries() {
     if (_seriesConfigs.isNotEmpty) return;
@@ -1359,7 +1239,15 @@ class _UserHistoryAnalyticsSectionState
         }
       }
     }
-    final out = ids.toList()..sort();
+    if (ids.isEmpty && _fallbackExerciseLabels.isNotEmpty) {
+      ids.addAll(_fallbackExerciseLabels.keys);
+    }
+    final out = ids.toList()
+      ..sort(
+        (a, b) => _layerKeyLabel('exercise:$a', meta).toLowerCase().compareTo(
+          _layerKeyLabel('exercise:$b', meta).toLowerCase(),
+        ),
+      );
     return out;
   }
 
@@ -1394,17 +1282,23 @@ class _UserHistoryAnalyticsSectionState
 
     if (kind == 'exercise') {
       final labels = meta?['exercise_labels'];
+      final id = int.tryParse(raw);
       if (labels is Map) {
         final byString = labels[raw];
         if (byString is String && byString.trim().isNotEmpty) {
           return byString.trim();
         }
-        final id = int.tryParse(raw);
         if (id != null) {
           final byInt = labels[id];
           if (byInt is String && byInt.trim().isNotEmpty) {
             return byInt.trim();
           }
+        }
+      }
+      if (id != null) {
+        final fallback = _fallbackExerciseLabels[id];
+        if (fallback != null && fallback.trim().isNotEmpty) {
+          return fallback.trim();
         }
       }
       return 'Exercise #$raw';
@@ -1526,6 +1420,8 @@ class _UserHistoryAnalyticsSectionState
     final meta = resp?.meta is Map<String, dynamic>
         ? (resp!.meta as Map<String, dynamic>)
         : null;
+    await _ensureFallbackExercisesLoaded(meta);
+    if (!mounted) return;
     final initialMetric = initial?.metric ?? 'volume_sum';
     final initialExerciseIds = Set<int>.from(
       initial?.exerciseIds ?? const <int>{},
@@ -1536,6 +1432,7 @@ class _UserHistoryAnalyticsSectionState
 
     final allExerciseIds = _availableExerciseIdsFromMeta(meta);
     final allMuscles = _availableMusclesFromMeta(meta);
+    var exerciseQuery = '';
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1548,11 +1445,24 @@ class _UserHistoryAnalyticsSectionState
 
         return StatefulBuilder(
           builder: (ctx2, setStateDialog) {
+            final trimmedQuery = exerciseQuery.trim().toLowerCase();
+            final filteredExerciseIds = trimmedQuery.isEmpty
+                ? allExerciseIds
+                : allExerciseIds
+                      .where(
+                        (id) => _layerKeyLabel(
+                          'exercise:$id',
+                          meta,
+                        ).toLowerCase().contains(trimmedQuery),
+                      )
+                      .toList(growable: false);
+
             Widget buildMultiSelect<T>({
               required String title,
               required List<T> options,
               required Set<T> selected,
               required String Function(T) labelOf,
+              Widget? header,
             }) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1562,6 +1472,10 @@ class _UserHistoryAnalyticsSectionState
                     title,
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  if (header != null) ...[
+                    const SizedBox(height: 6),
+                    header,
+                  ],
                   const SizedBox(height: 6),
                   if (options.isEmpty)
                     Text(
@@ -1638,9 +1552,22 @@ class _UserHistoryAnalyticsSectionState
                     ),
                     buildMultiSelect<int>(
                       title: AppLocalizations.of(ctx2).planDetailExercisesTitle,
-                      options: allExerciseIds,
+                      options: filteredExerciseIds,
                       selected: selectedExerciseIds,
                       labelOf: (id) => _layerKeyLabel('exercise:$id', meta),
+                      header: allExerciseIds.length > 6
+                          ? TextField(
+                              decoration: InputDecoration(
+                                isDense: true,
+                                prefixIcon: const Icon(Icons.search, size: 18),
+                                hintText: AppLocalizations.of(
+                                  ctx2,
+                                ).exerciseSearchLabel,
+                              ),
+                              onChanged: (v) =>
+                                  setStateDialog(() => exerciseQuery = v),
+                            )
+                          : null,
                     ),
                     buildMultiSelect<String>(
                       title: AppLocalizations.of(ctx2).musclesTitle,

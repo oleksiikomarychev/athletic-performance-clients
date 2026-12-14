@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
@@ -266,7 +267,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                           () => _datePickerExpanded = !_datePickerExpanded,
                         ),
                         icon: AnimatedRotation(
-                          duration: const Duration(milliseconds: 200),
+                          duration: InstrumentMotion.effectiveDuration(
+                            context,
+                            InstrumentMotion.snappyDuration,
+                          ),
+                          curve: InstrumentMotion.snappyClampedCurve,
                           turns: _datePickerExpanded ? 0.5 : 0,
                           child: const Icon(Icons.keyboard_arrow_down_rounded),
                         ),
@@ -275,8 +280,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ],
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
+                  duration: InstrumentMotion.effectiveDuration(
+                    context,
+                    InstrumentMotion.routeDuration,
+                  ),
+                  curve: InstrumentMotion.routeCurve,
                   alignment: Alignment.topCenter,
                   child: _datePickerExpanded
                       ? Padding(

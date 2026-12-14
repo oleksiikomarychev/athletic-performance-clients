@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
@@ -315,11 +316,16 @@ Future<T?> showInstrumentDialog<T>({
     'Provide either actions or actionsBuilder to showInstrumentDialog.',
   );
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  return showDialog<T>(
+  final reducedMotion = InstrumentMotion.isReducedMotion(context);
+  return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
-    builder: (dialogContext) => InstrumentDialog(
+    transitionDuration: reducedMotion
+        ? Duration.zero
+        : InstrumentMotion.sheetDuration,
+    pageBuilder: (dialogContext, _, _) => InstrumentDialog(
       title: title,
       eyebrow: eyebrow,
       message: message,
@@ -329,6 +335,30 @@ Future<T?> showInstrumentDialog<T>({
           : (actions ?? const []),
       accentColor: accentColor,
     ),
+    transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
+      if (reducedMotion || InstrumentMotion.isReducedMotion(dialogContext)) {
+        return child;
+      }
+      final scaleAnimation = Tween<double>(begin: 0.94, end: 1.0).animate(
+        CurvedAnimation(
+          parent: animation,
+          curve: InstrumentMotion.sheetCurve,
+          reverseCurve: Curves.easeInCubic,
+        ),
+      );
+      final fadeAnimation = CurvedAnimation(
+        parent: animation,
+        curve: InstrumentMotion.sheetFadeCurve,
+        reverseCurve: Curves.easeIn,
+      );
+      return FadeTransition(
+        opacity: fadeAnimation,
+        child: ScaleTransition(
+          scale: scaleAnimation,
+          child: child,
+        ),
+      );
+    },
   );
 }
 

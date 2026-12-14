@@ -105,7 +105,7 @@ class ChatController extends StateNotifier<ChatState> {
   final bool enablePersistence;
   StreamSubscription<ChatEvent>? _eventSubscription;
   StreamSubscription<ChatConnectionState>? _connectionSubscription;
-  bool _historyCleared = false;
+  int _historyEpoch = 0;
   bool _isDisposed = false;
 
   Future<void> sendMessage(String content) async {
@@ -131,7 +131,7 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> clearHistory() async {
-    _historyCleared = true;
+    _historyEpoch++;
     state = state.copyWith(
       messages: const <ChatMessage>[],
       lastMassEditResult: null,
@@ -179,10 +179,12 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> _restorePersistedHistory() async {
+    final epoch = _historyEpoch;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (epoch != _historyEpoch || _isDisposed || !mounted) return;
       final raw = prefs.getString(chatHistoryPrefsKey);
-      if (raw == null || raw.isEmpty || _historyCleared || _isDisposed || !mounted) {
+      if (raw == null || raw.isEmpty) {
         return;
       }
       final decoded = jsonDecode(raw);
@@ -195,7 +197,7 @@ class ChatController extends StateNotifier<ChatState> {
           restored.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
         }
       }
-      if (restored.isEmpty || _historyCleared || _isDisposed || !mounted) {
+      if (restored.isEmpty || epoch != _historyEpoch || _isDisposed || !mounted) {
         return;
       }
       final trimmed = restored.length > maxPersistedMessages
@@ -215,14 +217,17 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> _persistHistory(List<ChatMessage> messages) async {
+    final epoch = _historyEpoch;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (epoch != _historyEpoch || _isDisposed) return;
       final toStore = messages.length > maxPersistedMessages
           ? messages.sublist(messages.length - maxPersistedMessages)
           : messages;
       final encoded = jsonEncode(
         toStore.map((m) => m.toJson()).toList(growable: false),
       );
+      if (epoch != _historyEpoch || _isDisposed) return;
       await prefs.setString(chatHistoryPrefsKey, encoded);
     } catch (_) {}
   }

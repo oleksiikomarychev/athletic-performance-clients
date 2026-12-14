@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/providers/chat_provider.dart';
@@ -26,16 +28,74 @@ class AssistantChatOverlay extends StatefulWidget {
   State<AssistantChatOverlay> createState() => _AssistantChatOverlayState();
 }
 
-class _AssistantChatOverlayState extends State<AssistantChatOverlay> {
+class _AssistantChatOverlayState extends State<AssistantChatOverlay>
+    with SingleTickerProviderStateMixin {
+  static const double _kDismissProgressThreshold = 0.72;
+  static const double _kDismissVelocityThreshold = -1.2;
+
+  late final AnimationController _controller;
   bool _seeded = false;
+  bool _isDismissingFromDrag = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController.unbounded(
+      vsync: this,
+      value: widget.visible ? 1.0 : 0.0,
+    )..addStatusListener(_handleAnimationStatus);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_handleAnimationStatus);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if ((status == AnimationStatus.completed ||
+            status == AnimationStatus.dismissed) &&
+        !widget.visible &&
+        _controller.value <= 0.001) {
+      _controller.value = 0.0;
+      if (mounted) {
+        setState(() {});
+      }
+    }
+  }
+
+  void _animateWithSpring(double target, {double? velocity}) {
+    final simulation = InstrumentMotion.simulation(
+      spring: InstrumentMotion.sheet,
+      from: _controller.value,
+      to: target,
+      velocity: velocity ?? _controller.velocity,
+    );
+    _controller.animateWith(simulation);
+  }
 
   @override
   void didUpdateWidget(covariant AssistantChatOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.visible && widget.visible) {
+      _isDismissingFromDrag = false;
       _trySeedChat();
-    } else if (!widget.visible) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _controller.value = 1.0;
+      } else {
+        _animateWithSpring(1.0);
+      }
+    } else if (oldWidget.visible && !widget.visible) {
       _seeded = false;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _isDismissingFromDrag = false;
+        _controller.value = 0.0;
+      } else if (_isDismissingFromDrag) {
+        _isDismissingFromDrag = false;
+      } else {
+        _animateWithSpring(0.0);
+      }
     }
   }
 
@@ -71,63 +131,180 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay> {
     });
   }
 
+  void _handleDragUpdate(double delta, double dismissExtent) {
+    if (!widget.visible || dismissExtent <= 0) return;
+    _isDismissingFromDrag = false;
+    _controller.value = (_controller.value - delta / dismissExtent).clamp(
+      0.0,
+      1.05,
+    );
+  }
+
+  void _handleDragEnd(DragEndDetails details, double dismissExtent) {
+    if (!widget.visible || dismissExtent <= 0) return;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final normalizedVelocity = -(details.primaryVelocity ?? 0.0) / dismissExtent;
+    final shouldDismiss =
+        _controller.value < _kDismissProgressThreshold ||
+        normalizedVelocity < _kDismissVelocityThreshold;
+
+    if (shouldDismiss) {
+      if (disableAnimations) {
+        _controller.value = 0.0;
+      } else {
+        _isDismissingFromDrag = true;
+        _animateWithSpring(0.0, velocity: normalizedVelocity);
+      }
+      widget.onClose();
+    } else {
+      if (disableAnimations) {
+        _controller.value = 1.0;
+      } else {
+        _animateWithSpring(1.0, velocity: normalizedVelocity);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!widget.visible) {
+    if (!widget.visible &&
+        _controller.value <= 0.001 &&
+        !_controller.isAnimating) {
       return const SizedBox.shrink();
     }
 
     final isWide = Responsive.isWide(context);
+    final screenSize = MediaQuery.sizeOf(context);
+    final dismissExtent = isWide
+        ? 460.0
+        : math.max(200.0, math.min(screenSize.height * 0.45, 360.0));
     final instrument = InstrumentTheme.of(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final scrimColor = Colors.black.withValues(alpha: isWide ? 0.28 : 0.34);
+    final baseScrimAlpha = isWide ? 0.28 : 0.34;
+    final baseBlurSigma = isWide ? 6.0 : 16.0;
 
-    final scrim = GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: widget.onClose,
-      child: disableAnimations
-          ? Container(color: scrimColor)
-          : BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: isWide ? 6 : 16,
-                sigmaY: isWide ? 6 : 16,
+    final dragHandle = GestureDetector(
+      key: const ValueKey('assistant_chat_drag_handle'),
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: isWide
+          ? null
+          : (details) => _handleDragUpdate(details.delta.dy, dismissExtent),
+      onVerticalDragEnd: isWide
+          ? null
+          : (details) => _handleDragEnd(details, dismissExtent),
+      onHorizontalDragUpdate: isWide
+          ? (details) => _handleDragUpdate(details.delta.dx, dismissExtent)
+          : null,
+      onHorizontalDragEnd: isWide
+          ? (details) => _handleDragEnd(details, dismissExtent)
+          : null,
+      child: SizedBox(
+        height: 48,
+        width: double.infinity,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: instrument.chromeMutedForegroundColor.withValues(
+                alpha: 0.45,
               ),
-              child: Container(color: scrimColor),
+              borderRadius: BorderRadius.circular(999),
             ),
+            child: const SizedBox(width: 36, height: 4),
+          ),
+        ),
+      ),
+    );
+
+    final panelSurface = InstrumentSurface(
+      tier: GlassTier.modal,
+      accentColor: instrument.workingAura,
+      borderRadius: BorderRadius.circular(24),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            dragHandle,
+            const Expanded(
+              child: ChatScreen(
+                embedded: true,
+                transparentBackground: true,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
 
     return Positioned.fill(
-      child: Stack(
-        children: [
-          Positioned.fill(child: scrim),
-          SafeArea(
-            child: Align(
-              alignment: isWide ? Alignment.centerRight : Alignment.center,
-              child: ConstrainedBox(
-                constraints: isWide
-                    ? const BoxConstraints(maxWidth: 460)
-                    : const BoxConstraints(),
-                child: Padding(
-                  padding: isWide
-                      ? const EdgeInsets.fromLTRB(12, 12, 16, 12)
-                      : const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  child: InstrumentSurface(
-                    tier: GlassTier.modal,
-                    accentColor: instrument.workingAura,
-                    borderRadius: BorderRadius.circular(24),
-                    child: const Material(
-                      type: MaterialType.transparency,
-                      child: ChatScreen(
-                        embedded: true,
-                        transparentBackground: true,
+      child: IgnorePointer(
+        ignoring: !widget.visible,
+        child: AnimatedBuilder(
+          animation: _controller,
+          child: panelSurface,
+          builder: (context, child) {
+            final progress = _controller.value;
+            final clampedProgress = progress.clamp(0.0, 1.0);
+            final scrimColor = Colors.black.withValues(
+              alpha: baseScrimAlpha * clampedProgress,
+            );
+            final blurSigma = disableAnimations
+                ? 0.0
+                : baseBlurSigma * clampedProgress;
+
+            final scrim = GestureDetector(
+              key: const ValueKey('assistant_chat_scrim'),
+              behavior: HitTestBehavior.translucent,
+              onTap: widget.onClose,
+              child: blurSigma <= 0.01
+                  ? Container(color: scrimColor)
+                  : BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: blurSigma,
+                        sigmaY: blurSigma,
+                      ),
+                      child: Container(color: scrimColor),
+                    ),
+            );
+
+            final translationOffset = isWide
+                ? Offset((1.0 - progress) * dismissExtent, 0.0)
+                : Offset(0.0, (1.0 - progress) * dismissExtent);
+            final scale = (0.96 + 0.04 * progress).clamp(0.92, 1.02);
+
+            return Stack(
+              children: [
+                Positioned.fill(child: scrim),
+                SafeArea(
+                  child: Align(
+                    alignment: isWide
+                        ? Alignment.centerRight
+                        : Alignment.center,
+                    child: ConstrainedBox(
+                      constraints: isWide
+                          ? const BoxConstraints(maxWidth: 460)
+                          : const BoxConstraints(),
+                      child: Padding(
+                        padding: isWide
+                            ? const EdgeInsets.fromLTRB(12, 12, 16, 12)
+                            : const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                        child: Opacity(
+                          opacity: clampedProgress,
+                          child: Transform.translate(
+                            offset: translationOffset,
+                            child: Transform.scale(
+                              scale: scale,
+                              child: child,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-        ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }

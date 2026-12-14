@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
@@ -255,8 +256,8 @@ class RestTimerModule extends StatelessWidget {
                         child: ColoredBox(color: statusAccent),
                       )
                     : AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOut,
+                        duration: InstrumentMotion.snappyDuration,
+                        curve: InstrumentMotion.snappyClampedCurve,
                         widthFactor: controller.progress,
                         child: ColoredBox(color: statusAccent),
                       ),

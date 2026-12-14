@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
@@ -241,9 +242,12 @@ class _MatrixCell extends StatelessWidget {
             ],
             const SizedBox(height: 5),
             AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
+              duration: InstrumentMotion.effectiveDuration(
+                context,
+                InstrumentMotion.snappyDuration,
+                suppressInLiveExecution: true,
+              ),
+              curve: InstrumentMotion.snappyClampedCurve,
               height: 2.5,
               width: isSelected ? 26 : 0,
               decoration: BoxDecoration(

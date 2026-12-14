@@ -6,7 +6,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/user_stats.dart';
 import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
-import 'package:workout_app/widgets/activity_heatmap_colors.dart';
+import 'package:workout_app/widgets/activity_heatmap.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
@@ -132,176 +132,13 @@ class ProfileActivitySection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            _ActivityGrid(
+            ActivityHeatmap(
               activityMap: stats.activityMap,
               maxVolume: stats.maxDayVolume,
               weeks: stats.weeks,
             ),
-            const SizedBox(height: 10),
-            _ActivityLegend(),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ActivityGrid extends StatelessWidget {
-  final Map<DateTime, DayActivity> activityMap;
-  final double maxVolume;
-  final int weeks;
-
-  const _ActivityGrid({
-    required this.activityMap,
-    required this.maxVolume,
-    required this.weeks,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
-    final scheme = Theme.of(context).colorScheme;
-    final today = DateTime.now();
-    final endDate = DateTime(today.year, today.month, today.day);
-    final endWeekStart = endDate.subtract(Duration(days: endDate.weekday - 1));
-    final startWeekStart = endWeekStart.subtract(
-      Duration(days: (weeks - 1) * 7),
-    );
-
-    final columns = <List<DateTime>>[];
-    for (int w = 0; w < weeks; w++) {
-      final weekStart = startWeekStart.add(Duration(days: w * 7));
-      columns.add(List.generate(7, (d) => weekStart.add(Duration(days: d))));
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: columns.map((weekDays) {
-          String label = '';
-          for (final d in weekDays) {
-            if (d.day == 1) {
-              label = DateFormat('MMM').format(d);
-              break;
-            }
-          }
-          return Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 12,
-                  child: Text(
-                    label,
-                    style: InstrumentTheme.tabular(
-                      TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    textAlign: TextAlign.center,
-                    softWrap: false,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                for (final date in weekDays)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Builder(
-                      builder: (_) {
-                        final day = DateTime(date.year, date.month, date.day);
-                        final dayActivity = _getActivityForDate(
-                          activityMap,
-                          day,
-                        );
-                        final volume = dayActivity?.volume ?? 0;
-                        final color = ActivityHeatmapColors.forVolume(
-                          context,
-                          volume,
-                          maxVolume,
-                        );
-                        return Tooltip(
-                          message: dayActivity != null
-                              ? '${DateFormat('MMM d', locale).format(date)}\n${l10n.sessionsCount(dayActivity.sessionCount)}\n${volume.toStringAsFixed(0)} kg'
-                              : '${DateFormat('MMM d', locale).format(date)}\n${l10n.noActivity}',
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  DayActivity? _getActivityForDate(
-    Map<DateTime, DayActivity> map,
-    DateTime date,
-  ) {
-    for (final entry in map.entries) {
-      final d = entry.key;
-      if (d.year == date.year && d.month == date.month && d.day == date.day) {
-        return entry.value;
-      }
-    }
-    return null;
-  }
-}
-
-class _ActivityLegend extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = ActivityHeatmapColors.palette(context);
-    final onSurfaceVariant = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          l10n.less,
-          style: TextStyle(fontSize: 10, color: onSurfaceVariant),
-        ),
-        const SizedBox(width: 4),
-        for (var i = 0; i < colors.length; i++) ...[
-          if (i > 0) const SizedBox(width: 2),
-          _LegendBox(colors[i]),
-        ],
-        const SizedBox(width: 4),
-        Text(
-          l10n.more,
-          style: TextStyle(fontSize: 10, color: onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-}
-
-class _LegendBox extends StatelessWidget {
-  final Color color;
-  const _LegendBox(this.color);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
       ),
     );
   }
