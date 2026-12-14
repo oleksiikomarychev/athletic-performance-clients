@@ -385,7 +385,7 @@ void main() {
     );
 
     testWidgets(
-      'AmbientScaffoldShell applies top ShaderMask feathering only on inset devices outside appBar',
+      'AmbientScaffoldShell renders body directly without full-screen ShaderMask saveLayer',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 844));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -410,14 +410,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.byType(ShaderMask), findsOneWidget);
-        expect(
-          find.ancestor(
-            of: find.byType(PrimaryAppBar),
-            matching: find.byType(ShaderMask),
-          ),
-          findsNothing,
-        );
+        expect(find.byType(ShaderMask), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

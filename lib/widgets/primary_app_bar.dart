@@ -12,6 +12,7 @@ class DetachedGlassOrb extends StatelessWidget {
   final Color? fillColor;
   final Color? borderColor;
   final double visualSize;
+  final BackdropKey? backdropKey;
 
   const DetachedGlassOrb({
     super.key,
@@ -19,6 +20,7 @@ class DetachedGlassOrb extends StatelessWidget {
     this.fillColor,
     this.borderColor,
     this.visualSize = 40,
+    this.backdropKey,
   });
 
   @override
@@ -37,6 +39,7 @@ class DetachedGlassOrb extends StatelessWidget {
               height: visualSize,
               fillColor: fillColor,
               borderColor: borderColor,
+              backdropKey: backdropKey,
               child: const SizedBox.expand(),
             ),
           ),
@@ -59,6 +62,7 @@ class FloatingTitleCapsule extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? fillColor;
   final Color? borderColor;
+  final BackdropKey? backdropKey;
 
   const FloatingTitleCapsule({
     super.key,
@@ -66,6 +70,7 @@ class FloatingTitleCapsule extends StatelessWidget {
     this.onTap,
     this.fillColor,
     this.borderColor,
+    this.backdropKey,
   });
 
   @override
@@ -77,6 +82,7 @@ class FloatingTitleCapsule extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       fillColor: fillColor,
       borderColor: borderColor,
+      backdropKey: backdropKey,
       child: child,
     );
 
@@ -281,28 +287,30 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
                   : const BoxConstraints(),
               child: SizedBox(
                 height: dimensions.headerHeight,
-                child: CustomMultiChildLayout(
-                  delegate: _HeaderLayoutDelegate(centerTitle: centerTitle),
-                  children: [
-                    if (resolvedLeading != null)
-                      LayoutId(
-                        id: _HeaderSlot.leading,
-                        child: resolvedLeading,
-                      ),
-                    if (resolvedTitle != null)
-                      LayoutId(
-                        id: _HeaderSlot.title,
-                        child: resolvedTitle,
-                      ),
-                    if (wrappedActions.isNotEmpty)
-                      LayoutId(
-                        id: _HeaderSlot.actions,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: wrappedActions,
+                child: BackdropGroup(
+                  child: CustomMultiChildLayout(
+                    delegate: _HeaderLayoutDelegate(centerTitle: centerTitle),
+                    children: [
+                      if (resolvedLeading != null)
+                        LayoutId(
+                          id: _HeaderSlot.leading,
+                          child: resolvedLeading,
                         ),
-                      ),
-                  ],
+                      if (resolvedTitle != null)
+                        LayoutId(
+                          id: _HeaderSlot.title,
+                          child: resolvedTitle,
+                        ),
+                      if (wrappedActions.isNotEmpty)
+                        LayoutId(
+                          id: _HeaderSlot.actions,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: wrappedActions,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

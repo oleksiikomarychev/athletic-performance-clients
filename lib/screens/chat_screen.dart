@@ -58,6 +58,19 @@ class _CommandTriggerInfo {
   final int startIndex;
   final int endIndex;
   final String query;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is _CommandTriggerInfo &&
+        other.trigger == trigger &&
+        other.startIndex == startIndex &&
+        other.endIndex == endIndex &&
+        other.query == query;
+  }
+
+  @override
+  int get hashCode => Object.hash(trigger, startIndex, endIndex, query);
 }
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
@@ -623,6 +636,7 @@ void _scrollToBottom() {
 
   void _handleInputChanged() {
     final nextTrigger = _detectCommandTrigger();
+    if (nextTrigger == _activeTrigger) return;
     if (mounted) {
       setState(() {
         _activeTrigger = nextTrigger;

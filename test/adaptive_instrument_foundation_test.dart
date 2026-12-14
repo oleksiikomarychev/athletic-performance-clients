@@ -512,13 +512,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('InstrumentSurface applies BackdropFilter for hero/modal/chrome and skips blur for card, disableAnimations, and liveExecution', (tester) async {
+    testWidgets('InstrumentSurface applies BackdropFilter for modal/chrome and skips blur for hero, card, and disableAnimations', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkTheme(),
           home: const Scaffold(
             body: Column(
               children: [
+                InstrumentSurface(
+                  tier: GlassTier.chrome,
+                  child: Text('Chrome Glass'),
+                ),
+                InstrumentSurface(
+                  tier: GlassTier.modal,
+                  child: Text('Modal Glass'),
+                ),
                 InstrumentSurface(
                   tier: GlassTier.hero,
                   child: Text('Hero Glass'),
@@ -535,10 +543,24 @@ void main() {
 
       expect(
         find.ancestor(
-          of: find.text('Hero Glass'),
+          of: find.text('Chrome Glass'),
           matching: find.byType(BackdropFilter),
         ),
         findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Modal Glass'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Hero Glass'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
       );
       expect(
         find.ancestor(
@@ -548,7 +570,7 @@ void main() {
         findsNothing,
       );
 
-      // Under disableAnimations, hero skips BackdropFilter too.
+      // Under disableAnimations, chrome/modal skip BackdropFilter too.
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkTheme(),
@@ -556,8 +578,8 @@ void main() {
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
               body: InstrumentSurface(
-                tier: GlassTier.hero,
-                child: Text('Hero Reduced'),
+                tier: GlassTier.chrome,
+                child: Text('Chrome Reduced'),
               ),
             ),
           ),
@@ -565,7 +587,7 @@ void main() {
       );
       expect(
         find.ancestor(
-          of: find.text('Hero Reduced'),
+          of: find.text('Chrome Reduced'),
           matching: find.byType(BackdropFilter),
         ),
         findsNothing,

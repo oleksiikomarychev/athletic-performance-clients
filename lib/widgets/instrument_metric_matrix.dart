@@ -116,32 +116,28 @@ class InstrumentMetricMatrix extends StatelessWidget {
     required Color hairline,
     required Color activeAccent,
   }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < rowCells.length; i++) ...[
-            if (i > 0)
-              Center(
-                child: Container(
-                  width: 1,
-                  height: 36,
-                  color: hairline,
-                ),
-              ),
-            Expanded(
-              child: _MatrixCell(
-                data: rowCells[i],
-                isSelected: selectedSlot == rowCells[i].slot,
-                activeAccent: activeAccent,
-                onTap: onSelectSlot != null
-                    ? () => onSelectSlot!(rowCells[i].slot)
-                    : null,
-              ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        for (int i = 0; i < rowCells.length; i++) ...[
+          if (i > 0)
+            Container(
+              width: 1,
+              height: 36,
+              color: hairline,
             ),
-          ],
+          Expanded(
+            child: _MatrixCell(
+              data: rowCells[i],
+              isSelected: selectedSlot == rowCells[i].slot,
+              activeAccent: activeAccent,
+              onTap: onSelectSlot != null
+                  ? () => onSelectSlot!(rowCells[i].slot)
+                  : null,
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

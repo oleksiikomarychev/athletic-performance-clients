@@ -44,6 +44,7 @@ class InstrumentSurface extends StatelessWidget {
   final double? height;
   final VoidCallback? onTap;
   final bool topBorderOnly;
+  final BackdropKey? backdropKey;
 
   const InstrumentSurface({
     super.key,
@@ -62,6 +63,7 @@ class InstrumentSurface extends StatelessWidget {
     this.height,
     this.onTap,
     this.topBorderOnly = false,
+    this.backdropKey,
   });
 
   @override
@@ -234,10 +236,20 @@ class InstrumentSurface extends StatelessWidget {
     );
 
     if (effectiveBlur > 0) {
-      surface = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: effectiveBlur, sigmaY: effectiveBlur),
-        child: surface,
+      final blurFilter = ImageFilter.blur(
+        sigmaX: effectiveBlur,
+        sigmaY: effectiveBlur,
       );
+      surface = backdropKey != null
+          ? BackdropFilter(
+              backdropGroupKey: backdropKey,
+              filter: blurFilter,
+              child: surface,
+            )
+          : BackdropFilter.grouped(
+              filter: blurFilter,
+              child: surface,
+            );
     }
 
     if (resolvedBorderWidth > 0) {

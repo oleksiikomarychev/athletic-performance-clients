@@ -428,34 +428,6 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
             : theme.scaffoldBackgroundColor);
     final auraColor = widget.environment.accentColor(instrument);
     final isStorm = widget.environment.state == TrainingEnvironmentState.cnsStorm;
-    final safeTop = MediaQuery.paddingOf(context).top;
-    final Widget maskedBody =
-        widget.extendBodyBehindAppBar && widget.featherTopEdge && safeTop > 0
-            ? ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) {
-                  if (rect.height <= safeTop + 34) {
-                    return const LinearGradient(
-                      colors: [Colors.white, Colors.white],
-                    ).createShader(rect);
-                  }
-                  final start = ((safeTop + 4.0) / rect.height).clamp(0.0, 1.0);
-                  final end = ((safeTop + 34.0) / rect.height).clamp(start + 0.001, 1.0);
-                  return LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [
-                      Colors.transparent,
-                      Colors.transparent,
-                      Colors.white,
-                      Colors.white,
-                    ],
-                    stops: [0.0, start, end, 1.0],
-                  ).createShader(rect);
-                },
-                child: widget.body,
-              )
-            : widget.body;
 
     return Scaffold(
       backgroundColor: canvasColor,
@@ -466,7 +438,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation: widget.floatingActionButtonLocation,
       body: isHosted
-          ? maskedBody
+          ? widget.body
           : Stack(
               fit: StackFit.expand,
               children: [
@@ -481,7 +453,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
                     isStorm: isStorm,
                     reducedMotion: reducedMotion,
                   ),
-                maskedBody,
+                widget.body,
               ],
             ),
     );
@@ -730,24 +702,18 @@ class _PlasmaAuraScratch {
 
   final Path blobPath = Path();
 
-  final Paint coronaPaint = Paint()
-    ..style = PaintingStyle.fill
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 58);
+  final Paint coronaPaint = Paint()..style = PaintingStyle.fill;
 
-  final Paint tendrilPaint = Paint()
-    ..style = PaintingStyle.fill
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46);
+  final Paint tendrilPaint = Paint()..style = PaintingStyle.fill;
 
-  final Paint corePaint = Paint()
-    ..style = PaintingStyle.fill
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30);
+  final Paint corePaint = Paint()..style = PaintingStyle.fill;
 
   final Paint starPaint = Paint()..style = PaintingStyle.fill;
   final Paint haloPaint = Paint()..style = PaintingStyle.fill;
 
   final List<Color> twoColorScratch = List<Color>.filled(2, Colors.transparent);
-  final List<Color> threeColorScratch = List<Color>.filled(
-    3,
+  final List<Color> fourColorScratch = List<Color>.filled(
+    4,
     Colors.transparent,
   );
 
@@ -782,7 +748,8 @@ class _PlasmaAuraPainter extends CustomPainter {
   }) : super(repaint: repaint);
 
   static const int _controlPointCount = 12;
-  static const List<double> _coreStops = <double>[0.0, 0.55, 1.0];
+  static const List<double> _plasmaStops = <double>[0.0, 0.34, 0.70, 1.0];
+  static const List<double> _coreStops = <double>[0.0, 0.30, 0.66, 1.0];
 
   static final Float32List _cosTheta = Float32List.fromList(
     List<double>.generate(
@@ -1244,9 +1211,10 @@ class _PlasmaAuraPainter extends CustomPainter {
     final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0);
     final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0);
     final coreRy = (viewportHeight * 0.13).clamp(72.0, 150.0);
-    final twoColors = scratch.twoColorScratch;
+    final fourColors = scratch.fourColorScratch;
 
-    // 1. Outer plasma corona: broad, slow-undulating field spanning half the screen.
+    // 1. Outer plasma corona: broad, slow-undulating field with soft radial falloff
+    // (replaces offscreen MaskFilter.blur for zero-allocation single-pass rasterization).
     final coronaCenterX = cx + sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0;
     final coronaCenterY = cy + math.cos(t + 0.5) * (viewportHeight * 0.028);
     final coronaPath = _buildMorphingBlobPath(
@@ -1271,18 +1239,21 @@ class _PlasmaAuraPainter extends CustomPainter {
     final coronaRect = coronaPath.getBounds();
     final coronaHalfW = coronaRect.width * 0.5;
     final coronaHalfH = coronaRect.height * 0.5;
-    final coronaMidX = coronaRect.left + coronaHalfW;
-    final coronaMidY = coronaRect.top + coronaHalfH;
-    final coronaDx = cosT * 0.9 * coronaHalfW;
-    final coronaDy = sinT * 0.9 * coronaHalfH;
-    twoColors[0] = auraColor.withValues(alpha: isDark ? 0.34 : 0.25);
-    twoColors[1] = outerAccent.withValues(alpha: isDark ? 0.20 : 0.15);
+    final coronaShaderCenter = Offset(
+      coronaRect.left + coronaHalfW + cosT * 0.08 * coronaHalfW,
+      coronaRect.top + coronaHalfH + sinT * 0.08 * coronaHalfH,
+    );
+    fourColors[0] = auraColor.withValues(alpha: isDark ? 0.36 : 0.26);
+    fourColors[1] = outerAccent.withValues(alpha: isDark ? 0.22 : 0.15);
+    fourColors[2] = outerAccent.withValues(alpha: isDark ? 0.07 : 0.04);
+    fourColors[3] = Colors.transparent;
     scratch.coronaPaint
       ..blendMode = BlendMode.srcOver
-      ..shader = ui.Gradient.linear(
-        Offset(coronaMidX + coronaDx, coronaMidY + coronaDy),
-        Offset(coronaMidX - coronaDx, coronaMidY - coronaDy),
-        twoColors,
+      ..shader = ui.Gradient.radial(
+        coronaShaderCenter,
+        math.max(1.0, 0.52 * coronaRect.shortestSide),
+        fourColors,
+        _plasmaStops,
       );
     canvas.drawPath(coronaPath, scratch.coronaPaint);
 
@@ -1315,18 +1286,21 @@ class _PlasmaAuraPainter extends CustomPainter {
     final tendrilRect = tendrilPath.getBounds();
     final tendrilHalfW = tendrilRect.width * 0.5;
     final tendrilHalfH = tendrilRect.height * 0.5;
-    final tendrilMidX = tendrilRect.left + tendrilHalfW;
-    final tendrilMidY = tendrilRect.top + tendrilHalfH;
-    final tendrilDx = -sinT * 0.85 * tendrilHalfW;
-    final tendrilDy = cosT * 0.85 * tendrilHalfH;
-    twoColors[0] = secondaryColor.withValues(alpha: isDark ? 0.30 : 0.21);
-    twoColors[1] = auraColor.withValues(alpha: isDark ? 0.16 : 0.11);
+    final tendrilShaderCenter = Offset(
+      tendrilRect.left + tendrilHalfW - sinT * 0.08 * tendrilHalfW,
+      tendrilRect.top + tendrilHalfH + cosT * 0.08 * tendrilHalfH,
+    );
+    fourColors[0] = secondaryColor.withValues(alpha: isDark ? 0.32 : 0.22);
+    fourColors[1] = auraColor.withValues(alpha: isDark ? 0.18 : 0.12);
+    fourColors[2] = auraColor.withValues(alpha: isDark ? 0.05 : 0.03);
+    fourColors[3] = Colors.transparent;
     scratch.tendrilPaint
       ..blendMode = BlendMode.srcOver
-      ..shader = ui.Gradient.linear(
-        Offset(tendrilMidX + tendrilDx, tendrilMidY + tendrilDy),
-        Offset(tendrilMidX - tendrilDx, tendrilMidY - tendrilDy),
-        twoColors,
+      ..shader = ui.Gradient.radial(
+        tendrilShaderCenter,
+        math.max(1.0, 0.52 * tendrilRect.shortestSide),
+        fourColors,
+        _plasmaStops,
       );
     canvas.drawPath(tendrilPath, scratch.tendrilPaint);
 
@@ -1386,19 +1360,19 @@ class _PlasmaAuraPainter extends CustomPainter {
     final coreHalfW = coreRect.width * 0.5;
     final coreHalfH = coreRect.height * 0.5;
     final coreShaderCenter = Offset(
-      coreRect.left + coreHalfW + sinT * 0.3 * coreHalfW,
-      coreRect.top + coreHalfH + math.cos(2 * t) * 0.3 * coreHalfH,
+      coreRect.left + coreHalfW + sinT * 0.10 * coreHalfW,
+      coreRect.top + coreHalfH + math.cos(2 * t) * 0.10 * coreHalfH,
     );
-    final threeColors = scratch.threeColorScratch;
-    threeColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.24 : 0.15);
-    threeColors[1] = secondaryColor.withValues(alpha: isDark ? 0.12 : 0.07);
-    threeColors[2] = Colors.transparent;
+    fourColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.28 : 0.17);
+    fourColors[1] = auraColor.withValues(alpha: isDark ? 0.16 : 0.10);
+    fourColors[2] = secondaryColor.withValues(alpha: isDark ? 0.05 : 0.03);
+    fourColors[3] = Colors.transparent;
     scratch.corePaint
       ..blendMode = isDark ? BlendMode.plus : BlendMode.srcOver
       ..shader = ui.Gradient.radial(
         coreShaderCenter,
-        0.95 * coreRect.shortestSide,
-        threeColors,
+        math.max(1.0, 0.50 * coreRect.shortestSide),
+        fourColors,
         _coreStops,
       );
     canvas.drawPath(corePath, scratch.corePaint);
