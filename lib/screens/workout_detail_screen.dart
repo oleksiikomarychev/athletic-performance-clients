@@ -35,6 +35,7 @@ import 'package:workout_app/widgets/responsive_container.dart';
 import 'package:workout_app/widgets/workout_detail/rest_timer_module.dart';
 import 'package:workout_app/widgets/workout_detail/workout_instrument_controls.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
+import 'package:workout_app/state/workout_execution_fsm.dart';
 import 'nutrition_plan_create.dart';
 
 class _SetEditor {
@@ -76,20 +77,6 @@ class _BaselineSet {
   final int reps;
   final double? weight;
   const _BaselineSet({required this.reps, this.weight});
-}
-
-class _PendingSetUpdate {
-  final int? reps;
-  final double? weight;
-  final double? rpe;
-  final bool reloadAfter;
-
-  const _PendingSetUpdate({
-    required this.reps,
-    required this.weight,
-    required this.rpe,
-    required this.reloadAfter,
-  });
 }
 
 class WorkoutDetailScreen extends ConsumerWidget {
@@ -175,11 +162,12 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   final ValueNotifier<Duration> _elapsedNotifier = ValueNotifier(Duration.zero);
   final RestTimerController _restTimerController = RestTimerController();
   bool _showRestTimerWhenIdle = false;
-  final Map<int, Set<int>> _completedByInstance = {};
-  final Set<String> _updatingSetKeys = <String>{};
-  final Map<String, _PendingSetUpdate> _pendingSetUpdates =
-      <String, _PendingSetUpdate>{};
-  bool _isTogglingSet = false;
+  final WorkoutExecutionMachine _executionFsm = WorkoutExecutionMachine();
+  final Map<String, ExerciseInstance> _syncFallbackInstances =
+      <String, ExerciseInstance>{};
+
+  Map<int, Set<int>> get _completedByInstance =>
+      _executionFsm.state.completedByInstance;
 
   Map<int, Map<int, int>> _rpeTable = {};
   Map<int, int> _exerciseMaxByExerciseId = {};
@@ -201,9 +189,6 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   final bool _scaleRepsWithReadiness = true;
 
   final Map<String, _BaselineSet> _baselineSets = <String, _BaselineSet>{};
-
-  bool _sessionTickerRunning = false;
-  int _sessionTickerGen = 0;
 
   @override
   void initState() {
@@ -236,8 +221,10 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     final newId = widget.workout.id;
 
     if (oldId != newId) {
+      _dispatchExecution(const WorkoutSwitched());
       setState(() {
         _workout = widget.workout;
+        _activeSession = null;
       });
       _syncMetadataControllers();
 
@@ -536,12 +523,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     double? rpe,
     bool reloadAfter = false,
   }) async {
-    final resolvedInstance = (_workout != null && instance.id != null)
-        ? (_workout!.exerciseInstances
-              .where((i) => i.id == instance.id)
-              .cast<ExerciseInstance?>()
-              .firstWhere((i) => i != null, orElse: () => instance))!
-        : instance;
+    final resolvedInstance = _resolveLatestInstance(instance.id, instance);
 
     if (setIndex < 0 || setIndex >= resolvedInstance.sets.length) return;
 
@@ -558,18 +540,65 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
     final current = resolvedInstance.sets[setIndex];
     final String key = _editorKey(resolvedInstance, setIndex, current);
-    if (_updatingSetKeys.contains(key)) {
-      _pendingSetUpdates[key] = _PendingSetUpdate(
-        reps: reps,
-        weight: weight,
-        rpe: rpe,
-        reloadAfter: reloadAfter,
-      );
-      return;
+    _syncFallbackInstances[key] = resolvedInstance;
+
+    final update = QueuedSetFieldUpdate(
+      editorKey: key,
+      instanceId: resolvedInstance.id,
+      setIndex: setIndex,
+      reps: reps,
+      weight: weight,
+      rpe: rpe,
+      reloadAfter: reloadAfter,
+    );
+
+    final effects = _executionFsm.dispatch(SetFieldSyncRequested(update));
+    for (final effect in effects) {
+      if (effect is SyncSetFieldEffect) {
+        await _executeSetFieldSync(effect.update);
+      } else {
+        _runExecutionEffect(effect);
+      }
     }
-    _updatingSetKeys.add(key);
+  }
+
+  ExerciseInstance _resolveLatestInstance(
+    int? instanceId,
+    ExerciseInstance fallback,
+  ) {
+    if (_workout != null && instanceId != null) {
+      for (final inst in _workout!.exerciseInstances) {
+        if (inst.id == instanceId) return inst;
+      }
+    }
+    return fallback;
+  }
+
+  Future<void> _executeSetFieldSync(QueuedSetFieldUpdate update) async {
+    final fallback = _syncFallbackInstances[update.editorKey];
+    ExerciseInstance? resolvedInstance;
+    if (_workout != null && update.instanceId != null) {
+      for (final inst in _workout!.exerciseInstances) {
+        if (inst.id == update.instanceId) {
+          resolvedInstance = inst;
+          break;
+        }
+      }
+    }
+    resolvedInstance ??= fallback;
+
+    bool succeeded = false;
+    String? errorMsg;
 
     try {
+      if (resolvedInstance == null ||
+          update.setIndex < 0 ||
+          update.setIndex >= resolvedInstance.sets.length ||
+          _ref == null) {
+        return;
+      }
+
+      final current = resolvedInstance.sets[update.setIndex];
       final oldSetId = current.id;
       final wasCompleted =
           resolvedInstance.id != null &&
@@ -577,10 +606,10 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
           _isSetCompleted(resolvedInstance.id!, oldSetId);
 
       final updatedSet = current.copyWith(
-        reps: reps ?? current.reps,
-        weight: weight ?? current.weight,
-        rpe: rpe ?? current.effort,
-        order: current.order ?? setIndex,
+        reps: update.reps ?? current.reps,
+        weight: update.weight ?? current.weight,
+        rpe: update.rpe ?? current.effort,
+        order: current.order ?? update.setIndex,
       );
 
       final workoutService = _ref!.read(workoutServiceProvider);
@@ -598,7 +627,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         );
       } else {
         final newSets = List<ExerciseSetDto>.from(resolvedInstance.sets);
-        newSets[setIndex] = updatedSet;
+        newSets[update.setIndex] = updatedSet;
         final updatedInstance = resolvedInstance.copyWith(sets: newSets);
         savedInstance = await workoutService.updateExerciseInstance(
           updatedInstance,
@@ -621,8 +650,8 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       }
 
       final newSets = savedInstance.sets;
-      final newSetId = (setIndex >= 0 && setIndex < newSets.length)
-          ? newSets[setIndex].id
+      final newSetId = (update.setIndex >= 0 && update.setIndex < newSets.length)
+          ? newSets[update.setIndex].id
           : null;
       if (wasCompleted &&
           resolvedInstance.id != null &&
@@ -635,11 +664,13 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         );
       }
 
-      if (reloadAfter) {
+      if (update.reloadAfter) {
         await _loadExercises();
       }
       _reconcileEditors();
+      succeeded = true;
     } catch (e) {
+      errorMsg = '$e';
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -648,20 +679,19 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         );
       }
     } finally {
-      _updatingSetKeys.remove(key);
-
-      final pending = _pendingSetUpdates.remove(key);
-      if (pending != null) {
-        unawaited(
-          _updateSetField(
-            resolvedInstance,
-            setIndex,
-            reps: pending.reps,
-            weight: pending.weight,
-            rpe: pending.rpe,
-            reloadAfter: pending.reloadAfter,
-          ),
-        );
+      final followUps = _executionFsm.dispatch(
+        SetFieldSyncFinished(
+          editorKey: update.editorKey,
+          succeeded: succeeded,
+          error: errorMsg,
+        ),
+      );
+      if (followUps.isEmpty) {
+        _syncFallbackInstances.remove(update.editorKey);
+      } else {
+        for (final effect in followUps) {
+          _runExecutionEffect(effect);
+        }
       }
     }
   }
@@ -1090,33 +1120,88 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     }
   }
 
-  Future<void> _loadActiveSession() async {
-    if (_workout?.id == null) return;
-    try {
-      final svc = _ref!.read(workoutSessionServiceProvider);
-      final session = await svc.getActiveSession(_workout!.id!);
-      if (!mounted) return;
-      setState(() {
-        _activeSession = session;
-
-        if (session != null && session.finishedAt != null) {}
-      });
-      _d(
-        'Active session loaded: id=${_activeSession?.id}, isActive=${_activeSession?.isActive}',
-      );
-      _parseProgressFromSession();
-      if (_activeSession?.isActive == true) {
-        _startSessionTicker();
-      } else {
-        _stopSessionTicker();
-      }
-    } catch (_) {}
+  void _dispatchExecution(WorkoutExecutionEvent event) {
+    final effects = _executionFsm.dispatch(event);
+    for (final effect in effects) {
+      _runExecutionEffect(effect);
+    }
   }
 
-  void _parseProgressFromSession() {
-    _completedByInstance.clear();
+  void _runExecutionEffect(WorkoutExecutionEffect effect) {
+    switch (effect) {
+      case StartSessionTickerEffect(:final generation):
+        _sessionTimer?.cancel();
+        _d('Session ticker START gen=$generation');
+        _dispatchExecution(SessionTickerTickEvent(generation));
+        _sessionTimer = Timer.periodic(
+          const Duration(seconds: 1),
+          (_) => _dispatchExecution(SessionTickerTickEvent(generation)),
+        );
+      case StopSessionTickerEffect():
+        _d(
+          'Session ticker STOP gen=${_executionFsm.state.tickerGeneration}',
+        );
+        _sessionTimer?.cancel();
+        _sessionTimer = null;
+      case UpdateElapsedEffect(:final generation):
+        if (!mounted || _activeSession == null) {
+          _d('Tick aborted (mounted=$mounted, active=${_activeSession != null})');
+          return;
+        }
+        final start = _activeSession!.startedAt;
+        final end = _activeSession!.finishedAt;
+        final now = DateTime.now();
+        final dur = (end ?? now).difference(start);
+        _elapsed = dur.isNegative ? Duration.zero : dur;
+        _elapsedNotifier.value = _elapsed;
+        if (end != null) {
+          _d('Session ended; stopping ticker gen=$generation');
+          _dispatchExecution(const SessionEndedExternally());
+        }
+      case PersistSetCompletionEffect(
+          :final sessionId,
+          :final instanceId,
+          :final setId,
+          :final completed,
+          :final autoStartRestIfEnabled,
+        ):
+        final bool shouldAutoStartRest =
+            autoStartRestIfEnabled &&
+            _activeSession?.isActive == true &&
+            _restTimerController.autoStartOnSetComplete;
+        if (shouldAutoStartRest) {
+          _restTimerController.startFreshRest();
+        }
+        unawaited(
+          _persistSetCompletion(
+            sessionId: sessionId,
+            instanceId: instanceId,
+            setId: setId,
+            completed: completed,
+            autoStartedRest: shouldAutoStartRest,
+          ),
+        );
+      case PauseRestTimerEffect():
+        _restTimerController.pause();
+      case ShowToggleErrorEffect(:final error):
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context).failedToUpdateSetCompletion(error),
+              ),
+            ),
+          );
+        }
+      case SyncSetFieldEffect(:final update):
+        unawaited(_executeSetFieldSync(update));
+    }
+  }
+
+  Map<int, Set<int>> _extractCompletedMap(WorkoutSession? session) {
+    final result = <int, Set<int>>{};
     final Map<String, dynamic> progress =
-        _activeSession?.progress ?? const <String, dynamic>{};
+        session?.progress ?? const <String, dynamic>{};
     if (progress.isNotEmpty) {
       final completed = progress['completed'];
       if (completed is Map) {
@@ -1130,54 +1215,46 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
                 if (sid != null) setIds.add(sid);
               }
             }
-            _completedByInstance[instId] = setIds;
+            if (setIds.isNotEmpty) {
+              result[instId] = setIds;
+            }
           }
         });
       }
     }
-    if (mounted) setState(() {});
+    return result;
   }
 
-  void _startSessionTicker() {
-    _sessionTickerGen++;
-    final myGen = _sessionTickerGen;
-    _sessionTimer?.cancel();
-    _sessionTickerRunning = true;
-    _d('Session ticker START gen=$myGen');
-
-    void tick() {
-      if (!_sessionTickerRunning || myGen != _sessionTickerGen) {
-        _d(
-          'Tick ignored (running=$_sessionTickerRunning, myGen=$myGen, currentGen=$_sessionTickerGen)',
-        );
-        return;
-      }
-      if (!mounted || _activeSession == null) {
-        _d('Tick aborted (mounted=$mounted, active=${_activeSession != null})');
-        return;
-      }
-      final start = _activeSession!.startedAt;
-      final end = _activeSession!.finishedAt;
-      final now = DateTime.now();
-      final dur = (end ?? now).difference(start);
-      _elapsed = dur.isNegative ? Duration.zero : dur;
-      _elapsedNotifier.value = _elapsed;
-      if (end != null) {
-        _d('Session ended; stopping ticker gen=$myGen');
-        _stopSessionTicker();
-      }
+  Future<void> _loadActiveSession() async {
+    if (_workout?.id == null) return;
+    _dispatchExecution(const SessionLoadRequested());
+    try {
+      final svc = _ref!.read(workoutSessionServiceProvider);
+      final session = await svc.getActiveSession(_workout!.id!);
+      if (!mounted) return;
+      final parsedCompleted = _extractCompletedMap(session);
+      setState(() {
+        _activeSession = session;
+      });
+      _d(
+        'Active session loaded: id=${_activeSession?.id}, isActive=${_activeSession?.isActive}',
+      );
+      _dispatchExecution(
+        SessionLoaded(
+          sessionId: session?.id,
+          isActive: session?.isActive == true,
+          completedByInstance: parsedCompleted,
+        ),
+      );
+      if (mounted) setState(() {});
+    } catch (e) {
+      _dispatchExecution(SessionLoadFailed('$e'));
     }
-
-    tick();
-    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
   void _stopSessionTicker() {
-    _d('Session ticker STOP (before cancel) running=$_sessionTickerRunning');
-    _sessionTickerRunning = false;
     _sessionTimer?.cancel();
     _sessionTimer = null;
-    _d('Session ticker STOP (after cancel)');
   }
 
   String _formatDuration(Duration d) {
@@ -1189,6 +1266,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
   Future<void> _startSession() async {
     if (_workout?.id == null) return;
+    _dispatchExecution(const SessionStartRequested());
     try {
       _d('Starting session for workoutId=${_workout?.id}');
       setState(() => _isLoading = true);
@@ -1219,6 +1297,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         SnackBar(content: Text(AppLocalizations.of(context).workoutStarted)),
       );
     } catch (e) {
+      _dispatchExecution(SessionStartFailed('$e'));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1236,6 +1315,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     bool markWorkoutCompleted = false,
   }) async {
     if (_workout?.id == null) return;
+    final wasActive = _activeSession?.isActive == true;
+    final prevSessionId = _activeSession?.id;
+    _dispatchExecution(SessionFinishRequested(cancelled: cancelled));
     try {
       _d(
         'Finishing workoutId=${_workout?.id} cancelled=$cancelled markCompleted=$markWorkoutCompleted',
@@ -1251,7 +1333,6 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       );
       if (!mounted) return;
 
-      _stopSessionTicker();
       _restTimerController.pause();
       await _loadActiveSession();
 
@@ -1285,6 +1366,13 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
       if (!cancelled && updated.appliedPlanId != null) await _maybeShowMacroSuggestion();
     } catch (e) {
+      _dispatchExecution(
+        SessionFinishFailed(
+          error: '$e',
+          wasActive: wasActive,
+          activeSessionId: prevSessionId,
+        ),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1362,9 +1450,11 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       if (!mounted) return;
 
       if (latestSession != null) {
+        _dispatchExecution(
+          SessionProgressSynced(_extractCompletedMap(latestSession)),
+        );
         setState(() => _activeSession = latestSession);
         _d('Mark-all latest progress from API: ${latestSession.progress}');
-        _parseProgressFromSession();
       }
 
       // Fallback: если backend вернул пустой progress, но запросы по сетам были успешны,
@@ -1373,9 +1463,12 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         (s) => s.isNotEmpty,
       );
       if (!hasCompletedFromSession && success > 0) {
-        _completedByInstance
-          ..clear()
-          ..addAll(allSetsByInstance);
+        _dispatchExecution(
+          SessionProgressSynced(
+            allSetsByInstance,
+            preservePendingOptimistic: false,
+          ),
+        );
         if (mounted) setState(() {});
         _d(
           'Mark-all fallback applied locally. completedByInstance=$_completedByInstance',
@@ -1402,8 +1495,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   }
 
   bool _isSetCompleted(int instanceId, int setId) {
-    final s = _completedByInstance[instanceId];
-    return s != null && s.contains(setId);
+    return _executionFsm.state.isSetCompleted(instanceId, setId);
   }
 
   Future<void> _toggleSetCompletion(
@@ -1412,76 +1504,56 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   ) async {
     if (_activeSession?.id == null || _activeSession?.isActive != true) return;
     if (instance.id == null || set.id == null) return;
-    if (_isTogglingSet) return;
-    _isTogglingSet = true;
 
-    final instanceId = instance.id!;
-    final setId = set.id!;
-    final desired = !_isSetCompleted(instanceId, setId);
-
-    final current = _completedByInstance[instanceId] ?? <int>{};
-    final updated = Set<int>.from(current);
-    if (desired) {
-      updated.add(setId);
-    } else {
-      updated.remove(setId);
-    }
-    if (updated.isEmpty) {
-      _completedByInstance.remove(instanceId);
-    } else {
-      _completedByInstance[instanceId] = updated;
-    }
+    _dispatchExecution(
+      ToggleSetCompletionRequested(
+        instanceId: instance.id!,
+        setId: set.id!,
+      ),
+    );
     if (mounted) {
       setState(() {});
     }
-    final bool shouldAutoStartRest =
-        desired &&
-        _activeSession?.isActive == true &&
-        _restTimerController.autoStartOnSetComplete;
-    if (shouldAutoStartRest) {
-      _restTimerController.startFreshRest();
-    }
+  }
+
+  Future<void> _persistSetCompletion({
+    required int sessionId,
+    required int instanceId,
+    required int setId,
+    required bool completed,
+    required bool autoStartedRest,
+  }) async {
     try {
       final svc = _ref!.read(workoutSessionServiceProvider);
       final session = await svc.updateSetCompletion(
-        sessionId: _activeSession!.id!,
+        sessionId: sessionId,
         instanceId: instanceId,
         setId: setId,
-        completed: desired,
+        completed: completed,
       );
       if (!mounted) return;
+      _dispatchExecution(
+        ToggleSetCompletionSucceeded(
+          instanceId: instanceId,
+          setId: setId,
+          completed: completed,
+          serverCompletedByInstance: _extractCompletedMap(session),
+        ),
+      );
       setState(() => _activeSession = session);
-      _parseProgressFromSession();
     } catch (e) {
-      if (shouldAutoStartRest) {
-        _restTimerController.pause();
-      }
-      final rollbackCurrent = _completedByInstance[instanceId] ?? <int>{};
-      final rollback = Set<int>.from(rollbackCurrent);
-      if (desired) {
-        rollback.remove(setId);
-      } else {
-        rollback.add(setId);
-      }
-      if (rollback.isEmpty) {
-        _completedByInstance.remove(instanceId);
-      } else {
-        _completedByInstance[instanceId] = rollback;
-      }
+      _dispatchExecution(
+        ToggleSetCompletionFailed(
+          instanceId: instanceId,
+          setId: setId,
+          attemptedCompleted: completed,
+          error: '$e',
+          autoStartedRest: autoStartedRest,
+        ),
+      );
       if (mounted) {
         setState(() {});
       }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context).failedToUpdateSetCompletion('$e'),
-            ),
-          ),
-        );
-      }
-    } finally {
-      _isTogglingSet = false;
     }
   }
 
@@ -1559,7 +1631,16 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     int oldSetId,
     int newSetId,
   ) async {
-    final localChanged = _updateLocalCompletion(instanceId, oldSetId, newSetId);
+    final localChanged = _executionFsm.state.isSetCompleted(instanceId, oldSetId);
+    if (localChanged) {
+      _dispatchExecution(
+        CompletedSetIdMigrated(
+          instanceId: instanceId,
+          oldSetId: oldSetId,
+          newSetId: newSetId,
+        ),
+      );
+    }
     final sessionActive =
         _activeSession?.id != null && _activeSession?.isActive == true;
     if (!sessionActive || _ref == null) {
@@ -1587,23 +1668,13 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         completed: true,
       );
       if (!mounted) return;
+      _dispatchExecution(
+        SessionProgressSynced(_extractCompletedMap(session)),
+      );
       setState(() => _activeSession = session);
-      _parseProgressFromSession();
     } catch (e) {
       _d('Failed to resync set completion: $e');
     }
-  }
-
-  bool _updateLocalCompletion(int instanceId, int oldSetId, int newSetId) {
-    final current = _completedByInstance[instanceId];
-    if (current == null || !current.contains(oldSetId)) {
-      return false;
-    }
-    final updated = Set<int>.from(current);
-    updated.remove(oldSetId);
-    updated.add(newSetId);
-    _completedByInstance[instanceId] = updated;
-    return true;
   }
 
   void _onInlineFieldChanged(

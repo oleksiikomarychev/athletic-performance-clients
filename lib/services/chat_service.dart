@@ -8,14 +8,10 @@ import 'package:web_socket_channel/status.dart' as status_codes;
 
 import '../config/chat_config.dart';
 import '../models/chat_message.dart';
+import '../state/chat_connection_fsm.dart';
+import '../state/event_ring_buffer.dart';
 
-enum ChatConnectionState {
-  disconnected,
-  connecting,
-  connected,
-  reconnecting,
-  error,
-}
+export '../state/chat_connection_fsm.dart' show ChatConnectionState;
 
 sealed class ChatEvent {
   const ChatEvent();
@@ -69,15 +65,20 @@ class ChatService {
     Duration inactivityTimeout = const Duration(seconds: 45),
     Duration initialBackoff = const Duration(seconds: 1),
     Duration maxBackoff = const Duration(seconds: 30),
+    int maxOutboxSize = 50,
+    int eventLogCapacity = 64,
   })  : _heartbeatInterval = heartbeatInterval,
         _inactivityTimeout = inactivityTimeout,
-        _initialBackoff = initialBackoff,
-        _maxBackoff = maxBackoff;
+        _fsm = ChatConnectionMachine(
+          initialBackoff: initialBackoff,
+          maxBackoff: maxBackoff,
+          maxOutboxSize: maxOutboxSize,
+          eventLogCapacity: eventLogCapacity,
+        );
 
   final Duration _heartbeatInterval;
   final Duration _inactivityTimeout;
-  final Duration _initialBackoff;
-  final Duration _maxBackoff;
+  final ChatConnectionMachine _fsm;
 
   final StreamController<ChatEvent> _eventController =
       StreamController<ChatEvent>.broadcast();
@@ -89,61 +90,38 @@ class ChatService {
   Timer? _heartbeatTimer;
   Timer? _reconnectTimer;
   DateTime _lastMessageReceived = DateTime.now();
-  Duration _currentBackoff = const Duration(seconds: 1);
-  ChatConnectionState _connectionState = ChatConnectionState.disconnected;
-  String? _sessionId;
-  bool _manuallyClosed = false;
-  Map<String, dynamic>? _pendingContext;
+  bool _isDisposed = false;
 
   Stream<ChatEvent> get events => _eventController.stream;
   Stream<ChatConnectionState> get connectionStream =>
       _connectionController.stream;
-  ChatConnectionState get connectionState => _connectionState;
-  String? get sessionId => _sessionId;
+  ChatConnectionState get connectionState => _fsm.state.connectionState;
+  String? get sessionId => _fsm.state.sessionId;
+  int get outboxLength => _fsm.state.outbox.length;
+  List<RecordedEvent<ChatConnectionFsmEvent>> get eventLogSnapshot =>
+      _fsm.eventLogSnapshot;
+  String debugDumpEventLog() =>
+      _fsm.eventLog.debugDump(label: 'ChatConnectionFSM');
 
   Future<void> connect() async {
-    if (_connectionState == ChatConnectionState.connecting ||
-        _connectionState == ChatConnectionState.connected) {
-      return;
-    }
-
-    _manuallyClosed = false;
-    _setConnectionState(ChatConnectionState.connecting);
-    await _openChannel();
+    await _dispatch(const ConnectRequested());
   }
 
   Future<void> disconnect({bool graceful = true}) async {
-    _manuallyClosed = true;
-    _cancelHeartbeat();
-    _cancelReconnectTimer();
-    await _channelSubscription?.cancel();
-    if (graceful) {
-      await _channel?.sink.close(status_codes.goingAway);
-    } else {
-      await _channel?.sink.close();
-    }
-    _channel = null;
-    _setConnectionState(ChatConnectionState.disconnected);
+    await _dispatch(DisconnectRequested(graceful: graceful));
   }
 
   Future<void> retry() async {
-    await disconnect(graceful: false);
-    _currentBackoff = _initialBackoff;
-    await connect();
+    await _dispatch(const RetryRequested());
   }
 
   Future<void> sendMessage(String content) async {
-    if (_channel == null) {
-      throw StateError('Cannot send message while channel is null');
-    }
-
     final payload = jsonEncode({
       'type': 'message',
       'content': content,
     });
 
-    try {
-      _channel!.sink.add(payload);
+    if (!_eventController.isClosed) {
       _eventController.add(
         MessageReceivedEvent(
           ChatMessage(
@@ -151,25 +129,20 @@ class ChatService {
             role: ChatRole.user,
             content: content,
             timestamp: DateTime.now().toUtc(),
-            sessionId: _sessionId ?? '',
+            sessionId: sessionId ?? '',
           ),
         ),
       );
-    } catch (e) {
-      _eventController.add(ErrorEvent('Failed to send message: $e'));
-      _scheduleReconnect();
     }
+
+    await _dispatch(
+      SendFrameRequested(
+        OutboundChatFrame(type: 'message', encodedPayload: payload),
+      ),
+    );
   }
 
-
-
-
-
   Future<void> sendMassEditApply(Map<String, dynamic> payload) async {
-    if (_channel == null) {
-      throw StateError('Cannot send mass_edit_apply while channel is null');
-    }
-
     final body = <String, dynamic>{
       'type': 'mass_edit_apply',
       'variant': payload['variant'] ?? 'applied_plan',
@@ -177,19 +150,17 @@ class ChatService {
       'mass_edit_command': payload['mass_edit_command'],
     };
 
-    try {
-      _channel!.sink.add(jsonEncode(body));
-    } catch (e) {
-      _eventController.add(ErrorEvent('Failed to send mass_edit_apply: $e'));
-      _scheduleReconnect();
-    }
+    await _dispatch(
+      SendFrameRequested(
+        OutboundChatFrame(
+          type: 'mass_edit_apply',
+          encodedPayload: jsonEncode(body),
+        ),
+      ),
+    );
   }
 
   Future<void> sendScheduleShiftApply(Map<String, dynamic> payload) async {
-    if (_channel == null) {
-      throw StateError('Cannot send schedule_shift_apply while channel is null');
-    }
-
     final body = <String, dynamic>{
       'type': 'schedule_shift_apply',
       'variant': payload['variant'] ?? 'applied_schedule_shift',
@@ -197,46 +168,128 @@ class ChatService {
       'schedule_shift_command': payload['schedule_shift_command'],
     };
 
-    try {
-      _channel!.sink.add(jsonEncode(body));
-    } catch (e) {
-      _eventController.add(ErrorEvent('Failed to send schedule_shift_apply: $e'));
-      _scheduleReconnect();
+    await _dispatch(
+      SendFrameRequested(
+        OutboundChatFrame(
+          type: 'schedule_shift_apply',
+          encodedPayload: jsonEncode(body),
+        ),
+      ),
+    );
+  }
+
+  Future<void> sendContext(Map<String, dynamic> context) async {
+    await _dispatch(ContextUpdated(context));
+  }
+
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    _fsm.dispatch(const DisconnectRequested(graceful: false));
+    _cancelHeartbeat();
+    _cancelReconnectTimer();
+    _channelSubscription?.cancel();
+    _channelSubscription = null;
+    _channel?.sink.close();
+    _channel = null;
+    _eventController.close();
+    _connectionController.close();
+  }
+
+  Future<void> _dispatch(ChatConnectionFsmEvent event) async {
+    if (_isDisposed) return;
+    final prevState = _fsm.state.connectionState;
+    final effects = _fsm.dispatch(event);
+    final nextState = _fsm.state.connectionState;
+    if (nextState != prevState && !_connectionController.isClosed) {
+      _connectionController.add(nextState);
+    }
+    for (final effect in effects) {
+      if (_isDisposed) return;
+      await _executeEffect(effect);
     }
   }
 
-
-
-
-  Future<void> sendContext(Map<String, dynamic> context) async {
-
-
-    _pendingContext = context;
-
-    if (_channel == null) {
-      return;
+  Future<void> _executeEffect(ChatConnectionEffect effect) async {
+    switch (effect) {
+      case OpenSocketEffect():
+        await _openChannel();
+      case CloseSocketEffect(:final graceful):
+        await _closeChannel(graceful: graceful);
+      case StartHeartbeatEffect():
+        _startHeartbeat();
+      case CancelHeartbeatEffect():
+        _cancelHeartbeat();
+      case ScheduleReconnectEffect(:final delay):
+        _scheduleReconnectTimer(delay);
+      case CancelReconnectEffect():
+        _cancelReconnectTimer();
+      case SendContextEffect(:final context):
+        _sendContextPayload(context);
+      case SendRawFrameEffect(:final frame):
+        await _sendRawFrame(frame);
+      case EmitChatErrorEffect(:final message):
+        if (!_eventController.isClosed) {
+          _eventController.add(ErrorEvent(message));
+        }
     }
+  }
 
+  Future<void> _closeChannel({required bool graceful}) async {
+    final sub = _channelSubscription;
+    _channelSubscription = null;
+    await sub?.cancel();
+
+    final ch = _channel;
+    _channel = null;
+    if (ch != null) {
+      try {
+        if (graceful) {
+          await ch.sink.close(status_codes.goingAway);
+        } else {
+          await ch.sink.close();
+        }
+      } catch (_) {}
+    }
+  }
+
+  void _sendContextPayload(Map<String, dynamic> context) {
+    final channel = _channel;
+    if (channel == null) return;
     final payload = jsonEncode({
       'type': 'context',
       'payload': context,
     });
-
     try {
-      _channel!.sink.add(payload);
+      channel.sink.add(payload);
     } catch (e) {
-      _eventController.add(ErrorEvent('Failed to send context: $e'));
+      if (!_eventController.isClosed) {
+        _eventController.add(ErrorEvent('Failed to send context: $e'));
+      }
     }
   }
 
-  void dispose() {
-    _manuallyClosed = true;
-    _eventController.close();
-    _connectionController.close();
-    _cancelHeartbeat();
-    _cancelReconnectTimer();
-    _channelSubscription?.cancel();
-    _channel?.sink.close();
+  Future<void> _sendRawFrame(OutboundChatFrame frame) async {
+    final channel = _channel;
+    if (channel == null) {
+      await _dispatch(
+        FrameSendFailed(
+          frame: frame,
+          error: 'WebSocket channel unavailable for ${frame.type}',
+        ),
+      );
+      return;
+    }
+    try {
+      channel.sink.add(frame.encodedPayload);
+    } catch (e) {
+      await _dispatch(
+        FrameSendFailed(
+          frame: frame,
+          error: 'Failed to send ${frame.type}: $e',
+        ),
+      );
+    }
   }
 
   Future<void> _openChannel() async {
@@ -256,26 +309,7 @@ class ChatService {
 
       final channel = WebSocketChannel.connect(uri);
       _channel = channel;
-      _setConnectionState(ChatConnectionState.connected);
-      _currentBackoff = _initialBackoff;
       _lastMessageReceived = DateTime.now();
-      _startHeartbeat();
-
-
-
-
-      final pending = _pendingContext;
-      if (pending != null) {
-        try {
-          final payload = jsonEncode({
-            'type': 'context',
-            'payload': pending,
-          });
-          _channel!.sink.add(payload);
-        } catch (e) {
-          _eventController.add(ErrorEvent('Failed to send pending context: $e'));
-        }
-      }
 
       _channelSubscription = channel.stream.listen(
         _handleIncoming,
@@ -283,11 +317,11 @@ class ChatService {
         onError: _handleError,
         cancelOnError: false,
       );
+
+      await _dispatch(const SocketOpened());
     } catch (e, stackTrace) {
       debugPrint('ChatService: failed to connect: $e\n$stackTrace');
-      _setConnectionState(ChatConnectionState.error);
-      _eventController.add(ErrorEvent('Failed to connect to chat: $e'));
-      _scheduleReconnect();
+      await _dispatch(SocketOpenFailed('Failed to connect to chat: $e'));
     }
   }
 
@@ -307,88 +341,77 @@ class ChatService {
       final type = payload['type']?.toString();
       switch (type) {
         case 'session_started':
-          _sessionId = payload['session_id']?.toString();
-          _eventController.add(SessionStartedEvent(_sessionId ?? ''));
-        break;
+          final sid = payload['session_id']?.toString() ?? '';
+          unawaited(_dispatch(SessionEstablished(sid)));
+          if (!_eventController.isClosed) {
+            _eventController.add(SessionStartedEvent(sid));
+          }
+          break;
         case 'message':
           final message = ChatMessage(
             id: DateTime.now().microsecondsSinceEpoch.toString(),
             role: roleFromString(payload['role']?.toString()),
             content: payload['content']?.toString() ?? '',
             timestamp: DateTime.now().toUtc(),
-            sessionId: payload['session_id']?.toString() ?? _sessionId ?? '',
+            sessionId: payload['session_id']?.toString() ?? sessionId ?? '',
           );
-          _eventController.add(MessageReceivedEvent(message));
+          if (!_eventController.isClosed) {
+            _eventController.add(MessageReceivedEvent(message));
+          }
           break;
         case 'done':
-          final session = payload['session_id']?.toString() ?? _sessionId ?? '';
-          _eventController.add(ConversationDoneEvent(session));
+          final session = payload['session_id']?.toString() ?? sessionId ?? '';
+          if (!_eventController.isClosed) {
+            _eventController.add(ConversationDoneEvent(session));
+          }
           break;
         case 'typing':
           final isTyping = payload['state'] == true ||
               payload['state']?.toString().toLowerCase() == 'true';
-          _eventController.add(TypingEvent(isTyping));
+          if (!_eventController.isClosed) {
+            _eventController.add(TypingEvent(isTyping));
+          }
           break;
         case 'error':
           final message = payload['message']?.toString() ?? 'Unknown error';
-          _eventController.add(ErrorEvent(message));
+          if (!_eventController.isClosed) {
+            _eventController.add(ErrorEvent(message));
+          }
           break;
         case 'pong':
-
           _lastMessageReceived = DateTime.now();
           break;
         case 'mass_edit_result':
-
-          _eventController.add(MassEditResultEvent(payload));
+          if (!_eventController.isClosed) {
+            _eventController.add(MassEditResultEvent(payload));
+          }
           break;
         default:
           debugPrint('ChatService: Unknown event type: $type');
       }
     } catch (e, stackTrace) {
       debugPrint('ChatService: Error parsing message: $e\n$stackTrace');
-      _eventController.add(ErrorEvent('Malformed message received from server'));
-    }}
-
-
-
+      if (!_eventController.isClosed) {
+        _eventController
+            .add(const ErrorEvent('Malformed message received from server'));
+      }
+    }
+  }
 
   void _handleDone() {
-    _cancelHeartbeat();
-    if (_manuallyClosed) {
-      _setConnectionState(ChatConnectionState.disconnected);
-      return;
-    }
-
-    _setConnectionState(ChatConnectionState.reconnecting);
-    _scheduleReconnect();
+    unawaited(_dispatch(const SocketClosed()));
   }
 
   void _handleError(dynamic error, StackTrace stackTrace) {
     debugPrint('ChatService: WebSocket error: $error\n$stackTrace');
-    _eventController.add(ErrorEvent('WebSocket error: $error'));
-    _setConnectionState(ChatConnectionState.error);
-    _scheduleReconnect();
+    unawaited(_dispatch(SocketErrorOccurred('WebSocket error: $error')));
   }
 
-  void _scheduleReconnect() {
-    if (_manuallyClosed) {
-      return;
-    }
-
+  void _scheduleReconnectTimer(Duration delay) {
     _cancelReconnectTimer();
-    final backoff = _currentBackoff;
-    _setConnectionState(ChatConnectionState.reconnecting);
-    _reconnectTimer = Timer(backoff, () async {
-      if (_manuallyClosed) return;
-      await _openChannel();
+    _reconnectTimer = Timer(delay, () {
+      unawaited(_dispatch(const ReconnectTimerFired()));
     });
-
-    _currentBackoff = Duration(
-      seconds: (_currentBackoff.inSeconds * 2).clamp(
-        _initialBackoff.inSeconds,
-        _maxBackoff.inSeconds,
-      ),
-    );
   }
 
   void _startHeartbeat() {
@@ -397,13 +420,13 @@ class ChatService {
       final sinceLastMessage = DateTime.now().difference(_lastMessageReceived);
       if (sinceLastMessage >= _inactivityTimeout) {
         debugPrint('ChatService: heartbeat timeout, reconnecting...');
-        _scheduleReconnect();
+        unawaited(_dispatch(const HeartbeatTimeoutOccurred()));
       } else {
         try {
           _channel?.sink.add(jsonEncode({'type': 'ping'}));
         } catch (e) {
           debugPrint('ChatService: failed to send heartbeat: $e');
-          _scheduleReconnect();
+          unawaited(_dispatch(const HeartbeatTimeoutOccurred()));
         }
       }
     });
@@ -417,12 +440,5 @@ class ChatService {
   void _cancelReconnectTimer() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
-  }
-
-  void _setConnectionState(ChatConnectionState state) {
-    _connectionState = state;
-    if (!_connectionController.isClosed) {
-      _connectionController.add(state);
-    }
   }
 }

@@ -12,6 +12,7 @@ import 'package:workout_app/screens/user_profile_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/widgets/custom_bottom_nav_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/api_config.dart';
@@ -329,7 +330,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
         }
 
         final theme = Theme.of(context);
-        final reducedMotion = MediaQuery.disableAnimationsOf(context);
+        final reducedMotion = InstrumentMotion.isReducedMotion(context);
         return Scaffold(
           extendBody: true,
           backgroundColor: theme.scaffoldBackgroundColor,
@@ -338,8 +339,8 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
               : AnimatedSwitcher(
                   duration: reducedMotion
                       ? Duration.zero
-                      : const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
+                      : InstrumentMotion.routeDuration,
+                  switchInCurve: InstrumentMotion.routeCurve,
                   switchOutCurve: Curves.easeInCubic,
                   layoutBuilder: (currentChild, previousChildren) {
                     return Stack(
@@ -361,12 +362,12 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                     ).animate(
                       CurvedAnimation(
                         parent: animation,
-                        curve: Curves.easeOutCubic,
+                        curve: InstrumentMotion.routeCurve,
                       ),
                     );
                     final fade = CurvedAnimation(
                       parent: animation,
-                      curve: Curves.easeOutCubic,
+                      curve: InstrumentMotion.routeCurve,
                     );
                     final scale = Tween<double>(
                       begin: isIncoming ? 0.985 : 0.988,
@@ -374,7 +375,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                     ).animate(
                       CurvedAnimation(
                         parent: animation,
-                        curve: Curves.easeOutCubic,
+                        curve: InstrumentMotion.routeCurve,
                       ),
                     );
                     return TickerMode(

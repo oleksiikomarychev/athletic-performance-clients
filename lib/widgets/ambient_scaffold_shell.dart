@@ -1,7 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 
@@ -212,7 +215,8 @@ class SeamlessWidgetPageTransitionsBuilder extends PageTransitionsBuilder {
   Duration get transitionDuration => const Duration(milliseconds: 340);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+  Duration get reverseTransitionDuration =>
+      InstrumentMotion.routeReverseDuration;
 
   @override
   Widget buildTransitions<T>(
@@ -222,7 +226,7 @@ class SeamlessWidgetPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (InstrumentMotion.isReducedMotion(context)) {
       return child;
     }
 
@@ -230,24 +234,27 @@ class SeamlessWidgetPageTransitionsBuilder extends PageTransitionsBuilder {
       begin: const Offset(0.06, 0),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: animation, curve: InstrumentMotion.routeCurve),
     );
     final enterFade = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0.12, 1.0, curve: Curves.easeOutCubic),
+      curve: Interval(0.12, 1.0, curve: InstrumentMotion.routeCurve),
     );
     final enterScale = Tween<double>(
       begin: 0.982,
       end: 1.0,
     ).animate(
-      CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: animation, curve: InstrumentMotion.routeCurve),
     );
 
     final exitSlide = Tween<Offset>(
       begin: Offset.zero,
       end: const Offset(-0.05, 0),
     ).animate(
-      CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOutCubic),
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: InstrumentMotion.routeCurve,
+      ),
     );
     final exitFade = Tween<double>(
       begin: 1.0,
@@ -255,14 +262,17 @@ class SeamlessWidgetPageTransitionsBuilder extends PageTransitionsBuilder {
     ).animate(
       CurvedAnimation(
         parent: secondaryAnimation,
-        curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+        curve: Interval(0.0, 0.55, curve: InstrumentMotion.routeCurve),
       ),
     );
     final exitScale = Tween<double>(
       begin: 1.0,
       end: 0.985,
     ).animate(
-      CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOutCubic),
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: InstrumentMotion.routeCurve,
+      ),
     );
 
     return FadeTransition(
@@ -507,13 +517,7 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
   late final AnimationController _morphController;
   late final AnimationController _colorController;
   late final Listenable _repaintListenable;
-
-  late Color _fromAuraColor;
-  late Color _toAuraColor;
-  late Color _fromSecondaryColor;
-  late Color _toSecondaryColor;
-  late double _fromStormMix;
-  late double _toStormMix;
+  late final _PlasmaAuraScratch _scratch;
 
   @override
   void initState() {
@@ -529,12 +533,15 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
     );
     _repaintListenable = Listenable.merge([_morphController, _colorController]);
 
-    _fromAuraColor = widget.auraColor;
-    _toAuraColor = widget.auraColor;
-    _fromSecondaryColor = widget.secondaryColor;
-    _toSecondaryColor = widget.secondaryColor;
-    _fromStormMix = widget.isStorm ? 1.0 : 0.0;
-    _toStormMix = _fromStormMix;
+    final initialStormMix = widget.isStorm ? 1.0 : 0.0;
+    _scratch = _PlasmaAuraScratch(
+      fromAuraColor: widget.auraColor,
+      toAuraColor: widget.auraColor,
+      fromSecondaryColor: widget.secondaryColor,
+      toSecondaryColor: widget.secondaryColor,
+      fromStormMix: initialStormMix,
+      toStormMix: initialStormMix,
+    );
 
     _syncTickerState();
   }
@@ -551,14 +558,23 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
         oldWidget.secondaryColor != widget.secondaryColor ||
         oldWidget.isStorm != widget.isStorm) {
       final t = Curves.easeOutCubic.transform(_colorController.value);
-      _fromAuraColor = Color.lerp(_fromAuraColor, _toAuraColor, t) ?? _toAuraColor;
-      _fromSecondaryColor =
-          Color.lerp(_fromSecondaryColor, _toSecondaryColor, t) ?? _toSecondaryColor;
-      _fromStormMix = _fromStormMix + (_toStormMix - _fromStormMix) * t;
+      _scratch.fromAuraColor =
+          Color.lerp(_scratch.fromAuraColor, _scratch.toAuraColor, t) ??
+          _scratch.toAuraColor;
+      _scratch.fromSecondaryColor =
+          Color.lerp(
+            _scratch.fromSecondaryColor,
+            _scratch.toSecondaryColor,
+            t,
+          ) ??
+          _scratch.toSecondaryColor;
+      _scratch.fromStormMix =
+          _scratch.fromStormMix +
+          (_scratch.toStormMix - _scratch.fromStormMix) * t;
 
-      _toAuraColor = widget.auraColor;
-      _toSecondaryColor = widget.secondaryColor;
-      _toStormMix = widget.isStorm ? 1.0 : 0.0;
+      _scratch.toAuraColor = widget.auraColor;
+      _scratch.toSecondaryColor = widget.secondaryColor;
+      _scratch.toStormMix = widget.isStorm ? 1.0 : 0.0;
 
       if (widget.reducedMotion) {
         _colorController.value = 1.0;
@@ -603,12 +619,7 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
       morphAnimation: _morphController,
       colorAnimation: _colorController,
       repaint: _repaintListenable,
-      getFromAuraColor: () => _fromAuraColor,
-      getToAuraColor: () => _toAuraColor,
-      getFromSecondaryColor: () => _fromSecondaryColor,
-      getToSecondaryColor: () => _toSecondaryColor,
-      getFromStormMix: () => _fromStormMix,
-      getToStormMix: () => _toStormMix,
+      scratch: _scratch,
       isDark: widget.isDark,
       reducedMotion: widget.reducedMotion,
       viewportHeight: viewportHeight,
@@ -703,15 +714,57 @@ class _PlasmaStarSpec {
   });
 }
 
+/// Persistent per-instance scratch buffers and reusable GPU paint/path state
+/// owned by [_DriftingAmbientAuraState] so neither per-frame ticks nor widget
+/// rebuilds re-allocate control point lists, paths, paints, or color lists.
+class _PlasmaAuraScratch {
+  Color fromAuraColor;
+  Color toAuraColor;
+  Color fromSecondaryColor;
+  Color toSecondaryColor;
+  double fromStormMix;
+  double toStormMix;
+
+  final Float32List ctrlX = Float32List(_PlasmaAuraPainter._controlPointCount);
+  final Float32List ctrlY = Float32List(_PlasmaAuraPainter._controlPointCount);
+
+  final Path blobPath = Path();
+
+  final Paint coronaPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 58);
+
+  final Paint tendrilPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46);
+
+  final Paint corePaint = Paint()
+    ..style = PaintingStyle.fill
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30);
+
+  final Paint starPaint = Paint()..style = PaintingStyle.fill;
+  final Paint haloPaint = Paint()..style = PaintingStyle.fill;
+
+  final List<Color> twoColorScratch = List<Color>.filled(2, Colors.transparent);
+  final List<Color> threeColorScratch = List<Color>.filled(
+    3,
+    Colors.transparent,
+  );
+
+  _PlasmaAuraScratch({
+    required this.fromAuraColor,
+    required this.toAuraColor,
+    required this.fromSecondaryColor,
+    required this.toSecondaryColor,
+    required this.fromStormMix,
+    required this.toStormMix,
+  });
+}
+
 class _PlasmaAuraPainter extends CustomPainter {
   final Animation<double> morphAnimation;
   final Animation<double> colorAnimation;
-  final Color Function() getFromAuraColor;
-  final Color Function() getToAuraColor;
-  final Color Function() getFromSecondaryColor;
-  final Color Function() getToSecondaryColor;
-  final double Function() getFromStormMix;
-  final double Function() getToStormMix;
+  final _PlasmaAuraScratch scratch;
   final bool isDark;
   final bool reducedMotion;
   final double viewportHeight;
@@ -721,12 +774,7 @@ class _PlasmaAuraPainter extends CustomPainter {
     required this.morphAnimation,
     required this.colorAnimation,
     required Listenable repaint,
-    required this.getFromAuraColor,
-    required this.getToAuraColor,
-    required this.getFromSecondaryColor,
-    required this.getToSecondaryColor,
-    required this.getFromStormMix,
-    required this.getToStormMix,
+    required this.scratch,
     required this.isDark,
     required this.reducedMotion,
     required this.viewportHeight,
@@ -734,10 +782,72 @@ class _PlasmaAuraPainter extends CustomPainter {
   }) : super(repaint: repaint);
 
   static const int _controlPointCount = 12;
+  static const List<double> _coreStops = <double>[0.0, 0.55, 1.0];
+
+  static final Float32List _cosTheta = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => math.cos((i / _controlPointCount) * 2 * math.pi),
+      growable: false,
+    ),
+  );
+
+  static final Float32List _sinTheta = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => math.sin((i / _controlPointCount) * 2 * math.pi),
+      growable: false,
+    ),
+  );
+
+  static final Float32List _theta2 = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => 2.0 * (i / _controlPointCount) * 2 * math.pi,
+      growable: false,
+    ),
+  );
+
+  static final Float32List _theta3 = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => 3.0 * (i / _controlPointCount) * 2 * math.pi,
+      growable: false,
+    ),
+  );
+
+  static final Float32List _theta4 = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => 4.0 * (i / _controlPointCount) * 2 * math.pi,
+      growable: false,
+    ),
+  );
+
+  static final Float32List _theta5 = Float32List.fromList(
+    List<double>.generate(
+      _controlPointCount,
+      (i) => 5.0 * (i / _controlPointCount) * 2 * math.pi,
+      growable: false,
+    ),
+  );
 
   /// Deterministic 16-star celestial field (10 four-point sparkles + 6 five-point
   /// stars across 3 parallax tiers) anchored around the plasma dome.
   static final List<_PlasmaStarSpec> _stars = _generateStars();
+
+  /// Pre-baked unit-radius (r = 1.0) star paths for each star spec so
+  /// [_paintStars] never allocates a [Path] per star per frame.
+  static final List<Path> _unitStarPaths = List<Path>.generate(
+    _stars.length,
+    (i) {
+      final spec = _stars[i];
+      return spec.points == 4
+          ? _buildFourPointStarPath(1.0, spec.innerRatio)
+          : _buildFivePointStarPath(1.0, spec.innerRatio);
+    },
+    growable: false,
+  );
 
   static List<_PlasmaStarSpec> _generateStars() {
     final rng = math.Random(20261210);
@@ -825,9 +935,16 @@ class _PlasmaAuraPainter extends CustomPainter {
     }, growable: false);
   }
 
-  static double _gaussianField(Offset p, Offset c, double rx, double ry) {
-    final nx = (p.dx - c.dx) / rx;
-    final ny = (p.dy - c.dy) / ry;
+  static double _gaussianField(
+    double px,
+    double py,
+    double cx,
+    double cy,
+    double rx,
+    double ry,
+  ) {
+    final nx = (px - cx) / rx;
+    final ny = (py - cy) / ry;
     return math.exp(-0.5 * (nx * nx + ny * ny));
   }
 
@@ -872,18 +989,25 @@ class _PlasmaAuraPainter extends CustomPainter {
     required double tendrilRy,
     required double coreRy,
     required double morphProgress,
-    required Offset coronaCenter,
-    required Offset tendrilCenter,
-    required Offset? coreCenter,
+    required double coronaCenterX,
+    required double coronaCenterY,
+    required double tendrilCenterX,
+    required double tendrilCenterY,
+    required bool hasCore,
+    required double coreCenterX,
+    required double coreCenterY,
     required Color auraColor,
     required Color secondaryColor,
     required Color outerAccent,
     required double stormMix,
   }) {
-    final flowShiftX = (coronaCenter.dx - cx) * 0.16;
-    final flowShiftY = (coronaCenter.dy - cy) * 0.16;
-    final starPaint = Paint()..style = PaintingStyle.fill;
-    final haloPaint = Paint()..style = PaintingStyle.fill;
+    final flowShiftX = (coronaCenterX - cx) * 0.16;
+    final flowShiftY = (coronaCenterY - cy) * 0.16;
+    final starPaint = scratch.starPaint
+      ..shader = null
+      ..maskFilter = null;
+    final haloPaint = scratch.haloPaint..maskFilter = null;
+    final twoColors = scratch.twoColorScratch;
 
     for (var i = 0; i < _stars.length; i++) {
       final spec = _stars[i];
@@ -897,7 +1021,8 @@ class _PlasmaAuraPainter extends CustomPainter {
       final double twinkle;
       final double scale;
       final double rotation;
-      final Offset pos;
+      final double posX;
+      final double posY;
 
       if (reducedMotion) {
         u = 0.5;
@@ -905,7 +1030,8 @@ class _PlasmaAuraPainter extends CustomPainter {
         twinkle = 1.0;
         scale = 0.92;
         rotation = spec.baseAngle;
-        pos = Offset(cx + spec.baseXNorm * baseSpan, baseStarY);
+        posX = cx + spec.baseXNorm * baseSpan;
+        posY = baseStarY;
       } else {
         u = (morphProgress * spec.cycles + spec.phaseOffset) % 1.0;
         final sinLife = math.sin(u * math.pi).clamp(0.0, 1.0);
@@ -929,25 +1055,37 @@ class _PlasmaAuraPainter extends CustomPainter {
             spec.slideY * centeredU +
             math.cos(u * math.pi + spec.baseAngle) * spec.wobbleY +
             flowShiftY;
-        pos = Offset(cx + spec.baseXNorm * baseSpan + dx, baseStarY + dy);
+        posX = cx + spec.baseXNorm * baseSpan + dx;
+        posY = baseStarY + dy;
       }
 
       // Couple each star's visibility to the live plasma density at its position.
       final coronaField = _gaussianField(
-        pos,
-        coronaCenter,
+        posX,
+        posY,
+        coronaCenterX,
+        coronaCenterY,
         baseSpan * 1.35,
         coronaRy * 1.22,
       );
       final tendrilField = _gaussianField(
-        pos,
-        tendrilCenter,
+        posX,
+        posY,
+        tendrilCenterX,
+        tendrilCenterY,
         baseSpan * 1.15,
         tendrilRy * 1.22,
       );
-      final coreField = coreCenter == null
+      final coreField = !hasCore
           ? 0.0
-          : _gaussianField(pos, coreCenter, baseSpan * 0.90, coreRy * 1.25);
+          : _gaussianField(
+              posX,
+              posY,
+              coreCenterX,
+              coreCenterY,
+              baseSpan * 0.90,
+              coreRy * 1.25,
+            );
       final fieldIntensity =
           (0.70 * coronaField + 0.62 * tendrilField + 0.55 * coreField)
               .clamp(0.0, 1.0);
@@ -976,21 +1114,16 @@ class _PlasmaAuraPainter extends CustomPainter {
 
       if (spec.hasHalo) {
         final haloRadius = drawRadius * 2.6;
-        final haloRect = Rect.fromCircle(center: pos, radius: haloRadius);
+        final haloPos = Offset(posX, posY);
+        twoColors[0] = tintBase.withValues(
+          alpha: alpha * (isDark ? 0.42 : 0.26),
+        );
+        twoColors[1] = Colors.transparent;
         haloPaint
           ..blendMode = isDark ? BlendMode.plus : BlendMode.srcOver
-          ..shader = RadialGradient(
-            colors: [
-              tintBase.withValues(alpha: alpha * (isDark ? 0.42 : 0.26)),
-              Colors.transparent,
-            ],
-          ).createShader(haloRect);
-        canvas.drawCircle(pos, haloRadius, haloPaint);
+          ..shader = ui.Gradient.radial(haloPos, haloRadius, twoColors);
+        canvas.drawCircle(haloPos, haloRadius, haloPaint);
       }
-
-      final starPath = spec.points == 4
-          ? _buildFourPointStarPath(drawRadius, spec.innerRatio)
-          : _buildFivePointStarPath(drawRadius, spec.innerRatio);
 
       starPaint
         ..blendMode = (isDark && spec.tier == 2)
@@ -999,17 +1132,20 @@ class _PlasmaAuraPainter extends CustomPainter {
         ..color = starColor.withValues(alpha: alpha);
 
       canvas.save();
-      canvas.translate(pos.dx, pos.dy);
+      canvas.translate(posX, posY);
       canvas.rotate(rotation);
-      canvas.drawPath(starPath, starPaint);
+      canvas.scale(drawRadius);
+      canvas.drawPath(_unitStarPaths[i], starPaint);
       canvas.restore();
     }
   }
 
   /// Builds a C1-continuous closed cubic spline blob whose radial contour
-  /// morphs dynamically via multi-harmonic waves.
+  /// morphs dynamically via multi-harmonic waves, reusing [scratch] buffers
+  /// and [scratch.blobPath] to avoid per-frame heap allocations.
   Path _buildMorphingBlobPath({
-    required Offset center,
+    required double centerX,
+    required double centerY,
     required double baseRx,
     required double baseRy,
     required double t,
@@ -1028,40 +1164,52 @@ class _PlasmaAuraPainter extends CustomPainter {
   }) {
     final cosRot = math.cos(rotation);
     final sinRot = math.sin(rotation);
-    final points = List<Offset>.generate(_controlPointCount, (i) {
-      final theta = (i / _controlPointCount) * 2 * math.pi;
+    final ctrlX = scratch.ctrlX;
+    final ctrlY = scratch.ctrlY;
+    final tf1p2 = t * f1 + p2;
+    final negTf2p3 = -t * f2 + p3;
+    final tf2p4 = t * f2 + p4;
+    final negTf3p5 = -t * f3 + p5;
+
+    for (var i = 0; i < _controlPointCount; i++) {
       final harmonic =
           1.0 +
-          a2 * math.sin(2 * theta + t * f1 + p2) +
-          a3 * math.cos(3 * theta - t * f2 + p3) +
-          a4 * math.sin(4 * theta + t * f2 + p4) +
-          a5 * math.cos(5 * theta - t * f3 + p5);
+          a2 * math.sin(_theta2[i] + tf1p2) +
+          a3 * math.cos(_theta3[i] + negTf2p3) +
+          a4 * math.sin(_theta4[i] + tf2p4) +
+          a5 * math.cos(_theta5[i] + negTf3p5);
 
-      final localX = math.cos(theta) * baseRx * harmonic;
-      final localY = math.sin(theta) * baseRy * harmonic;
+      final localX = _cosTheta[i] * baseRx * harmonic;
+      final localY = _sinTheta[i] * baseRy * harmonic;
 
-      return Offset(
-        center.dx + localX * cosRot - localY * sinRot,
-        center.dy + localX * sinRot + localY * cosRot,
-      );
-    }, growable: false);
+      ctrlX[i] = centerX + localX * cosRot - localY * sinRot;
+      ctrlY[i] = centerY + localX * sinRot + localY * cosRot;
+    }
 
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    final path = scratch.blobPath..reset();
+    path.moveTo(ctrlX[0], ctrlY[0]);
     for (var i = 0; i < _controlPointCount; i++) {
-      final prev = points[(i - 1 + _controlPointCount) % _controlPointCount];
-      final curr = points[i];
-      final next = points[(i + 1) % _controlPointCount];
-      final afterNext = points[(i + 2) % _controlPointCount];
+      final prevIdx = i == 0 ? _controlPointCount - 1 : i - 1;
+      final nextIdx = i + 1 == _controlPointCount ? 0 : i + 1;
+      final afterNextIdx = (i + 2) % _controlPointCount;
 
-      final cp1 = Offset(
-        curr.dx + (next.dx - prev.dx) / 6.0,
-        curr.dy + (next.dy - prev.dy) / 6.0,
+      final prevX = ctrlX[prevIdx];
+      final prevY = ctrlY[prevIdx];
+      final currX = ctrlX[i];
+      final currY = ctrlY[i];
+      final nextX = ctrlX[nextIdx];
+      final nextY = ctrlY[nextIdx];
+      final afterNextX = ctrlX[afterNextIdx];
+      final afterNextY = ctrlY[afterNextIdx];
+
+      path.cubicTo(
+        currX + (nextX - prevX) / 6.0,
+        currY + (nextY - prevY) / 6.0,
+        nextX - (afterNextX - currX) / 6.0,
+        nextY - (afterNextY - currY) / 6.0,
+        nextX,
+        nextY,
       );
-      final cp2 = Offset(
-        next.dx - (afterNext.dx - curr.dx) / 6.0,
-        next.dy - (afterNext.dy - curr.dy) / 6.0,
-      );
-      path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, next.dx, next.dy);
     }
     path.close();
     return path;
@@ -1071,32 +1219,39 @@ class _PlasmaAuraPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final colorT = Curves.easeOutCubic.transform(colorAnimation.value);
     final auraColor =
-        Color.lerp(getFromAuraColor(), getToAuraColor(), colorT) ??
-        getToAuraColor();
+        Color.lerp(scratch.fromAuraColor, scratch.toAuraColor, colorT) ??
+        scratch.toAuraColor;
     final secondaryColor =
-        Color.lerp(getFromSecondaryColor(), getToSecondaryColor(), colorT) ??
-        getToSecondaryColor();
+        Color.lerp(
+          scratch.fromSecondaryColor,
+          scratch.toSecondaryColor,
+          colorT,
+        ) ??
+        scratch.toSecondaryColor;
     final stormMix =
-        getFromStormMix() + (getToStormMix() - getFromStormMix()) * colorT;
+        scratch.fromStormMix +
+        (scratch.toStormMix - scratch.fromStormMix) * colorT;
     final outerAccent =
         Color.lerp(auraColor, InstrumentPalette.stormCoral, stormMix) ??
         auraColor;
 
     final t = reducedMotion ? 0.0 : morphAnimation.value * 2 * math.pi;
+    final cosT = math.cos(t);
+    final sinT = math.sin(t);
     final cx = size.width * 0.5;
     final cy = topOverflow + viewportHeight * 0.22;
     final baseSpan = math.min(size.width * 0.28, 225.0);
     final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0);
     final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0);
     final coreRy = (viewportHeight * 0.13).clamp(72.0, 150.0);
+    final twoColors = scratch.twoColorScratch;
 
     // 1. Outer plasma corona: broad, slow-undulating field spanning half the screen.
-    final coronaCenter = Offset(
-      cx + math.sin(t) * 68.0 + math.sin(2 * t + 0.7) * 18.0,
-      cy + math.cos(t + 0.5) * (viewportHeight * 0.028),
-    );
+    final coronaCenterX = cx + sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0;
+    final coronaCenterY = cy + math.cos(t + 0.5) * (viewportHeight * 0.028);
     final coronaPath = _buildMorphingBlobPath(
-      center: coronaCenter,
+      centerX: coronaCenterX,
+      centerY: coronaCenterY,
       baseRx: baseSpan * 1.14,
       baseRy: coronaRy,
       t: t,
@@ -1111,28 +1266,36 @@ class _PlasmaAuraPainter extends CustomPainter {
       p3: 1.1,
       p4: 2.3,
       p5: 0.6,
-      rotation: math.sin(t) * 0.35,
+      rotation: sinT * 0.35,
     );
     final coronaRect = coronaPath.getBounds();
-    final coronaPaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 58)
-      ..shader = LinearGradient(
-        begin: Alignment(math.cos(t) * 0.9, math.sin(t) * 0.9),
-        end: Alignment(-math.cos(t) * 0.9, -math.sin(t) * 0.9),
-        colors: [
-          auraColor.withValues(alpha: isDark ? 0.34 : 0.25),
-          outerAccent.withValues(alpha: isDark ? 0.20 : 0.15),
-        ],
-      ).createShader(coronaRect);
-    canvas.drawPath(coronaPath, coronaPaint);
+    final coronaHalfW = coronaRect.width * 0.5;
+    final coronaHalfH = coronaRect.height * 0.5;
+    final coronaMidX = coronaRect.left + coronaHalfW;
+    final coronaMidY = coronaRect.top + coronaHalfH;
+    final coronaDx = cosT * 0.9 * coronaHalfW;
+    final coronaDy = sinT * 0.9 * coronaHalfH;
+    twoColors[0] = auraColor.withValues(alpha: isDark ? 0.34 : 0.25);
+    twoColors[1] = outerAccent.withValues(alpha: isDark ? 0.20 : 0.15);
+    scratch.coronaPaint
+      ..blendMode = BlendMode.srcOver
+      ..shader = ui.Gradient.linear(
+        Offset(coronaMidX + coronaDx, coronaMidY + coronaDy),
+        Offset(coronaMidX - coronaDx, coronaMidY - coronaDy),
+        twoColors,
+      );
+    canvas.drawPath(coronaPath, scratch.coronaPaint);
 
     // 2. Counter-flowing plasma tendril: creates asymmetric bi-chromatic folds.
-    final tendrilCenter = Offset(
-      cx + math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0,
-      cy + (viewportHeight * 0.03) + math.sin(2 * t + 0.9) * (viewportHeight * 0.034),
-    );
+    final tendrilCenterX =
+        cx + math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0;
+    final tendrilCenterY =
+        cy +
+        (viewportHeight * 0.03) +
+        math.sin(2 * t + 0.9) * (viewportHeight * 0.034);
     final tendrilPath = _buildMorphingBlobPath(
-      center: tendrilCenter,
+      centerX: tendrilCenterX,
+      centerY: tendrilCenterY,
       baseRx: baseSpan * 0.94,
       baseRy: tendrilRy,
       t: -t,
@@ -1147,20 +1310,25 @@ class _PlasmaAuraPainter extends CustomPainter {
       p3: 0.4,
       p4: 2.8,
       p5: 1.9,
-      rotation: -0.4 + math.cos(t) * 0.42,
+      rotation: -0.4 + cosT * 0.42,
     );
     final tendrilRect = tendrilPath.getBounds();
-    final tendrilPaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46)
-      ..shader = LinearGradient(
-        begin: Alignment(-math.sin(t) * 0.85, math.cos(t) * 0.85),
-        end: Alignment(math.sin(t) * 0.85, -math.cos(t) * 0.85),
-        colors: [
-          secondaryColor.withValues(alpha: isDark ? 0.30 : 0.21),
-          auraColor.withValues(alpha: isDark ? 0.16 : 0.11),
-        ],
-      ).createShader(tendrilRect);
-    canvas.drawPath(tendrilPath, tendrilPaint);
+    final tendrilHalfW = tendrilRect.width * 0.5;
+    final tendrilHalfH = tendrilRect.height * 0.5;
+    final tendrilMidX = tendrilRect.left + tendrilHalfW;
+    final tendrilMidY = tendrilRect.top + tendrilHalfH;
+    final tendrilDx = -sinT * 0.85 * tendrilHalfW;
+    final tendrilDy = cosT * 0.85 * tendrilHalfH;
+    twoColors[0] = secondaryColor.withValues(alpha: isDark ? 0.30 : 0.21);
+    twoColors[1] = auraColor.withValues(alpha: isDark ? 0.16 : 0.11);
+    scratch.tendrilPaint
+      ..blendMode = BlendMode.srcOver
+      ..shader = ui.Gradient.linear(
+        Offset(tendrilMidX + tendrilDx, tendrilMidY + tendrilDy),
+        Offset(tendrilMidX - tendrilDx, tendrilMidY - tendrilDy),
+        twoColors,
+      );
+    canvas.drawPath(tendrilPath, scratch.tendrilPaint);
 
     if (reducedMotion) {
       _paintStars(
@@ -1172,9 +1340,13 @@ class _PlasmaAuraPainter extends CustomPainter {
         tendrilRy: tendrilRy,
         coreRy: coreRy,
         morphProgress: 0.0,
-        coronaCenter: coronaCenter,
-        tendrilCenter: tendrilCenter,
-        coreCenter: null,
+        coronaCenterX: coronaCenterX,
+        coronaCenterY: coronaCenterY,
+        tendrilCenterX: tendrilCenterX,
+        tendrilCenterY: tendrilCenterY,
+        hasCore: false,
+        coreCenterX: 0.0,
+        coreCenterY: 0.0,
         auraColor: auraColor,
         secondaryColor: secondaryColor,
         outerAccent: outerAccent,
@@ -1184,12 +1356,14 @@ class _PlasmaAuraPainter extends CustomPainter {
     }
 
     // 3. Hot plasma filament core: energetic pinched ribbon with additive glow.
-    final coreCenter = Offset(
-      cx + math.sin(2 * t + 0.8) * 58.0,
-      cy - (viewportHeight * 0.025) + math.cos(t * 2 + 1.4) * (viewportHeight * 0.026),
-    );
+    final coreCenterX = cx + math.sin(2 * t + 0.8) * 58.0;
+    final coreCenterY =
+        cy -
+        (viewportHeight * 0.025) +
+        math.cos(t * 2 + 1.4) * (viewportHeight * 0.026);
     final corePath = _buildMorphingBlobPath(
-      center: coreCenter,
+      centerX: coreCenterX,
+      centerY: coreCenterY,
       baseRx: baseSpan * 0.70,
       baseRy: coreRy,
       t: t,
@@ -1209,20 +1383,25 @@ class _PlasmaAuraPainter extends CustomPainter {
     final coreRect = corePath.getBounds();
     final hotCoreColor =
         Color.lerp(auraColor, Colors.white, isDark ? 0.32 : 0.16) ?? auraColor;
-    final corePaint = Paint()
+    final coreHalfW = coreRect.width * 0.5;
+    final coreHalfH = coreRect.height * 0.5;
+    final coreShaderCenter = Offset(
+      coreRect.left + coreHalfW + sinT * 0.3 * coreHalfW,
+      coreRect.top + coreHalfH + math.cos(2 * t) * 0.3 * coreHalfH,
+    );
+    final threeColors = scratch.threeColorScratch;
+    threeColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.24 : 0.15);
+    threeColors[1] = secondaryColor.withValues(alpha: isDark ? 0.12 : 0.07);
+    threeColors[2] = Colors.transparent;
+    scratch.corePaint
       ..blendMode = isDark ? BlendMode.plus : BlendMode.srcOver
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30)
-      ..shader = RadialGradient(
-        center: Alignment(math.sin(t) * 0.3, math.cos(2 * t) * 0.3),
-        radius: 0.95,
-        colors: [
-          hotCoreColor.withValues(alpha: isDark ? 0.24 : 0.15),
-          secondaryColor.withValues(alpha: isDark ? 0.12 : 0.07),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.55, 1.0],
-      ).createShader(coreRect);
-    canvas.drawPath(corePath, corePaint);
+      ..shader = ui.Gradient.radial(
+        coreShaderCenter,
+        0.95 * coreRect.shortestSide,
+        threeColors,
+        _coreStops,
+      );
+    canvas.drawPath(corePath, scratch.corePaint);
 
     // 4. Dynamic 4- and 5-point stars riding the live plasma field.
     _paintStars(
@@ -1234,9 +1413,13 @@ class _PlasmaAuraPainter extends CustomPainter {
       tendrilRy: tendrilRy,
       coreRy: coreRy,
       morphProgress: morphAnimation.value,
-      coronaCenter: coronaCenter,
-      tendrilCenter: tendrilCenter,
-      coreCenter: coreCenter,
+      coronaCenterX: coronaCenterX,
+      coronaCenterY: coronaCenterY,
+      tendrilCenterX: tendrilCenterX,
+      tendrilCenterY: tendrilCenterY,
+      hasCore: true,
+      coreCenterX: coreCenterX,
+      coreCenterY: coreCenterY,
       auraColor: auraColor,
       secondaryColor: secondaryColor,
       outerAccent: outerAccent,
@@ -1249,5 +1432,36 @@ class _PlasmaAuraPainter extends CustomPainter {
       oldDelegate.isDark != isDark ||
       oldDelegate.reducedMotion != reducedMotion ||
       oldDelegate.morphAnimation != morphAnimation ||
-      oldDelegate.colorAnimation != colorAnimation;
+      oldDelegate.colorAnimation != colorAnimation ||
+      oldDelegate.viewportHeight != viewportHeight ||
+      oldDelegate.topOverflow != topOverflow ||
+      !identical(oldDelegate.scratch, scratch);
+}
+
+/// Exposes precomputed plasma geometry invariants for unit tests.
+@visibleForTesting
+int get debugPlasmaControlPointCount => _PlasmaAuraPainter._controlPointCount;
+
+/// Exposes precomputed unit star paths (radius = 1.0) for unit tests.
+@visibleForTesting
+List<Path> get debugPlasmaUnitStarPaths => _PlasmaAuraPainter._unitStarPaths;
+
+/// Exposes precomputed cos(theta) harmonic table for unit tests.
+@visibleForTesting
+Float32List get debugPlasmaCosTheta => _PlasmaAuraPainter._cosTheta;
+
+/// Exposes precomputed sin(theta) harmonic table for unit tests.
+@visibleForTesting
+Float32List get debugPlasmaSinTheta => _PlasmaAuraPainter._sinTheta;
+
+/// Returns whether two [_PlasmaAuraPainter] instances share the same persistent
+/// scratch buffers across widget rebuilds.
+@visibleForTesting
+bool debugPlasmaPaintersShareScratch(
+  CustomPainter? first,
+  CustomPainter? second,
+) {
+  return first is _PlasmaAuraPainter &&
+      second is _PlasmaAuraPainter &&
+      identical(first.scratch, second.scratch);
 }

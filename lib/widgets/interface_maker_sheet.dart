@@ -5,6 +5,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/spring_motion.dart';
 
 /// Descriptor for a floating pill inside [CanvasPillStrip].
 @immutable
@@ -97,41 +98,43 @@ class _CanvasPill extends StatelessWidget {
       button: true,
       selected: item.selected,
       label: item.label,
-      child: Material(
-        key: item.key,
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: item.onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Center(
-              child: InstrumentSurface(
-                tier: GlassTier.card,
-                borderRadius: BorderRadius.circular(999),
-                accentColor: item.selected ? accent : null,
-                fillColor: fillColor,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (item.icon != null) ...[
-                      Icon(item.icon, size: 15, color: fgColor),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
-                      item.label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: fgColor,
-                        fontWeight: item.selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+      child: SpringPressable(
+        child: Material(
+          key: item.key,
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: item.onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                child: InstrumentSurface(
+                  tier: GlassTier.card,
+                  borderRadius: BorderRadius.circular(999),
+                  accentColor: item.selected ? accent : null,
+                  fillColor: fillColor,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (item.icon != null) ...[
+                        Icon(item.icon, size: 15, color: fgColor),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        item.label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: fgColor,
+                          fontWeight: item.selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

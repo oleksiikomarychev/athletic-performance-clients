@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:workout_app/config/rpe_table.dart' as rpe_table;
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
@@ -57,8 +58,8 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
     } else {
       _controller.animateToPage(
         index,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
+        duration: InstrumentMotion.snappyDuration,
+        curve: InstrumentMotion.routeCurve,
       );
     }
   }
@@ -225,8 +226,8 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
                           child: AnimatedContainer(
                             duration: reducedMotion
                                 ? Duration.zero
-                                : const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
+                                : InstrumentMotion.snappyDuration,
+                            curve: InstrumentMotion.snappyClampedCurve,
                             width: active ? 20 : 7,
                             height: 5,
                             decoration: BoxDecoration(
