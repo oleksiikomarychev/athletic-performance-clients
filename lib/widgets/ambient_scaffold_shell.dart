@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
@@ -421,13 +421,49 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
     final suppressAura = !widget.showAura ||
         widget.environment.state == TrainingEnvironmentState.liveExecution;
 
-    final canvasColor = isHosted
-        ? Colors.transparent
-        : (isDark
-            ? InstrumentPalette.obsidianCanvas
-            : theme.scaffoldBackgroundColor);
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final featherColor = isDark
+        ? InstrumentPalette.obsidianCanvas
+        : theme.scaffoldBackgroundColor;
+    final canvasColor = isHosted ? Colors.transparent : featherColor;
     final auraColor = widget.environment.accentColor(instrument);
     final isStorm = widget.environment.state == TrainingEnvironmentState.cnsStorm;
+    final Widget bodyContent =
+        widget.extendBodyBehindAppBar && widget.featherTopEdge && safeTop > 0
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  widget.body,
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: safeTop + 34,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: const ValueKey<String>('ambient_top_feather_scrim'),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              featherColor.withValues(
+                                alpha: isDark ? 0.88 : 0.82,
+                              ),
+                              featherColor.withValues(
+                                alpha: isDark ? 0.42 : 0.36,
+                              ),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.0, 0.55, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : widget.body;
 
     return Scaffold(
       backgroundColor: canvasColor,
@@ -438,7 +474,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation: widget.floatingActionButtonLocation,
       body: isHosted
-          ? widget.body
+          ? bodyContent
           : Stack(
               fit: StackFit.expand,
               children: [
@@ -453,7 +489,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
                     isStorm: isStorm,
                     reducedMotion: reducedMotion,
                   ),
-                widget.body,
+                bodyContent,
               ],
             ),
     );
@@ -485,9 +521,12 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
     with TickerProviderStateMixin {
   static const Duration _morphDuration = Duration(seconds: 14);
   static const Duration _colorTransitionDuration = Duration(milliseconds: 420);
+  static const int _morphMinFrameIntervalMicros = 33333;
 
   late final AnimationController _morphController;
   late final AnimationController _colorController;
+  late final ValueNotifier<double> _throttledMorph = ValueNotifier<double>(0.0);
+  int _lastMorphUpdateMicros = 0;
   late final Listenable _repaintListenable;
   late final _PlasmaAuraScratch _scratch;
 
@@ -498,12 +537,13 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
       vsync: this,
       duration: _morphDuration,
     );
+    _morphController.addListener(_onMorphTick);
     _colorController = AnimationController(
       vsync: this,
       duration: _colorTransitionDuration,
       value: 1.0,
     );
-    _repaintListenable = Listenable.merge([_morphController, _colorController]);
+    _repaintListenable = Listenable.merge([_throttledMorph, _colorController]);
 
     final initialStormMix = widget.isStorm ? 1.0 : 0.0;
     _scratch = _PlasmaAuraScratch(
@@ -571,9 +611,24 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
     }
   }
 
+  void _onMorphTick() {
+    final nowMicros =
+        SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds;
+    final delta = nowMicros - _lastMorphUpdateMicros;
+    if (_colorController.isAnimating ||
+        _morphController.value == 0.0 ||
+        delta < 0 ||
+        delta >= _morphMinFrameIntervalMicros) {
+      _lastMorphUpdateMicros = nowMicros;
+      _throttledMorph.value = _morphController.value;
+    }
+  }
+
   @override
   void dispose() {
+    _morphController.removeListener(_onMorphTick);
     _morphController.dispose();
+    _throttledMorph.dispose();
     _colorController.dispose();
     super.dispose();
   }
@@ -588,7 +643,7 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
     final layerHeight = _topOverflow + halfSpanHeight + _bottomOverflow;
 
     final painter = _PlasmaAuraPainter(
-      morphAnimation: _morphController,
+      morphAnimation: _throttledMorph,
       colorAnimation: _colorController,
       repaint: _repaintListenable,
       scratch: _scratch,
@@ -712,8 +767,8 @@ class _PlasmaAuraScratch {
   final Paint haloPaint = Paint()..style = PaintingStyle.fill;
 
   final List<Color> twoColorScratch = List<Color>.filled(2, Colors.transparent);
-  final List<Color> fourColorScratch = List<Color>.filled(
-    4,
+  final List<Color> fiveColorScratch = List<Color>.filled(
+    5,
     Colors.transparent,
   );
 
@@ -728,7 +783,7 @@ class _PlasmaAuraScratch {
 }
 
 class _PlasmaAuraPainter extends CustomPainter {
-  final Animation<double> morphAnimation;
+  final ValueListenable<double> morphAnimation;
   final Animation<double> colorAnimation;
   final _PlasmaAuraScratch scratch;
   final bool isDark;
@@ -748,8 +803,13 @@ class _PlasmaAuraPainter extends CustomPainter {
   }) : super(repaint: repaint);
 
   static const int _controlPointCount = 12;
-  static const List<double> _plasmaStops = <double>[0.0, 0.34, 0.70, 1.0];
-  static const List<double> _coreStops = <double>[0.0, 0.30, 0.66, 1.0];
+  static const List<double> _plasmaStops = <double>[
+    0.0,
+    0.24,
+    0.52,
+    0.78,
+    1.0,
+  ];
 
   static final Float32List _cosTheta = Float32List.fromList(
     List<double>.generate(
@@ -1211,7 +1271,7 @@ class _PlasmaAuraPainter extends CustomPainter {
     final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0);
     final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0);
     final coreRy = (viewportHeight * 0.13).clamp(72.0, 150.0);
-    final fourColors = scratch.fourColorScratch;
+    final fiveColors = scratch.fiveColorScratch;
 
     // 1. Outer plasma corona: broad, slow-undulating field with soft radial falloff
     // (replaces offscreen MaskFilter.blur for zero-allocation single-pass rasterization).
@@ -1243,16 +1303,17 @@ class _PlasmaAuraPainter extends CustomPainter {
       coronaRect.left + coronaHalfW + cosT * 0.08 * coronaHalfW,
       coronaRect.top + coronaHalfH + sinT * 0.08 * coronaHalfH,
     );
-    fourColors[0] = auraColor.withValues(alpha: isDark ? 0.36 : 0.26);
-    fourColors[1] = outerAccent.withValues(alpha: isDark ? 0.22 : 0.15);
-    fourColors[2] = outerAccent.withValues(alpha: isDark ? 0.07 : 0.04);
-    fourColors[3] = Colors.transparent;
+    fiveColors[0] = auraColor.withValues(alpha: isDark ? 0.36 : 0.26);
+    fiveColors[1] = outerAccent.withValues(alpha: isDark ? 0.27 : 0.19);
+    fiveColors[2] = outerAccent.withValues(alpha: isDark ? 0.14 : 0.09);
+    fiveColors[3] = outerAccent.withValues(alpha: isDark ? 0.04 : 0.025);
+    fiveColors[4] = Colors.transparent;
     scratch.coronaPaint
       ..blendMode = BlendMode.srcOver
       ..shader = ui.Gradient.radial(
         coronaShaderCenter,
-        math.max(1.0, 0.52 * coronaRect.shortestSide),
-        fourColors,
+        math.max(1.0, 0.48 * coronaRect.shortestSide),
+        fiveColors,
         _plasmaStops,
       );
     canvas.drawPath(coronaPath, scratch.coronaPaint);
@@ -1290,16 +1351,17 @@ class _PlasmaAuraPainter extends CustomPainter {
       tendrilRect.left + tendrilHalfW - sinT * 0.08 * tendrilHalfW,
       tendrilRect.top + tendrilHalfH + cosT * 0.08 * tendrilHalfH,
     );
-    fourColors[0] = secondaryColor.withValues(alpha: isDark ? 0.32 : 0.22);
-    fourColors[1] = auraColor.withValues(alpha: isDark ? 0.18 : 0.12);
-    fourColors[2] = auraColor.withValues(alpha: isDark ? 0.05 : 0.03);
-    fourColors[3] = Colors.transparent;
+    fiveColors[0] = secondaryColor.withValues(alpha: isDark ? 0.32 : 0.22);
+    fiveColors[1] = auraColor.withValues(alpha: isDark ? 0.23 : 0.15);
+    fiveColors[2] = auraColor.withValues(alpha: isDark ? 0.11 : 0.07);
+    fiveColors[3] = auraColor.withValues(alpha: isDark ? 0.03 : 0.02);
+    fiveColors[4] = Colors.transparent;
     scratch.tendrilPaint
       ..blendMode = BlendMode.srcOver
       ..shader = ui.Gradient.radial(
         tendrilShaderCenter,
-        math.max(1.0, 0.52 * tendrilRect.shortestSide),
-        fourColors,
+        math.max(1.0, 0.48 * tendrilRect.shortestSide),
+        fiveColors,
         _plasmaStops,
       );
     canvas.drawPath(tendrilPath, scratch.tendrilPaint);
@@ -1363,17 +1425,18 @@ class _PlasmaAuraPainter extends CustomPainter {
       coreRect.left + coreHalfW + sinT * 0.10 * coreHalfW,
       coreRect.top + coreHalfH + math.cos(2 * t) * 0.10 * coreHalfH,
     );
-    fourColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.28 : 0.17);
-    fourColors[1] = auraColor.withValues(alpha: isDark ? 0.16 : 0.10);
-    fourColors[2] = secondaryColor.withValues(alpha: isDark ? 0.05 : 0.03);
-    fourColors[3] = Colors.transparent;
+    fiveColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.28 : 0.17);
+    fiveColors[1] = auraColor.withValues(alpha: isDark ? 0.20 : 0.12);
+    fiveColors[2] = secondaryColor.withValues(alpha: isDark ? 0.09 : 0.05);
+    fiveColors[3] = secondaryColor.withValues(alpha: isDark ? 0.025 : 0.015);
+    fiveColors[4] = Colors.transparent;
     scratch.corePaint
       ..blendMode = isDark ? BlendMode.plus : BlendMode.srcOver
       ..shader = ui.Gradient.radial(
         coreShaderCenter,
-        math.max(1.0, 0.50 * coreRect.shortestSide),
-        fourColors,
-        _coreStops,
+        math.max(1.0, 0.48 * coreRect.shortestSide),
+        fiveColors,
+        _plasmaStops,
       );
     canvas.drawPath(corePath, scratch.corePaint);
 

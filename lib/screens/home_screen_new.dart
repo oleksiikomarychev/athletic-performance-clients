@@ -12,6 +12,7 @@ import 'package:workout_app/screens/user_profile_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/widgets/custom_bottom_nav_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/api_config.dart';
@@ -32,13 +33,65 @@ class HomeScreenNew extends ConsumerStatefulWidget {
 
 enum HomeTab { workouts, plans, social, coaches, crm, debug }
 
-class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
+class _HomeScreenNewState extends ConsumerState<HomeScreenNew>
+    with SingleTickerProviderStateMixin {
+  static const Animation<Offset> _kZeroOffsetAnimation =
+      AlwaysStoppedAnimation<Offset>(Offset.zero);
+
   HomeTab _activeTab = HomeTab.workouts;
   final Set<HomeTab> _visitedTabs = <HomeTab>{HomeTab.workouts};
+  int _tabDirection = 1;
+  late final AnimationController _tabTransitionController;
+  late final CurvedAnimation _tabCurvedAnimation;
+  late final Animation<double> _tabOpacityAnimation;
+  late final Animation<double> _tabScaleAnimation;
+  late final Animation<Offset> _tabSlideForward;
+  late final Animation<Offset> _tabSlideBackward;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabTransitionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: 1.0,
+    );
+    _tabCurvedAnimation = CurvedAnimation(
+      parent: _tabTransitionController,
+      curve: InstrumentMotion.routeCurve,
+    );
+    _tabOpacityAnimation = Tween<double>(
+      begin: 0.45,
+      end: 1.0,
+    ).animate(_tabCurvedAnimation);
+    _tabScaleAnimation = Tween<double>(
+      begin: 0.988,
+      end: 1.0,
+    ).animate(_tabCurvedAnimation);
+    _tabSlideForward = Tween<Offset>(
+      begin: const Offset(0.03, 0),
+      end: Offset.zero,
+    ).animate(_tabCurvedAnimation);
+    _tabSlideBackward = Tween<Offset>(
+      begin: const Offset(-0.03, 0),
+      end: Offset.zero,
+    ).animate(_tabCurvedAnimation);
+  }
+
+  @override
+  void dispose() {
+    _tabCurvedAnimation.dispose();
+    _tabTransitionController.dispose();
+    super.dispose();
+  }
 
   void _onItemTapped(HomeTab tab, List<HomeTab> tabs) {
     if (_activeTab == tab) return;
+    final oldIndex = tabs.indexOf(_activeTab);
+    final newIndex = tabs.indexOf(tab);
+    final reducedMotion = InstrumentMotion.isReducedMotion(context);
     setState(() {
+      _tabDirection = newIndex >= oldIndex ? 1 : -1;
       _activeTab = tab;
       switch (tab) {
         case HomeTab.workouts:
@@ -61,6 +114,9 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
           break;
       }
     });
+    if (!reducedMotion) {
+      _tabTransitionController.forward(from: 0.0);
+    }
   }
 
   Widget _tabBody(HomeTab tab) {
@@ -155,17 +211,41 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
 
     return AssistantChatHost(
       builder: (context, openChat) {
+        final reducedMotion = InstrumentMotion.isReducedMotion(context);
         _visitedTabs.add(effectiveActiveTab);
         final bodyContent = IndexedStack(
           index: selectedIndex,
           children: tabs
               .map(
-                (tab) => TickerMode(
-                  enabled: tab == effectiveActiveTab,
-                  child: _visitedTabs.contains(tab)
-                      ? _tabBody(tab)
-                      : const SizedBox.shrink(),
-                ),
+                (tab) {
+                  final isActive = tab == effectiveActiveTab;
+                  final animateTab = isActive && !reducedMotion;
+                  return TickerMode(
+                    enabled: isActive,
+                    child: _visitedTabs.contains(tab)
+                        ? FadeTransition(
+                            opacity: animateTab
+                                ? _tabOpacityAnimation
+                                : kAlwaysCompleteAnimation,
+                            child: SlideTransition(
+                              position: animateTab
+                                  ? (_tabDirection >= 0
+                                        ? _tabSlideForward
+                                        : _tabSlideBackward)
+                                  : _kZeroOffsetAnimation,
+                              child: ScaleTransition(
+                                scale: animateTab
+                                    ? _tabScaleAnimation
+                                    : kAlwaysCompleteAnimation,
+                                child: RepaintBoundary(
+                                  child: _tabBody(tab),
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  );
+                },
               )
               .toList(growable: false),
         );

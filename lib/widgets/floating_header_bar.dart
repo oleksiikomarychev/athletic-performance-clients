@@ -4,6 +4,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 /// Detached translucent glass header with circular action orbs and a compact
@@ -119,7 +120,7 @@ class FloatingHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                 : const BoxConstraints(),
             child: SizedBox(
               height: dimensions.headerHeight,
-              child: BackdropGroup(
+              child: StableBackdropGroup(
                 child: Row(
                   children: [
                     if (decoratedLeading != null) decoratedLeading,

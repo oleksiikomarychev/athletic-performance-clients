@@ -497,7 +497,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         Expanded(
           child: transparent
               ? InstrumentSurface(
-                  tier: GlassTier.chrome,
+                  tier: GlassTier.card,
                   borderRadius: const BorderRadius.all(Radius.circular(22)),
                   child: TextField(
                     controller: _inputController,

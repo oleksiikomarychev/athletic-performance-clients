@@ -135,9 +135,12 @@ void main() {
       expect(auraFinder, findsOneWidget);
       expect(tester.widget<CustomPaint>(auraFinder), isNotNull);
       expect(
-        find.ancestor(
-          of: auraFinder,
-          matching: find.byType(RepaintBoundary),
+        find.descendant(
+          of: find.byType(AmbientScaffoldShell),
+          matching: find.ancestor(
+            of: auraFinder,
+            matching: find.byType(RepaintBoundary),
+          ),
         ),
         findsOneWidget,
       );
@@ -541,34 +544,18 @@ void main() {
         ),
       );
 
-      expect(
-        find.ancestor(
-          of: find.text('Chrome Glass'),
-          matching: find.byType(BackdropFilter),
+      Finder surfaceBackdropFor(String label) => find.descendant(
+        of: find.ancestor(
+          of: find.text(label),
+          matching: find.byType(InstrumentSurface),
         ),
-        findsOneWidget,
+        matching: find.byType(BackdropFilter),
       );
-      expect(
-        find.ancestor(
-          of: find.text('Modal Glass'),
-          matching: find.byType(BackdropFilter),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.ancestor(
-          of: find.text('Hero Glass'),
-          matching: find.byType(BackdropFilter),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.ancestor(
-          of: find.text('Card Glass'),
-          matching: find.byType(BackdropFilter),
-        ),
-        findsNothing,
-      );
+
+      expect(surfaceBackdropFor('Chrome Glass'), findsOneWidget);
+      expect(surfaceBackdropFor('Modal Glass'), findsOneWidget);
+      expect(surfaceBackdropFor('Hero Glass'), findsNothing);
+      expect(surfaceBackdropFor('Card Glass'), findsNothing);
 
       // Under disableAnimations, chrome/modal skip BackdropFilter too.
       await tester.pumpWidget(
@@ -585,13 +572,7 @@ void main() {
           ),
         ),
       );
-      expect(
-        find.ancestor(
-          of: find.text('Chrome Reduced'),
-          matching: find.byType(BackdropFilter),
-        ),
-        findsNothing,
-      );
+      expect(surfaceBackdropFor('Chrome Reduced'), findsNothing);
 
       // Inside liveExecution, hero suppresses BackdropFilter for maximum contrast.
       final live = TrainingEnvironmentData.evaluate(
@@ -612,13 +593,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(
-        find.ancestor(
-          of: find.text('Hero Live'),
-          matching: find.byType(BackdropFilter),
-        ),
-        findsNothing,
-      );
+      expect(surfaceBackdropFor('Hero Live'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

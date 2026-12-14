@@ -174,6 +174,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
 
     final isWide = Responsive.isWide(context);
     final screenSize = MediaQuery.sizeOf(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final dismissExtent = isWide
         ? 460.0
         : math.max(200.0, math.min(screenSize.height * 0.45, 360.0));
@@ -212,10 +213,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
       ),
     );
 
-    final panelSurface = InstrumentSurface(
-      tier: GlassTier.modal,
-      accentColor: instrument.workingAura,
-      borderRadius: BorderRadius.circular(24),
+    final panelContent = RepaintBoundary(
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -237,7 +235,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
         ignoring: !widget.visible,
         child: AnimatedBuilder(
           animation: _controller,
-          child: panelSurface,
+          child: panelContent,
           builder: (context, child) {
             final progress = _controller.value;
             final clampedProgress = progress.clamp(0.0, 1.0);
@@ -273,11 +271,22 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
                         padding: isWide
                             ? const EdgeInsets.fromLTRB(12, 12, 16, 12)
                             : const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                        child: Transform.translate(
-                          offset: translationOffset,
-                          child: Transform.scale(
-                            scale: scale,
-                            child: child,
+                        child: Opacity(
+                          opacity: clampedProgress,
+                          child: Transform.translate(
+                            offset: translationOffset,
+                            child: Transform.scale(
+                              scale: scale,
+                              child: InstrumentSurface(
+                                tier: GlassTier.modal,
+                                accentColor: instrument.workingAura,
+                                borderRadius: BorderRadius.circular(24),
+                                enableBlur:
+                                    clampedProgress >= 0.99 &&
+                                    !disableAnimations,
+                                child: child!,
+                              ),
+                            ),
                           ),
                         ),
                       ),

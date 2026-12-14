@@ -936,7 +936,7 @@ void main() {
         expect(InstrumentTheme.dark.surfaceBorderWidth, 0.0);
         expect(InstrumentTheme.light.surfaceBorderWidth, 0.0);
         expect(InstrumentTheme.dark.chromeGlassAlpha, closeTo(0.22, 0.001));
-        expect(InstrumentTheme.dark.chromeBlurSigma, 12.0);
+        expect(InstrumentTheme.dark.chromeBlurSigma, 16.0);
 
         await tester.pumpWidget(
           MaterialApp(
