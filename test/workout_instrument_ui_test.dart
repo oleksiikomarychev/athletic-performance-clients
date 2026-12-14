@@ -936,7 +936,7 @@ void main() {
         expect(InstrumentTheme.dark.surfaceBorderWidth, 0.0);
         expect(InstrumentTheme.light.surfaceBorderWidth, 0.0);
         expect(InstrumentTheme.dark.chromeGlassAlpha, closeTo(0.22, 0.001));
-        expect(InstrumentTheme.dark.chromeBlurSigma, 28.0);
+        expect(InstrumentTheme.dark.chromeBlurSigma, 12.0);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -1299,14 +1299,14 @@ void main() {
             of: find.byType(WorkoutBannerCarousel),
             matching: find.byType(BackdropFilter),
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.descendant(
             of: find.byType(WorkoutBannerCarousel),
             matching: find.byType(ShaderMask),
           ),
-          findsOneWidget,
+          findsNothing,
         );
 
         final bannerImage = tester.widget<Image>(

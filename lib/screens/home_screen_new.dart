@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/providers/providers.dart';
@@ -12,7 +12,6 @@ import 'package:workout_app/screens/user_profile_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/widgets/custom_bottom_nav_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
-import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/api_config.dart';
@@ -35,14 +34,11 @@ enum HomeTab { workouts, plans, social, coaches, crm, debug }
 
 class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
   HomeTab _activeTab = HomeTab.workouts;
-  int _tabDirection = 1;
+  final Set<HomeTab> _visitedTabs = <HomeTab>{HomeTab.workouts};
 
   void _onItemTapped(HomeTab tab, List<HomeTab> tabs) {
     if (_activeTab == tab) return;
-    final oldIndex = tabs.indexOf(_activeTab);
-    final newIndex = tabs.indexOf(tab);
     setState(() {
-      _tabDirection = newIndex >= oldIndex ? 1 : -1;
       _activeTab = tab;
       switch (tab) {
         case HomeTab.workouts:
@@ -159,13 +155,16 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
 
     return AssistantChatHost(
       builder: (context, openChat) {
+        _visitedTabs.add(effectiveActiveTab);
         final bodyContent = IndexedStack(
           index: selectedIndex,
           children: tabs
               .map(
                 (tab) => TickerMode(
                   enabled: tab == effectiveActiveTab,
-                  child: _tabBody(tab),
+                  child: _visitedTabs.contains(tab)
+                      ? _tabBody(tab)
+                      : const SizedBox.shrink(),
                 ),
               )
               .toList(growable: false),
@@ -330,70 +329,10 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
         }
 
         final theme = Theme.of(context);
-        final reducedMotion = InstrumentMotion.isReducedMotion(context);
         return Scaffold(
           extendBody: true,
           backgroundColor: theme.scaffoldBackgroundColor,
-          body: kIsWeb
-              ? bodyContent
-              : AnimatedSwitcher(
-                  duration: reducedMotion
-                      ? Duration.zero
-                      : InstrumentMotion.routeDuration,
-                  switchInCurve: InstrumentMotion.routeCurve,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (currentChild, previousChildren) {
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        ...previousChildren,
-                        if (currentChild != null) currentChild,
-                      ],
-                    );
-                  },
-                  transitionBuilder: (child, animation) {
-                    if (reducedMotion) return child;
-                    final isIncoming =
-                        child.key == ValueKey<HomeTab>(effectiveActiveTab);
-                    final sign = _tabDirection;
-                    final slide = Tween<Offset>(
-                      begin: Offset(isIncoming ? 0.045 * sign : -0.045 * sign, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: InstrumentMotion.routeCurve,
-                      ),
-                    );
-                    final fade = CurvedAnimation(
-                      parent: animation,
-                      curve: InstrumentMotion.routeCurve,
-                    );
-                    final scale = Tween<double>(
-                      begin: isIncoming ? 0.985 : 0.988,
-                      end: 1.0,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: InstrumentMotion.routeCurve,
-                      ),
-                    );
-                    return TickerMode(
-                      enabled: isIncoming,
-                      child: FadeTransition(
-                        opacity: fade,
-                        child: SlideTransition(
-                          position: slide,
-                          child: ScaleTransition(
-                            scale: scale,
-                            child: child,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: _tabBody(effectiveActiveTab),
-                ),
+          body: bodyContent,
           bottomNavigationBar: CustomBottomNavBar(
             currentIndex: selectedIndex,
             onTap: (index) {

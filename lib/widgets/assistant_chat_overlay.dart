@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -179,9 +178,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
         ? 460.0
         : math.max(200.0, math.min(screenSize.height * 0.45, 360.0));
     final instrument = InstrumentTheme.of(context);
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final baseScrimAlpha = isWide ? 0.28 : 0.34;
-    final baseBlurSigma = isWide ? 6.0 : 16.0;
 
     final dragHandle = GestureDetector(
       key: const ValueKey('assistant_chat_drag_handle'),
@@ -247,23 +244,12 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
             final scrimColor = Colors.black.withValues(
               alpha: baseScrimAlpha * clampedProgress,
             );
-            final blurSigma = disableAnimations
-                ? 0.0
-                : baseBlurSigma * clampedProgress;
 
             final scrim = GestureDetector(
               key: const ValueKey('assistant_chat_scrim'),
               behavior: HitTestBehavior.translucent,
               onTap: widget.onClose,
-              child: blurSigma <= 0.01
-                  ? Container(color: scrimColor)
-                  : BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: blurSigma,
-                        sigmaY: blurSigma,
-                      ),
-                      child: Container(color: scrimColor),
-                    ),
+              child: ColoredBox(color: scrimColor),
             );
 
             final translationOffset = isWide
@@ -287,14 +273,11 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
                         padding: isWide
                             ? const EdgeInsets.fromLTRB(12, 12, 16, 12)
                             : const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                        child: Opacity(
-                          opacity: clampedProgress,
-                          child: Transform.translate(
-                            offset: translationOffset,
-                            child: Transform.scale(
-                              scale: scale,
-                              child: child,
-                            ),
+                        child: Transform.translate(
+                          offset: translationOffset,
+                          child: Transform.scale(
+                            scale: scale,
+                            child: child,
                           ),
                         ),
                       ),

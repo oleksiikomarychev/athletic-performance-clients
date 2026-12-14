@@ -88,11 +88,17 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
   }
 
   void _syncZoneBounds(double t) {
+    final nextTopY = _cachedTopInsetCompact + 6.0;
+    if ((nextTopY - _zoneTopY.value).abs() > 0.25) {
+      _zoneTopY.value = nextTopY;
+    }
     final currentBottom =
         lerpDouble(_cachedExpandedHeight, _cachedCompactBottomY, t) ??
         _cachedCompactBottomY;
-    _zoneTopY.value = _cachedTopInsetCompact + 6.0;
-    _zoneBottomY.value = currentBottom + 20.0;
+    final nextBottomY = currentBottom + 20.0;
+    if ((nextBottomY - _zoneBottomY.value).abs() > 0.25) {
+      _zoneBottomY.value = nextBottomY;
+    }
   }
 
   void _scheduleExpandedHeaderMeasure() {

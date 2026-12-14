@@ -74,6 +74,11 @@ class _RenderScrollDepthItem extends RenderProxyBox {
        _enabled = enabled,
        _disableAnimations = disableAnimations;
 
+  bool _wasInZone = false;
+  final LayerHandle<TransformLayer> _transformLayer =
+      LayerHandle<TransformLayer>();
+  final LayerHandle<OpacityLayer> _opacityLayer = LayerHandle<OpacityLayer>();
+
   Listenable _scrollListenable;
   set scrollListenable(Listenable value) {
     if (identical(_scrollListenable, value)) return;
@@ -83,8 +88,8 @@ class _RenderScrollDepthItem extends RenderProxyBox {
     _scrollListenable = value;
     if (attached) {
       _scrollListenable.addListener(_onScrollChanged);
+      markNeedsPaint();
     }
-    markNeedsPaint();
   }
 
   ValueListenable<double> _zoneTopY;
@@ -144,9 +149,22 @@ class _RenderScrollDepthItem extends RenderProxyBox {
   }
 
   void _onScrollChanged() {
-    if (attached) {
-      markNeedsPaint();
-    }
+    if (!attached) return;
+    if (!_enabled && !_wasInZone) return;
+    markNeedsPaint();
+  }
+
+  void _clearCachedLayers() {
+    _wasInZone = false;
+    _transformLayer.layer = null;
+    _opacityLayer.layer = null;
+  }
+
+  @override
+  void dispose() {
+    _transformLayer.layer = null;
+    _opacityLayer.layer = null;
+    super.dispose();
   }
 
   @override
@@ -154,12 +172,14 @@ class _RenderScrollDepthItem extends RenderProxyBox {
     final child = this.child;
     if (child == null) return;
     if (!_enabled) {
+      _clearCachedLayers();
       context.paintChild(child, offset);
       return;
     }
 
     final viewport = RenderAbstractViewport.maybeOf(this);
     if (viewport == null) {
+      _clearCachedLayers();
       context.paintChild(child, offset);
       return;
     }
@@ -173,6 +193,7 @@ class _RenderScrollDepthItem extends RenderProxyBox {
     final bottomY = _zoneBottomY.value;
     final topY = _zoneTopY.value;
     if (bottomY <= topY) {
+      _clearCachedLayers();
       context.paintChild(child, offset);
       return;
     }
@@ -180,6 +201,7 @@ class _RenderScrollDepthItem extends RenderProxyBox {
     // Track upper-body anchor so cards begin receding smoothly before clipping.
     final anchorY = itemTop + math.min(size.height * 0.42, 46.0);
     if (anchorY >= bottomY) {
+      _clearCachedLayers();
       context.paintChild(child, offset);
       return;
     }
@@ -187,14 +209,22 @@ class _RenderScrollDepthItem extends RenderProxyBox {
     final p = ((bottomY - anchorY) / (bottomY - topY)).clamp(0.0, 1.0);
     final opacity = (1.0 - math.pow(p, 1.15)).clamp(0.0, 1.0);
     if (opacity <= 0.004) {
+      _clearCachedLayers();
       return;
     }
 
+    _wasInZone = true;
     final alpha = (opacity * 255).round().clamp(0, 255);
     if (_disableAnimations) {
-      context.pushOpacity(offset, alpha, (opacityContext, childOffset) {
-        opacityContext.paintChild(child, childOffset);
-      });
+      _transformLayer.layer = null;
+      _opacityLayer.layer = context.pushOpacity(
+        offset,
+        alpha,
+        (opacityContext, childOffset) {
+          opacityContext.paintChild(child, childOffset);
+        },
+        oldLayer: _opacityLayer.layer,
+      );
       return;
     }
 
@@ -217,10 +247,21 @@ class _RenderScrollDepthItem extends RenderProxyBox {
       ..multiply(local)
       ..translateByDouble(-centerX, -centerY, 0.0, 1.0);
 
-    context.pushTransform(needsCompositing, offset, matrix, (ctx, innerOffset) {
-      ctx.pushOpacity(innerOffset, alpha, (opacityContext, childOffset) {
-        opacityContext.paintChild(child, childOffset);
-      });
-    });
+    _transformLayer.layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      matrix,
+      (ctx, innerOffset) {
+        _opacityLayer.layer = ctx.pushOpacity(
+          innerOffset,
+          alpha,
+          (opacityContext, childOffset) {
+            opacityContext.paintChild(child, childOffset);
+          },
+          oldLayer: _opacityLayer.layer,
+        );
+      },
+      oldLayer: _transformLayer.layer,
+    );
   }
 }

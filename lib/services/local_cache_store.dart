@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CacheEntry {
@@ -7,18 +9,22 @@ class CacheEntry {
   final bool isExpired;
   final int savedAtEpochSeconds;
   final int ttlSeconds;
+  final String? rawJson;
 
   CacheEntry({
     required this.data,
     required this.isExpired,
     required this.savedAtEpochSeconds,
     required this.ttlSeconds,
+    this.rawJson,
   });
 }
 
 class LocalCacheStore {
   static const int _schemaVersion = 1;
   static const int _maxPayloadChars = 500000;
+  static const int _isolateThresholdChars = 16384;
+  static const int _encodeNodeThreshold = 256;
 
   static LocalCacheStore? _instance;
   final SharedPreferences _prefs;
@@ -39,7 +45,9 @@ class LocalCacheStore {
     if (raw == null || raw.isEmpty) return null;
 
     try {
-      final decoded = jsonDecode(raw);
+      final decoded = (!kIsWeb && raw.length > _isolateThresholdChars)
+          ? await Isolate.run(() => jsonDecode(raw))
+          : jsonDecode(raw);
       if (decoded is! Map) return null;
 
       final v = decoded['v'];
@@ -59,6 +67,7 @@ class LocalCacheStore {
         isExpired: isExpired,
         savedAtEpochSeconds: savedAt,
         ttlSeconds: ttl,
+        rawJson: raw,
       );
     } catch (_) {
       return null;
@@ -80,7 +89,9 @@ class LocalCacheStore {
       'data': data,
     };
 
-    final encoded = jsonEncode(payload);
+    final encoded = (!kIsWeb && _shouldOffloadEncode(data))
+        ? await Isolate.run(() => jsonEncode(payload))
+        : jsonEncode(payload);
     if (encoded.length > _maxPayloadChars) {
       return;
     }
@@ -158,5 +169,47 @@ class LocalCacheStore {
     if (existing.add(dataKey)) {
       await _prefs.setString(indexKey, jsonEncode(existing.toList()));
     }
+  }
+
+  static bool _shouldOffloadEncode(dynamic value) {
+    if (value is String) {
+      return value.length > _isolateThresholdChars;
+    }
+    if (value is! List && value is! Map) {
+      return false;
+    }
+
+    var remainingNodes = _encodeNodeThreshold;
+    var remainingChars = _isolateThresholdChars;
+    final stack = <dynamic>[value];
+
+    while (stack.isNotEmpty) {
+      final current = stack.removeLast();
+      if (--remainingNodes <= 0) {
+        return true;
+      }
+      if (current is String) {
+        remainingChars -= current.length;
+        if (remainingChars <= 0) {
+          return true;
+        }
+      } else if (current is List) {
+        for (final item in current) {
+          stack.add(item);
+        }
+      } else if (current is Map) {
+        for (final entry in current.entries) {
+          final k = entry.key;
+          if (k is String) {
+            remainingChars -= k.length;
+            if (remainingChars <= 0) {
+              return true;
+            }
+          }
+          stack.add(entry.value);
+        }
+      }
+    }
+    return false;
   }
 }

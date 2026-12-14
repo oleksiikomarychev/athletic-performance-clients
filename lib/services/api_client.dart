@@ -16,6 +16,30 @@ class ApiClient {
   final LoggerService _logger = LoggerService('ApiClient');
 
   static LocalCacheStore? _cache;
+  static const int _isolateJsonThresholdChars = 16384;
+
+  static dynamic _jsonDecodeTopLevel(String source) => json.decode(source);
+
+  static bool _jsonValuesEqual(dynamic a, dynamic b) {
+    if (identical(a, b)) return true;
+    if (a is Map && b is Map) {
+      if (a.length != b.length) return false;
+      for (final entry in a.entries) {
+        final key = entry.key;
+        if (!b.containsKey(key)) return false;
+        if (!_jsonValuesEqual(entry.value, b[key])) return false;
+      }
+      return true;
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_jsonValuesEqual(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a == b;
+  }
 
   ApiClient({
     http.Client? httpClient,
@@ -69,7 +93,7 @@ class ApiClient {
       final streamed = await request.send().timeout(timeout);
       final response = await http.Response.fromStream(streamed);
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     }
 
     _logRequest('POST(multipart)', uri, context: context);
@@ -291,14 +315,14 @@ class ApiClient {
               )
               .timeout(timeout);
           _logResponse(retryResponse, context: context);
-          return _handleResponse(retryResponse);
+          return await _handleResponse(retryResponse);
         } catch (e) {
           _logError('PATCH(retry)', uri, e, context: context);
         }
       }
 
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } catch (e) {
       _logError('PATCH', uri, e, context: context);
       rethrow;
@@ -322,7 +346,7 @@ class ApiClient {
 
     bool yieldedCache = false;
     bool cachedWasFresh = false;
-    String? cachedFingerprint;
+    dynamic cachedData;
 
     if (userId != null && userId.isNotEmpty) {
       try {
@@ -332,17 +356,13 @@ class ApiClient {
         if (entry != null && entry.data != null && (emitExpired || !entry.isExpired)) {
           yieldedCache = true;
           cachedWasFresh = !entry.isExpired;
-          try {
-            cachedFingerprint = jsonEncode(entry.data);
-          } catch (_) {
-            cachedFingerprint = null;
-          }
+          cachedData = entry.data;
           yield entry.data;
         }
       } catch (_) {
         yieldedCache = false;
         cachedWasFresh = false;
-        cachedFingerprint = null;
+        cachedData = null;
       }
     }
 
@@ -376,14 +396,7 @@ class ApiClient {
         return;
       }
 
-      String? freshFingerprint;
-      try {
-        freshFingerprint = jsonEncode(fresh);
-      } catch (_) {
-        freshFingerprint = null;
-      }
-
-      if (cachedFingerprint == null || freshFingerprint == null || cachedFingerprint != freshFingerprint) {
+      if (!_jsonValuesEqual(cachedData, fresh)) {
         yield fresh;
       }
     } catch (e) {
@@ -454,14 +467,14 @@ class ApiClient {
               .get(uri, headers: retryHeaders)
               .timeout(timeout);
           _logResponse(retryResponse, context: context);
-          return _handleResponse(retryResponse);
+          return await _handleResponse(retryResponse);
         } catch (e) {
           _logError('GET(retry)', uri, e, context: context);
         }
       }
 
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } catch (e) {
       _logError('GET', uri, e, context: context);
       rethrow;
@@ -516,14 +529,14 @@ class ApiClient {
               )
               .timeout(timeout);
           _logResponse(retryResponse, context: context);
-          return _handleResponse(retryResponse);
+          return await _handleResponse(retryResponse);
         } catch (e) {
           _logError('POST(retry)', uri, e, context: context);
         }
       }
 
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } catch (e) {
       _logError('POST', uri, e, context: context);
       rethrow;
@@ -566,14 +579,14 @@ class ApiClient {
               )
               .timeout(timeout);
           _logResponse(retryResponse, context: context);
-          return _handleResponse(retryResponse);
+          return await _handleResponse(retryResponse);
         } catch (e) {
           _logError('PUT(retry)', uri, e, context: context);
         }
       }
 
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } catch (e) {
       _logError('PUT', uri, e, context: context);
       rethrow;
@@ -619,7 +632,7 @@ class ApiClient {
               )
               .timeout(timeout);
           _logResponse(retryResponse, context: context);
-          return _handleResponse(retryResponse);
+          return await _handleResponse(retryResponse);
         } catch (e) {
           print('Error in DELETE(retry) request to $uri: $e');
           _logError('DELETE(retry)', uri, e, context: context);
@@ -627,7 +640,7 @@ class ApiClient {
       }
 
       _logResponse(response, context: context);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } catch (e) {
       print('Error in DELETE request to $uri: $e');
       _logError('DELETE', uri, e, context: context);
@@ -635,7 +648,14 @@ class ApiClient {
     }
   }
 
-  dynamic _handleResponse(http.Response response) {
+  Future<dynamic> _decodeJsonBody(String body) {
+    if (!kIsWeb && body.length > _isolateJsonThresholdChars) {
+      return compute(_jsonDecodeTopLevel, body);
+    }
+    return Future<dynamic>.value(json.decode(body));
+  }
+
+  Future<dynamic> _handleResponse(http.Response response) async {
     final statusCode = response.statusCode;
     final responseBody = response.body;
 
@@ -647,7 +667,7 @@ class ApiClient {
         return null;
       }
       try {
-        return json.decode(responseBody);
+        return await _decodeJsonBody(responseBody);
       } catch (e) {
         _logger.e('Failed to parse response body: $e');
         return responseBody;
@@ -655,7 +675,7 @@ class ApiClient {
     } else {
       String errorMessage;
       try {
-        final errorJson = json.decode(responseBody) as Map<String, dynamic>;
+        final errorJson = await _decodeJsonBody(responseBody) as Map<String, dynamic>;
         errorMessage = errorJson['detail'] ?? errorJson['message'] ?? 'Unknown error';
       } catch (e) {
         errorMessage = 'Request failed with status: $statusCode';

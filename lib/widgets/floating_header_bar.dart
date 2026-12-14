@@ -119,21 +119,23 @@ class FloatingHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                 : const BoxConstraints(),
             child: SizedBox(
               height: dimensions.headerHeight,
-              child: Row(
-                children: [
-                  if (decoratedLeading != null) decoratedLeading,
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Center(child: titlePill),
+              child: BackdropGroup(
+                child: Row(
+                  children: [
+                    if (decoratedLeading != null) decoratedLeading,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Center(child: titlePill),
+                      ),
                     ),
-                  ),
-                  if (decoratedActions.isNotEmpty)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: decoratedActions,
-                    ),
-                ],
+                    if (decoratedActions.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: decoratedActions,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

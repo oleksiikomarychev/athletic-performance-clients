@@ -143,26 +143,7 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final cacheWidth = (logicalWidth * dpr).round().clamp(320, 1600);
-        Widget content = buildPageView(cacheWidth);
-
-        // Softly feather banner edges into the frosted glass shell so the
-        // GlobalAmbientStage aura blends smoothly around the perimeter.
-        if (!isLiveExecution) {
-          content = ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (rect) => RadialGradient(
-              center: const Alignment(0, -0.06),
-              radius: 0.98,
-              colors: [
-                Colors.white,
-                Colors.white.withValues(alpha: 0.92),
-                Colors.white.withValues(alpha: 0.62),
-              ],
-              stops: const [0.0, 0.65, 1.0],
-            ).createShader(rect),
-            child: content,
-          );
-        }
+        final Widget content = buildPageView(cacheWidth);
 
         return Responsive.isWide(context)
             ? SizedBox(height: 220, width: double.infinity, child: content)
