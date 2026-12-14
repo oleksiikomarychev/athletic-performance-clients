@@ -169,8 +169,7 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                           EmptyState(
                             icon: Icons.auto_fix_high_rounded,
                             title: l10n.noMacrosYet,
-                            description:
-                                'Create rule-based automation to adapt loads, reps, sets, or mesocycles.',
+                            description: l10n.macroEmptyDescription,
                             action: InstrumentActionButton(
                               label: l10n.addMacroLabel,
                               icon: Icons.add_rounded,
@@ -198,8 +197,12 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                                     setState(() => _filter = _MacroFilter.all),
                               ),
                               CanvasPillItem(
-                                label:
-                                    'Active (${state.items.where((m) => m.isActive).length})',
+                                label: l10n.macroActiveCount(
+                                  state.items
+                                      .where((m) => m.isActive)
+                                      .length
+                                      .toString(),
+                                ),
                                 selected: _filter == _MacroFilter.active,
                                 accentColor: instrument.successColor,
                                 onTap: () => setState(
@@ -207,8 +210,12 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                                 ),
                               ),
                               CanvasPillItem(
-                                label:
-                                    'Paused (${state.items.where((m) => !m.isActive).length})',
+                                label: l10n.macroPausedCount(
+                                  state.items
+                                      .where((m) => !m.isActive)
+                                      .length
+                                      .toString(),
+                                ),
                                 selected: _filter == _MacroFilter.paused,
                                 accentColor: instrument.moderateEffortColor,
                                 onTap: () => setState(
@@ -256,7 +263,7 @@ class _MacroRuleCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  String _scopeLine() {
+  String _scopeLine(AppLocalizations l10n) {
     final metric = (macro.rule.trigger['metric'] ?? '').toString();
     final op = (macro.rule.condition['op'] ?? '').toString();
     final actionType = (macro.rule.action['type'] ?? '').toString();
@@ -265,12 +272,13 @@ class _MacroRuleCard extends StatelessWidget {
       if (op.isNotEmpty) op,
       if (actionType.isNotEmpty) actionType,
     ];
-    if (parts.isEmpty) return 'Rule definition pending';
+    if (parts.isEmpty) return l10n.macroRuleDefinitionPending;
     return parts.join(' → ');
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
@@ -295,7 +303,12 @@ class _MacroRuleCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'PRIORITY #${macro.priority} · ${macro.isActive ? 'ACTIVE' : 'PAUSED'}',
+                          l10n.macroPriorityStatusEyebrow(
+                            macro.priority.toString(),
+                            macro.isActive
+                                ? l10n.macroStatusActive
+                                : l10n.macroStatusPaused,
+                          ),
                           style: InstrumentTheme.microLabel(
                             context,
                             color: statusColor,
@@ -305,7 +318,7 @@ class _MacroRuleCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          macro.name.isEmpty ? 'Untitled macro' : macro.name,
+                          macro.name.isEmpty ? l10n.macroUntitled : macro.name,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -347,7 +360,7 @@ class _MacroRuleCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      _scopeLine(),
+                      _scopeLine(l10n),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                         fontFeatures: const [FontFeature.tabularFigures()],

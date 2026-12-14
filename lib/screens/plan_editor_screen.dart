@@ -109,7 +109,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
           return InstrumentDialog(
-            eyebrow: 'MASS REPLACE',
+            eyebrow: l10n.planEditorMassReplaceEyebrow,
             title: l10n.planEditorMassReplaceTitle,
             content: SizedBox(
               width: (MediaQuery.sizeOf(ctx).width - 96).clamp(0.0, 440.0),
@@ -301,7 +301,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
 
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'PREVIEW',
+      eyebrow: AppLocalizations.of(context).planEditorPreviewEyebrow,
       title: AppLocalizations.of(context).planEditorPreviewReplaceTitle,
       content: Builder(
         builder: (ctx) {
@@ -953,7 +953,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'MESOCYCLE',
+      eyebrow: l10n.planEditorMesocycleEyebrow,
       title: l10n.planEditorDeleteMesocycleTitle,
       message: l10n.planEditorDeleteMesocycleBody(meso.name),
       accentColor: InstrumentTheme.of(context).peakEffortColor,
@@ -997,7 +997,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'MICROCYCLE',
+      eyebrow: l10n.planEditorMicrocycleEyebrow,
       title: l10n.planEditorDeleteMicrocycleTitle,
       message: l10n.planEditorDeleteMicrocycleBody(micro.name),
       accentColor: InstrumentTheme.of(context).peakEffortColor,
@@ -1071,7 +1071,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
           return InstrumentDialog(
-            eyebrow: 'MASS EDIT',
+            eyebrow: l10n.planEditorMassEditEyebrow,
             title: l10n.planEditorMassEditTitle,
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1376,7 +1376,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
           return InstrumentDialog(
-            eyebrow: 'MASS EDIT PREVIEW',
+            eyebrow: l10n.planEditorMassEditPreviewEyebrow,
             title: l10n.planEditorMassEditPreviewTitle,
             content: SizedBox(
               width: (MediaQuery.sizeOf(ctx).width - 96).clamp(0.0, 460.0),

@@ -32,6 +32,7 @@ import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
+import 'package:workout_app/widgets/workout_detail/rest_timer_module.dart';
 import 'package:workout_app/widgets/workout_detail/workout_instrument_controls.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
 import 'nutrition_plan_create.dart';
@@ -172,6 +173,8 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   Timer? _sessionTimer;
   Duration _elapsed = Duration.zero;
   final ValueNotifier<Duration> _elapsedNotifier = ValueNotifier(Duration.zero);
+  final RestTimerController _restTimerController = RestTimerController();
+  bool _showRestTimerWhenIdle = false;
   final Map<int, Set<int>> _completedByInstance = {};
   final Set<String> _updatingSetKeys = <String>{};
   final Map<String, _PendingSetUpdate> _pendingSetUpdates =
@@ -334,9 +337,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Failed to refresh workout before applying readiness',
+                AppLocalizations.of(context).workoutDetailFailedRefreshReadiness,
               ),
             ),
           );
@@ -352,9 +355,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       if (stillMissingIds) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Workout is not ready for set updates (missing ids)',
+                AppLocalizations.of(context).workoutDetailMissingSetIds,
               ),
             ),
           );
@@ -454,7 +457,11 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Applied readiness ${_readinessSlider.round()}/10 (x${factor.toStringAsFixed(2)}) to $updates set${updates == 1 ? '' : 's'}',
+              AppLocalizations.of(context).workoutDetailAppliedReadiness(
+                _readinessSlider.round().toString(),
+                factor.toStringAsFixed(2),
+                updates.toString(),
+              ),
             ),
           ),
         );
@@ -707,7 +714,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       final l10n = AppLocalizations.of(context);
       final shouldDelete = await showInstrumentDialog<bool>(
         context: context,
-        eyebrow: 'EXERCISE',
+        eyebrow: l10n.workoutDetailExerciseEyebrow,
         title: l10n.deleteExerciseTitle,
         message: l10n.removeExerciseConfirmBody,
         accentColor: InstrumentTheme.of(context).peakEffortColor,
@@ -1245,6 +1252,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       if (!mounted) return;
 
       _stopSessionTicker();
+      _restTimerController.pause();
       await _loadActiveSession();
 
       setState(() {
@@ -1426,6 +1434,13 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     if (mounted) {
       setState(() {});
     }
+    final bool shouldAutoStartRest =
+        desired &&
+        _activeSession?.isActive == true &&
+        _restTimerController.autoStartOnSetComplete;
+    if (shouldAutoStartRest) {
+      _restTimerController.startFreshRest();
+    }
     try {
       final svc = _ref!.read(workoutSessionServiceProvider);
       final session = await svc.updateSetCompletion(
@@ -1438,6 +1453,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       setState(() => _activeSession = session);
       _parseProgressFromSession();
     } catch (e) {
+      if (shouldAutoStartRest) {
+        _restTimerController.pause();
+      }
       final rollbackCurrent = _completedByInstance[instanceId] ?? <int>{};
       final rollback = Set<int>.from(rollbackCurrent);
       if (desired) {
@@ -1773,7 +1791,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       final l10n = AppLocalizations.of(context);
       final confirm = await showInstrumentDialog<bool>(
         context: context,
-        eyebrow: 'SET',
+        eyebrow: l10n.workoutDetailSetEyebrow,
         title: l10n.deleteSetTitle,
         message: l10n.deleteSetConfirmMessage,
         accentColor: InstrumentTheme.of(context).peakEffortColor,
@@ -2179,8 +2197,8 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
                           MaterialPageRoute(
                             builder: (context) => NutritionPlanCreate(
                               initialPlan: {
-                                'workout_id': _workout?.id,
-                                'user_id': 1,
+                                if (_workout?.id != null)
+                                  'workout_id': _workout!.id,
                               },
                             ),
                           ),
@@ -2264,6 +2282,43 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
               interfaceConfig: interfaceConfig,
               accent: accent,
             ),
+          ),
+        if (_workout != null)
+          SliverToBoxAdapter(
+            child: (_activeSession?.isActive == true || _showRestTimerWhenIdle)
+                ? Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      dimensions.pagePadding,
+                      0,
+                      dimensions.pagePadding,
+                      dimensions.rowGap,
+                    ),
+                    child: RestTimerModule(
+                      controller: _restTimerController,
+                      accentColor: accent,
+                    ),
+                  )
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      dimensions.pagePadding,
+                      0,
+                      dimensions.pagePadding,
+                      dimensions.rowGap,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: InstrumentSelectablePill(
+                        key: const ValueKey('workout_rest_timer_toggle'),
+                        label: AppLocalizations.of(context).restTimerLabel,
+                        icon: Icons.timer_outlined,
+                        selected: false,
+                        accentColor: accent,
+                        onTap: () {
+                          setState(() => _showRestTimerWhenIdle = true);
+                        },
+                      ),
+                    ),
+                  ),
           ),
         if (_uniqueExercises.isEmpty)
           SliverFillRemaining(
@@ -2813,6 +2868,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     _d('Disposing WorkoutDetailScreen; cleaning up');
     _stopSessionTicker();
     _elapsedNotifier.dispose();
+    _restTimerController.dispose();
 
     _notesCtrl.dispose();
     _statusCtrl.dispose();

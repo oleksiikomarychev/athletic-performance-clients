@@ -122,7 +122,7 @@ class AthleteDetailScreen extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(dims.pagePadding),
                 child: Text(
-                  'Error: $error',
+                  l10n.genericErrorWithDetails(error.toString()),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -177,7 +177,8 @@ class AthleteDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  (details.activePlanName ?? 'ATHLETE TELEMETRY')
+                                  (details.activePlanName ??
+                                          l10n.coachAthleteTelemetryEyebrow)
                                       .toUpperCase(),
                                   style: InstrumentTheme.microLabel(
                                     context,
@@ -194,7 +195,10 @@ class AthleteDetailScreen extends ConsumerWidget {
                                 if (details.daysSinceLastWorkout != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Last workout $lastWorkoutText · ${details.daysSinceLastWorkout}d ago',
+                                    l10n.coachLastWorkoutAgo(
+                                      lastWorkoutText,
+                                      details.daysSinceLastWorkout.toString(),
+                                    ),
                                     style: InstrumentTheme.tabular(
                                       (theme.textTheme.bodySmall ??
                                               const TextStyle())
@@ -301,7 +305,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'EFFORT SPECTRUM · RPE',
+                              l10n.coachEffortSpectrumEyebrow,
                               style: InstrumentTheme.microLabel(context),
                             ),
                             const SizedBox(height: 10),
@@ -331,7 +335,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                                 10,
                               ),
                               child: Text(
-                                'WEEKLY BREAKDOWN',
+                                l10n.coachWeeklyBreakdownEyebrow,
                                 style: InstrumentTheme.microLabel(context),
                               ),
                             ),
@@ -363,7 +367,10 @@ class AthleteDetailScreen extends ConsumerWidget {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            'Sessions: ${details.trend[i].sessionsCount}',
+                                            l10n.coachSessionsCountLabel(
+                                              details.trend[i].sessionsCount
+                                                  .toString(),
+                                            ),
                                             style: InstrumentTheme.tabular(
                                               (theme.textTheme.bodySmall ??
                                                       const TextStyle())
@@ -378,7 +385,10 @@ class AthleteDetailScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Vol ${details.trend[i].totalVolume.toStringAsFixed(1)}',
+                                      l10n.coachVolumeShortLabel(
+                                        details.trend[i].totalVolume
+                                            .toStringAsFixed(1),
+                                      ),
                                       style: InstrumentTheme.tabular(
                                         (theme.textTheme.labelLarge ??
                                                 const TextStyle())
@@ -414,10 +424,11 @@ class _TrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (details.trend.isEmpty) {
       return Center(
         child: Text(
-          'No trend data',
+          l10n.coachNoTrendData,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -446,7 +457,7 @@ class _TrendChart extends StatelessWidget {
       metricX: 'total_volume',
       metricY: 'total_volume',
       bottomLabelModulo: 2,
-      emptyText: 'No trend data',
+      emptyText: l10n.coachNoTrendData,
     );
   }
 }
@@ -464,7 +475,7 @@ class _RpeMiniChart extends StatelessWidget {
     final instrument = InstrumentTheme.of(context);
     if (data == null || data.isEmpty) {
       return Text(
-        'No RPE data',
+        AppLocalizations.of(context).coachNoRpeData,
         style: theme.textTheme.bodySmall?.copyWith(
           color: scheme.onSurfaceVariant,
         ),

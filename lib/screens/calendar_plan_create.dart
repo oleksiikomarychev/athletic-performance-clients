@@ -760,7 +760,9 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
                   children: [
                     Expanded(
                       child: Text(
-                        'MESOCYCLES · ${_mesocycles.length}',
+                        AppLocalizations.of(context).planCreateMesocyclesCount(
+                          _mesocycles.length.toString(),
+                        ),
                         style: InstrumentTheme.tabular(
                           InstrumentTheme.microLabel(context),
                         ),
@@ -950,7 +952,9 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
           ),
           SizedBox(height: dimensions.rowGap),
           Text(
-            'MICROCYCLES · ${mesocycle.microcycles.length}',
+            AppLocalizations.of(context).planCreateMicrocyclesCount(
+              mesocycle.microcycles.length.toString(),
+            ),
             style: InstrumentTheme.tabular(
               InstrumentTheme.microLabel(context),
             ),
@@ -1014,7 +1018,9 @@ class _CalendarPlanCreateState extends ConsumerState<CalendarPlanCreate> {
                                 horizontal: 4,
                               ),
                               child: Text(
-                                'Day $day',
+                                AppLocalizations.of(
+                                  context,
+                                ).planCreateDayLabel(day.toString()),
                                 style: InstrumentTheme.tabular(
                                   theme.textTheme.titleSmall?.copyWith(
                                         fontWeight: FontWeight.w700,

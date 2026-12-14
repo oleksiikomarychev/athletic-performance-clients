@@ -213,7 +213,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'DATE RANGE',
+                            AppLocalizations.of(context).analyticsDateRangeEyebrow,
                             style: InstrumentTheme.microLabel(context),
                           ),
                           const SizedBox(height: 1),
@@ -381,7 +381,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${l10n.axisX.toUpperCase()} (TIMELINE / CORRELATION)',
+                  l10n.analyticsAxisTimelineSuffix(l10n.axisX.toUpperCase()),
                   style: InstrumentTheme.microLabel(context),
                 ),
                 const SizedBox(height: 6),

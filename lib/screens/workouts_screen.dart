@@ -332,7 +332,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
         builder: (ctx, setStateDialog) {
           final l10n = AppLocalizations.of(ctx);
           return InstrumentDialog(
-            eyebrow: 'WORKOUT',
+            eyebrow: l10n.workoutsEyebrow,
             title: l10n.workoutsCreateTitle,
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -342,7 +342,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   controller: _nameController,
                   decoration: InstrumentTheme.inputDecoration(
                     ctx,
-                    labelText: 'Name *',
+                    labelText: l10n.workoutsNameRequiredLabel,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -350,7 +350,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   controller: notesController,
                   decoration: InstrumentTheme.inputDecoration(
                     ctx,
-                    labelText: 'Notes',
+                    labelText: l10n.activePlanNotesLabel,
                   ),
                   maxLines: 3,
                 ),
@@ -367,8 +367,8 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                           onChanged: (v) =>
                               setStateDialog(() => startNow = v ?? false),
                         ),
-                        const Expanded(
-                          child: Text('Start now (sets started_at)'),
+                        Expanded(
+                          child: Text(l10n.workoutsStartNowLabel),
                         ),
                       ],
                     ),
@@ -431,7 +431,11 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                         notifier.rollbackOptimistic(optimisticLocalId);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Failed to create workout: $e'),
+                            content: Text(
+                              AppLocalizations.of(
+                                context,
+                              ).workoutsFailedCreate(e.toString()),
+                            ),
                           ),
                         );
                       }
@@ -439,7 +443,13 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                   } catch (e) {
                     if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to create workout: $e')),
+                      SnackBar(
+                        content: Text(
+                          AppLocalizations.of(
+                            context,
+                          ).workoutsFailedCreate(e.toString()),
+                        ),
+                      ),
                     );
                   }
                 },
@@ -490,7 +500,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showInstrumentDialog<bool>(
       context: context,
-      eyebrow: 'WORKOUT',
+      eyebrow: l10n.workoutsEyebrow,
       title: l10n.workoutsDeleteTitle,
       message: l10n.workoutsDeleteConfirm,
       accentColor: InstrumentTheme.of(context).peakEffortColor,

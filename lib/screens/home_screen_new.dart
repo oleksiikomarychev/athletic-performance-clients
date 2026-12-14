@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/providers/providers.dart';
+import 'package:workout_app/screens/all_users_screen.dart';
 import 'package:workout_app/screens/workouts_screen.dart';
 import 'package:workout_app/screens/calendar_plans_screen.dart';
 import 'package:workout_app/screens/coach/coach_dashboard_screen.dart';
@@ -17,13 +18,19 @@ import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 
 class HomeScreenNew extends ConsumerStatefulWidget {
-  const HomeScreenNew({super.key});
+  const HomeScreenNew({
+    super.key,
+    this.showDebugTabOverride,
+  });
+
+  @visibleForTesting
+  final bool? showDebugTabOverride;
 
   @override
   ConsumerState<HomeScreenNew> createState() => _HomeScreenNewState();
 }
 
-enum HomeTab { workouts, plans, social, crm, debug }
+enum HomeTab { workouts, plans, social, coaches, crm, debug }
 
 class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
   HomeTab _activeTab = HomeTab.workouts;
@@ -46,6 +53,9 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
         case HomeTab.social:
           debugPrint('Opening social feed');
           break;
+        case HomeTab.coaches:
+          debugPrint('Opening coach directory');
+          break;
         case HomeTab.crm:
           debugPrint('Navigating to CoachDashboardScreen');
           break;
@@ -61,6 +71,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
       HomeTab.workouts => WorkoutsScreen(),
       HomeTab.plans => CalendarPlansScreen(),
       HomeTab.social => SocialFeedScreen(),
+      HomeTab.coaches => const AllUsersScreen(),
       HomeTab.crm => const CoachDashboardScreen(),
       HomeTab.debug => const DebugScreen(),
     };
@@ -90,6 +101,12 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
           label: l10n.navFeed,
           activeLabel: l10n.navFeed,
         );
+      case HomeTab.coaches:
+        return BottomNavBarItem(
+          icon: Icons.people_outline_rounded,
+          label: l10n.coachesUpperLabel,
+          activeLabel: l10n.coachesUpperLabel,
+        );
       case HomeTab.crm:
         return BottomNavBarItem(
           icon: Icons.analytics_outlined,
@@ -113,12 +130,15 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
       orElse: () => false,
     );
 
+    final showDebugTab = widget.showDebugTabOverride ?? kDebugMode;
+
     final tabs = <HomeTab>[
       HomeTab.workouts,
       HomeTab.plans,
       HomeTab.social,
+      HomeTab.coaches,
       if (isCoach) HomeTab.crm,
-      HomeTab.debug,
+      if (showDebugTab) HomeTab.debug,
     ];
 
     if (!tabs.contains(_activeTab)) {
@@ -132,6 +152,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
     }
 
     final selectedIndex = tabs.indexOf(_activeTab).clamp(0, tabs.length - 1);
+    final effectiveActiveTab = tabs[selectedIndex];
     final isWide = Responsive.isWide(context);
     final isExpanded = Responsive.isExpanded(context);
 
@@ -142,7 +163,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
           children: tabs
               .map(
                 (tab) => TickerMode(
-                  enabled: tab == _activeTab,
+                  enabled: tab == effectiveActiveTab,
                   child: _tabBody(tab),
                 ),
               )
@@ -331,7 +352,8 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                   },
                   transitionBuilder: (child, animation) {
                     if (reducedMotion) return child;
-                    final isIncoming = child.key == ValueKey<HomeTab>(_activeTab);
+                    final isIncoming =
+                        child.key == ValueKey<HomeTab>(effectiveActiveTab);
                     final sign = _tabDirection;
                     final slide = Tween<Offset>(
                       begin: Offset(isIncoming ? 0.045 * sign : -0.045 * sign, 0),
@@ -369,7 +391,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                       ),
                     );
                   },
-                  child: _tabBody(_activeTab),
+                  child: _tabBody(effectiveActiveTab),
                 ),
           bottomNavigationBar: CustomBottomNavBar(
             currentIndex: selectedIndex,

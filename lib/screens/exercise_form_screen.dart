@@ -290,8 +290,8 @@ class _ExerciseFormScreenState extends ConsumerState<ExerciseFormScreen> {
         return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: widget.initialInstance == null
-                ? 'Add Exercise'
-                : 'Edit Exercise',
+                ? AppLocalizations.of(context).exerciseFormTitleAdd
+                : AppLocalizations.of(context).editExerciseTitle,
             onTitleTap: openChat,
             showBack: true,
             actions: [
@@ -362,11 +362,12 @@ class _ExerciseFormScreenState extends ConsumerState<ExerciseFormScreen> {
                                 });
                               },
                               validator: (val) {
+                                final l10n = AppLocalizations.of(context);
                                 if (_muscleGroups.isEmpty) {
-                                  return 'Loading groups...';
+                                  return l10n.exerciseFormLoadingGroups;
                                 }
                                 if (val == null || val.isEmpty) {
-                                  return 'Please select a muscle group';
+                                  return l10n.exerciseFormPleaseSelectMuscleGroup;
                                 }
                                 return null;
                               },

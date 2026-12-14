@@ -193,11 +193,11 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                 await svc.updateCoachingProfile(enabled: value);
                 ref.invalidate(userProfileProvider);
                 _showStatusSnack(
-                  value ? 'Coaching enabled' : 'Coaching disabled',
+                  value ? l10n.settingsCoachingEnabled : l10n.coachingDisabled,
                 );
               } catch (e) {
                 _showStatusSnack(
-                  'Failed to update coaching: $e',
+                  l10n.settingsFailedUpdateCoaching(e.toString()),
                   accentColor: instrument.peakEffortColor,
                 );
               }
@@ -217,8 +217,8 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               final formKey = GlobalKey<_CoachingSettingsDialogFormState>();
               final draft = await showInstrumentDialog<_CoachingDraft>(
                 context: context,
-                eyebrow: 'COACH PROFILE',
-                title: 'Coaching settings',
+                eyebrow: l10n.settingsCoachProfileEyebrow,
+                title: l10n.coachingSettingsButton,
                 content: _CoachingSettingsDialogForm(
                   key: formKey,
                   initialEnabled: coaching?.enabled ?? false,
@@ -316,11 +316,11 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                   );
                 }
 
-                _showStatusSnack('Coaching profile updated');
+                _showStatusSnack(l10n.settingsCoachingProfileUpdated);
               } catch (e) {
                 final message = e is ApiException
                     ? e.message
-                    : 'Failed to update coaching profile: $e';
+                    : l10n.settingsFailedUpdateCoachingProfile(e.toString());
                 _showStatusSnack(
                   message,
                   accentColor: instrument.peakEffortColor,
@@ -350,7 +350,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                 ref.invalidate(userProfileProvider);
               } catch (e) {
                 _showStatusSnack(
-                  'Failed to update training visibility: $e',
+                  l10n.settingsFailedUpdateTrainingVisibility(e.toString()),
                   accentColor: instrument.peakEffortColor,
                 );
               }
@@ -448,7 +448,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               final selected =
                   await showInstrumentBottomSheet<({String? code})>(
                 context: context,
-                eyebrow: 'LOCALIZATION',
+                eyebrow: l10n.settingsLocalizationEyebrow,
                 title: l10n.language,
                 builder: (ctx) {
                   final current = languageCode;
@@ -484,7 +484,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               final formKey = GlobalKey<_TimezoneDialogFormState>();
               final result = await showInstrumentDialog<String?>(
                 context: context,
-                eyebrow: 'REGION & CLOCK',
+                eyebrow: l10n.settingsRegionClockEyebrow,
                 title: l10n.timezone,
                 content: _TimezoneDialogForm(
                   key: formKey,
@@ -558,10 +558,10 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                 final svc = ref.read(sl.accountServiceProvider);
                 await svc.purgeAccount();
                 await AuthService().signOut();
-                _showStatusSnack('Account deletion scheduled');
+                _showStatusSnack(l10n.settingsAccountDeletionScheduled);
               } catch (e) {
                 _showStatusSnack(
-                  'Failed to delete account: $e',
+                  l10n.settingsFailedDeleteAccount(e.toString()),
                   accentColor: instrument.peakEffortColor,
                 );
               }
@@ -596,7 +596,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                     Uri.parse(url),
                     mode: LaunchMode.externalApplication,
                   );
-                  _showStatusSnack('Opening Stripe setup...');
+                  _showStatusSnack(l10n.settingsOpeningStripeSetup);
                 } else {
                   await UserAnalyticsService.instance.trackUserAction(
                     'stripe_connect_failed',
@@ -607,7 +607,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                     },
                   );
                   _showStatusSnack(
-                    'Failed to open Stripe setup',
+                    l10n.settingsFailedOpenStripeSetup,
                     accentColor: instrument.peakEffortColor,
                   );
                 }
@@ -621,7 +621,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                   },
                 );
                 _showStatusSnack(
-                  'Failed to connect Stripe: $e',
+                  l10n.settingsFailedConnectStripe(e.toString()),
                   accentColor: instrument.peakEffortColor,
                 );
               }
@@ -708,7 +708,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                     ),
                     _SheetHairline(),
                     _GeneralToggleRow(
-                      title: 'Public training data',
+                      title: l10n.settingsPublicTrainingDataTitle,
                       value: profile.settings.trainingDataPublic,
                       onChanged: (v) => setTrainingDataPublic(v),
                     ),

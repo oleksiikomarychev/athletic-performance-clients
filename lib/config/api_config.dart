@@ -289,15 +289,27 @@ class ApiConfig {
       buildEndpoint('/agent/plan-mass-edit/tasks/$taskId');
 
   static String get socialPostsEndpoint => buildEndpoint('/social/posts');
+  static String socialPostEndpoint(String postId) =>
+      buildEndpoint('/social/posts/$postId');
   static String socialPostCommentsEndpoint(String postId) =>
       buildEndpoint('/social/posts/$postId/comments');
   static String socialPostReactionsEndpoint(String postId) =>
       buildEndpoint('/social/posts/$postId/reactions');
+  static String socialFollowEndpoint(String userId) =>
+      buildEndpoint('/social/follow/$userId');
+  static String get socialSubscriptionsEndpoint =>
+      buildEndpoint('/social/subscriptions');
 
   static String get messagingChannelsEndpoint =>
       buildEndpoint('/messaging/channels');
   static String messagingChannelMessagesEndpoint(String channelId) =>
       buildEndpoint('/messaging/channels/$channelId/messages');
+  static String messagingMessageAckEndpoint(String messageId) =>
+      buildEndpoint('/messaging/messages/$messageId/ack');
+  static String get messagingPushTokensEndpoint =>
+      buildEndpoint('/messaging/push-tokens');
+  static String messagingPushTokenEndpoint(String token) =>
+      buildEndpoint('/messaging/push-tokens/${Uri.encodeComponent(token)}');
 
   static String get progressionTemplatesEndpoint =>
       buildEndpoint('/progressions/templates');

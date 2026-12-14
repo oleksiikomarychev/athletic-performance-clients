@@ -91,7 +91,7 @@ class CoachAthletesScreen extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(dims.pagePadding),
                 child: Text(
-                  'Error: $error',
+                  l10n.genericErrorWithDetails(error.toString()),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -103,7 +103,7 @@ class CoachAthletesScreen extends ConsumerWidget {
               if (analytics.athletes.isEmpty) {
                 return Center(
                   child: Text(
-                    'No athletes yet',
+                    l10n.coachNoAthletesYet,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -458,7 +458,7 @@ class _AthleteCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          (seg ?? 'ATHLETE')
+                          (seg ?? AppLocalizations.of(context).coachAthleteEyebrow)
                               .replaceAll('_', ' ')
                               .toUpperCase(),
                           style: InstrumentTheme.microLabel(
@@ -576,7 +576,7 @@ class _PlanAdherenceBar extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'PLAN ADHERENCE',
+                AppLocalizations.of(context).coachPlanAdherenceEyebrow,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: InstrumentTheme.microLabel(context),
@@ -621,7 +621,7 @@ class _RpeMiniChart extends StatelessWidget {
     final instrument = InstrumentTheme.of(context);
     if (data == null || data.isEmpty) {
       return Text(
-        'No RPE data',
+        AppLocalizations.of(context).coachNoRpeData,
         style: theme.textTheme.bodySmall?.copyWith(
           color: scheme.onSurfaceVariant,
         ),

@@ -226,7 +226,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                   const SizedBox(height: 12),
                 ],
                 _MacroClauseCard(
-                  eyebrow: 'RULE METADATA',
+                  eyebrow: l10n.macroRuleMetadataEyebrow,
                   title: l10n.macroEditorRuleParamsTitle,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,7 +316,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                 ),
                 const SizedBox(height: 14),
                 _MacroClauseCard(
-                  eyebrow: '01 · TRIGGER',
+                  eyebrow: l10n.macroStepTriggerEyebrow,
                   title: l10n.macroEditorTriggerTitle,
                   child: TriggerBuilder(
                     initial: _trigger,
@@ -328,7 +328,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                 ),
                 const SizedBox(height: 14),
                 _MacroClauseCard(
-                  eyebrow: '02 · CONDITION',
+                  eyebrow: l10n.macroStepConditionEyebrow,
                   title: l10n.macroEditorConditionTitle,
                   child: ConditionBuilder(
                     initial: _condition,
@@ -341,7 +341,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                 ),
                 const SizedBox(height: 14),
                 _MacroClauseCard(
-                  eyebrow: '03 · ACTION',
+                  eyebrow: l10n.macroStepActionEyebrow,
                   title: l10n.macroEditorActionTitle,
                   child: ActionBuilder(
                     initial: _action,
@@ -354,7 +354,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                 if (showDuration) ...[
                   const SizedBox(height: 14),
                   _MacroClauseCard(
-                    eyebrow: '04 · DURATION',
+                    eyebrow: l10n.macroStepDurationEyebrow,
                     title: l10n.macroEditorDurationTitle,
                     child: DurationSelector(
                       initial: _duration,
@@ -367,7 +367,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                 ],
                 const SizedBox(height: 14),
                 _MacroClauseCard(
-                  eyebrow: 'PLAIN-LANGUAGE READOUT',
+                  eyebrow: l10n.macroPlainLanguageEyebrow,
                   title: l10n.macroEditorNaturalDescTitle,
                   accentColor: instrument.deloadAura,
                   child: MacroHumanPreview(
@@ -395,7 +395,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'CONTRACT PAYLOAD',
+                                  l10n.macroContractPayloadEyebrow,
                                   style: InstrumentTheme.microLabel(context),
                                 ),
                                 const SizedBox(height: 3),

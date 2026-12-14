@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/services/exercise_service.dart';
+import 'package:workout_app/services/service_locator.dart';
 
 class PaginatedExercisesState {
   final List<ExerciseDefinition> exercises;
@@ -160,3 +161,32 @@ class ExerciseSearchNotifier extends StateNotifier<ExerciseSearchState> {
     state = const ExerciseSearchState();
   }
 }
+
+class ExercisesNotifier
+    extends StateNotifier<AsyncValue<List<ExerciseDefinition>>> {
+  final ExerciseService _exerciseService;
+
+  ExercisesNotifier(this._exerciseService) : super(const AsyncValue.loading()) {
+    loadExercises();
+  }
+
+  Future<void> loadExercises() async {
+    state = const AsyncValue.loading();
+    try {
+      final exercises = await _exerciseService.getExerciseDefinitions();
+      state = AsyncValue.data(exercises);
+    } catch (e, stackTrace) {
+      state = AsyncValue.error(e, stackTrace);
+      rethrow;
+    }
+  }
+}
+
+final exercisesNotifierProvider =
+    StateNotifierProvider<
+      ExercisesNotifier,
+      AsyncValue<List<ExerciseDefinition>>
+    >((ref) {
+      final exerciseService = ref.watch(exerciseServiceProvider);
+      return ExercisesNotifier(exerciseService);
+    });

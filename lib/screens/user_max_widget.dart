@@ -20,7 +20,7 @@ class UserMaxWidget extends ConsumerStatefulWidget {
     final l10n = AppLocalizations.of(context);
     return showInstrumentBottomSheet<bool>(
       context: context,
-      eyebrow: '1RM TELEMETRY',
+      eyebrow: l10n.userMaxTelemetryEyebrow,
       title: l10n.userMaxTitle,
       builder: (_) => const UserMaxWidget(embeddedInSheet: true),
     );
@@ -135,7 +135,7 @@ class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
             ),
             const SizedBox(height: 16),
             Text(
-              '1RM TELEMETRY',
+              AppLocalizations.of(context).userMaxTelemetryEyebrow,
               style: InstrumentTheme.microLabel(
                 context,
                 color: instrument.workingAura,

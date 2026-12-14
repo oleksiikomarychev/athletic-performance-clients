@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/chat_message.dart';
 import '../services/chat_service.dart';
@@ -79,23 +81,37 @@ final chatControllerProvider =
 });
 
 class ChatController extends StateNotifier<ChatState> {
-  ChatController(this._service) : super(ChatState.initial()) {
+  static const String chatHistoryPrefsKey = 'ai_chat_history_v1';
+  static const int maxPersistedMessages = 40;
+
+  ChatController(
+    this._service, {
+    this.enablePersistence = true,
+    bool autoConnect = true,
+  }) : super(ChatState.initial()) {
     _eventSubscription = _service.events.listen(_handleEvent);
     _connectionSubscription =
         _service.connectionStream.listen(_handleConnectionState);
 
-    _service.connect();
+    if (enablePersistence) {
+      unawaited(_restorePersistedHistory());
+    }
+    if (autoConnect) {
+      _service.connect();
+    }
   }
 
   final ChatService _service;
+  final bool enablePersistence;
   StreamSubscription<ChatEvent>? _eventSubscription;
   StreamSubscription<ChatConnectionState>? _connectionSubscription;
+  bool _historyCleared = false;
+  bool _isDisposed = false;
 
   Future<void> sendMessage(String content) async {
     if (content.trim().isEmpty) return;
     await _service.sendMessage(content.trim());
   }
-
 
   Future<void> sendContext(Map<String, dynamic> context) async {
     state = state.copyWith(contextPayload: context);
@@ -114,24 +130,40 @@ class ChatController extends StateNotifier<ChatState> {
     await _service.retry();
   }
 
+  Future<void> clearHistory() async {
+    _historyCleared = true;
+    state = state.copyWith(
+      messages: const <ChatMessage>[],
+      lastMassEditResult: null,
+      errorMessage: null,
+    );
+    if (!enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(chatHistoryPrefsKey);
+    } catch (_) {}
+  }
+
   void _handleEvent(ChatEvent event) {
+    if (_isDisposed || !mounted) return;
     switch (event) {
       case SessionStartedEvent(:final sessionId):
         state = state.copyWith(
           sessionId: sessionId,
-          messages: <ChatMessage>[],
           errorMessage: null,
           isTyping: false,
         );
       case MessageReceivedEvent(:final message):
-        final updated = List<ChatMessage>.from(state.messages)
-          ..add(message);
+        final updated = List<ChatMessage>.from(state.messages)..add(message);
         final shouldStopTyping = message.role == ChatRole.assistant;
         state = state.copyWith(
           messages: updated,
           errorMessage: null,
           isTyping: shouldStopTyping ? false : state.isTyping,
         );
+        if (enablePersistence) {
+          unawaited(_persistHistory(updated));
+        }
       case ConversationDoneEvent():
         state = state.copyWith(isTyping: false);
       case ErrorEvent(:final message):
@@ -146,14 +178,58 @@ class ChatController extends StateNotifier<ChatState> {
     }
   }
 
+  Future<void> _restorePersistedHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(chatHistoryPrefsKey);
+      if (raw == null || raw.isEmpty || _historyCleared || _isDisposed || !mounted) {
+        return;
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final restored = <ChatMessage>[];
+      for (final item in decoded) {
+        if (item is Map<String, dynamic>) {
+          restored.add(ChatMessage.fromJson(item));
+        } else if (item is Map) {
+          restored.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+      if (restored.isEmpty || _historyCleared || _isDisposed || !mounted) {
+        return;
+      }
+      final trimmed = restored.length > maxPersistedMessages
+          ? restored.sublist(restored.length - maxPersistedMessages)
+          : restored;
+      if (state.messages.isEmpty) {
+        state = state.copyWith(messages: trimmed);
+      } else {
+        final existingIds = state.messages.map((m) => m.id).toSet();
+        final merged = <ChatMessage>[
+          ...trimmed.where((m) => !existingIds.contains(m.id)),
+          ...state.messages,
+        ];
+        state = state.copyWith(messages: merged);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistHistory(List<ChatMessage> messages) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final toStore = messages.length > maxPersistedMessages
+          ? messages.sublist(messages.length - maxPersistedMessages)
+          : messages;
+      final encoded = jsonEncode(
+        toStore.map((m) => m.toJson()).toList(growable: false),
+      );
+      await prefs.setString(chatHistoryPrefsKey, encoded);
+    } catch (_) {}
+  }
+
   void clearMassEditResult() {
     state = state.copyWith(lastMassEditResult: null);
   }
-
-
-
-
-
 
   Future<void> applyMassEditFromPreview(Map<String, dynamic> payload) async {
     await _service.sendMassEditApply(payload);
@@ -164,14 +240,19 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   void _handleConnectionState(ChatConnectionState value) {
+    if (_isDisposed || !mounted) return;
     state = state.copyWith(connectionState: value);
   }
 
   @override
   void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
     _eventSubscription?.cancel();
     _connectionSubscription?.cancel();
     _service.disconnect();
-    super.dispose();
+    if (mounted) {
+      super.dispose();
+    }
   }
 }

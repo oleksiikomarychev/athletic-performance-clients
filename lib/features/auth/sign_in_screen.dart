@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_ui_auth/firebase_ui_auth.dart' as fui;
 import 'package:firebase_ui_oauth_google/firebase_ui_oauth_google.dart';
 import 'package:flutter/foundation.dart'
@@ -5,11 +6,14 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:workout_app/config/constants/legal_constants.dart';
+import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/screens/settings/settings_legal_screen.dart';
 
 class SignInScreen extends StatelessWidget {
-  const SignInScreen({super.key});
+  final FirebaseAuth? auth;
+
+  const SignInScreen({super.key, this.auth});
 
   @override
   Widget build(BuildContext context) {
@@ -62,26 +66,65 @@ class SignInScreen extends StatelessWidget {
     }
 
     return fui.SignInScreen(
+      auth: auth,
       providers: providers,
       headerBuilder: (context, constraints, shrinkOffset) {
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
+        final instrument = InstrumentTheme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
         return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              const FlutterLogo(size: 80),
-              const SizedBox(height: 16),
-              Text(
-                'Workout App',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  key: const ValueKey('sign_in_brand_emblem'),
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: instrument.workingAura.withValues(alpha: 0.5),
+                      width: 1.5,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        instrument.workingAura.withValues(
+                          alpha: isDark ? 0.24 : 0.16,
+                        ),
+                        isDark
+                            ? InstrumentPalette.obsidianCardLow
+                            : scheme.surface,
+                      ],
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.fitness_center_rounded,
+                    size: 36,
+                    color: instrument.workingAura,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                AppLocalizations.of(context).signInTitle,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-            ],
+                const SizedBox(height: 16),
+                Text(
+                  'Workout App',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppLocalizations.of(context).signInTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -104,6 +147,11 @@ class SignInScreen extends StatelessWidget {
           );
         }
 
+        final legalButtonStyle = TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        );
+
         return Padding(
           padding: const EdgeInsets.only(top: 16),
           child: Column(
@@ -121,10 +169,7 @@ class SignInScreen extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   TextButton(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                    style: legalButtonStyle,
                     onPressed: () => openLegal(LegalDocumentType.terms),
                     child: Text(
                       l10n.legalTermsOfService,
@@ -132,10 +177,7 @@ class SignInScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                    style: legalButtonStyle,
                     onPressed: () => openLegal(LegalDocumentType.privacy),
                     child: Text(
                       l10n.legalPrivacyPolicy,
@@ -143,10 +185,7 @@ class SignInScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                    style: legalButtonStyle,
                     onPressed: () =>
                         openLegal(LegalDocumentType.healthDisclaimer),
                     child: Text(

@@ -204,7 +204,9 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                   top: AmbientScaffoldShell.topContentInset(context),
                 ),
                 child: ErrorMessage(
-                  message: 'Failed to load active plan: $error',
+                  message: AppLocalizations.of(
+                    context,
+                  ).activePlanFailedLoad(error.toString()),
                   onRetry: () => ref.invalidate(activeAppliedPlanSWRProvider),
                 ),
               ),
@@ -569,7 +571,9 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
           borderRadius: BorderRadius.circular(22),
           height: 220,
           child: ErrorMessage(
-            message: 'Failed to load analytics: $error',
+            message: AppLocalizations.of(
+              context,
+            ).activePlanFailedLoadAnalytics(error.toString()),
             onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
           ),
         ),
@@ -852,7 +856,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final workouts = eventsByDay[day] ?? const <Workout>[];
     showInstrumentBottomSheet<void>(
       context: context,
-      eyebrow: 'DAY SCHEDULE',
+      eyebrow: AppLocalizations.of(context).activePlanDayScheduleEyebrow,
       title: DateFormat('EEEE, MMM d, yyyy').format(day),
       builder: (ctx) {
         return Padding(
@@ -1139,7 +1143,10 @@ extension _APAnalytics on _ActivePlanScreenState {
                     children: [
                       Expanded(
                         child: Text(
-                          'ACTIVE PLAN · ${(plan.adherencePct ?? 0).round()}% ADHERENCE',
+                          AppLocalizations.of(context)
+                              .activePlanAdherenceEyebrow(
+                                (plan.adherencePct ?? 0).round().toString(),
+                              ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: InstrumentTheme.tabular(

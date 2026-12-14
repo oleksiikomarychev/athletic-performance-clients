@@ -216,7 +216,7 @@ class _TargetSelectorState extends ConsumerState<TargetSelector> {
             ),
           ),
           error: (_, __) => Text(
-            'Failed to load exercises',
+            AppLocalizations.of(context).macroFailedLoadExercises,
             style: theme.textTheme.bodySmall?.copyWith(
               color: instrument.peakEffortColor,
             ),

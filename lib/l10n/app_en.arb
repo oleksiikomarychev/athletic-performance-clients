@@ -2093,5 +2093,600 @@
   "minSessionsPerWeekSliderLabel": "Min sessions / week: {value}",
   "minAdherenceSliderLabel": "Min adherence: {percent}%",
   "workflowsChannelsEyebrow": "WORKFLOWS · CHANNELS",
-  "userIdFieldLabel": "User ID"
+  "userIdFieldLabel": "User ID",
+  "settingsInstrumentControlEyebrow": "INSTRUMENT CONTROL",
+  "settingsWorkspaceAndAccountTitle": "Workspace & Account",
+  "settingsGeneralSubtitle": "Theme, density, language, coaching & account",
+  "settingsLegalTitle": "Privacy policy & Terms",
+  "settingsLegalSubtitle": "Privacy Policy, Terms of Service & Health Disclaimer",
+  "importCsvPipelineEyebrow": "CSV DATA PIPELINE",
+  "importHevyTitle": "Hevy Workout Export",
+  "importHevyDescription": "Import workout history from a Hevy CSV export file. Go to Hevy app → Settings → Export data to get the file.",
+  "importSelectCsvFile": "Select CSV file",
+  "importInProgress": "Importing...",
+  "importStart": "Start import",
+  "importLargeFileHint": "This may take a few minutes for large files...",
+  "importCompleteTitle": "Import complete",
+  "importFailedReadBytes": "Failed to read file bytes",
+  "importFailedGeneric": "Import failed",
+  "settingsCoachProfileEyebrow": "COACH PROFILE",
+  "settingsLocalizationEyebrow": "LOCALIZATION",
+  "settingsRegionClockEyebrow": "REGION & CLOCK",
+  "settingsPublicTrainingDataTitle": "Public training data",
+  "settingsCoachingEnabled": "Coaching enabled",
+  "settingsFailedUpdateCoaching": "Failed to update coaching: {error}",
+  "@settingsFailedUpdateCoaching": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCoachingProfileUpdated": "Coaching profile updated",
+  "settingsFailedUpdateCoachingProfile": "Failed to update coaching profile: {error}",
+  "@settingsFailedUpdateCoachingProfile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFailedUpdateTrainingVisibility": "Failed to update training visibility: {error}",
+  "@settingsFailedUpdateTrainingVisibility": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAccountDeletionScheduled": "Account deletion scheduled",
+  "settingsFailedDeleteAccount": "Failed to delete account: {error}",
+  "@settingsFailedDeleteAccount": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOpeningStripeSetup": "Opening Stripe setup...",
+  "settingsFailedOpenStripeSetup": "Failed to open Stripe setup",
+  "settingsFailedConnectStripe": "Failed to connect Stripe: {error}",
+  "@settingsFailedConnectStripe": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legalTitle": "Legal & Privacy",
+  "legalCopyDocumentTooltip": "Copy document text",
+  "legalDocumentCopied": "Document text copied to clipboard",
+  "restTimerEyebrow": "REST TIMER",
+  "restTimerLabel": "Rest timer",
+  "restTimerStatusDone": "REST DONE",
+  "restTimerStatusResting": "RESTING",
+  "restTimerStatusPaused": "PAUSED",
+  "restTimerStatusReady": "READY",
+  "restTimerAutoOn": "AUTO ON",
+  "restTimerAutoOff": "AUTO OFF",
+  "restTimerPause": "Pause",
+  "restTimerStart": "Start",
+  "chatConversationCount": "CONVERSATION · {count}",
+  "@chatConversationCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatClearHistoryTooltip": "Clear history",
+  "chatAiAssistantEyebrow": "AI ASSISTANT",
+  "chatEmptyPromptSubtitle": "Ask about your active plan, edit workouts in bulk, or generate a new training block.",
+  "chatQuickPromptAnalyzePlan": "Analyze my active plan",
+  "socialNoPostsYet": "No posts yet.",
+  "socialLoadMore": "Load more",
+  "socialErrorLoadingMore": "Error loading more posts: {error}",
+  "@socialErrorLoadingMore": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialErrorCreatingPost": "Error creating post",
+  "socialFollowingLabel": "Following",
+  "socialFollowLabel": "Follow",
+  "socialErrorUpdatingSubscription": "Error updating subscription: {error}",
+  "@socialErrorUpdatingSubscription": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialWorkoutLogEyebrow": "WORKOUT LOG",
+  "socialCommentsLabel": "Comments",
+  "socialErrorUpdatingReaction": "Error updating reaction: {error}",
+  "@socialErrorUpdatingReaction": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialEditPostTitle": "Edit post",
+  "socialErrorUpdatingPost": "Error updating post",
+  "socialDeletePostTitle": "Delete post",
+  "socialDeletePostConfirm": "Are you sure you want to delete this post?",
+  "socialErrorDeletingPost": "Error deleting post: {error}",
+  "@socialErrorDeletingPost": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialComposerHint": "What's on your mind?",
+  "socialErrorAddingComment": "Error adding comment: {error}",
+  "@socialErrorAddingComment": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "socialNoCommentsYet": "No comments yet.",
+  "socialAddCommentHint": "Add a comment...",
+  "socialSendCommentTooltip": "Send comment",
+  "socialAthleteFallback": "Athlete",
+  "genericErrorWithDetails": "Error: {error}",
+  "@genericErrorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coachCommandTelemetryEyebrow": "COACH COMMAND · TELEMETRY",
+  "coachPortfolioOverviewTitle": "Portfolio Overview",
+  "coachStatusAttention": "ATTENTION",
+  "coachStatusNominal": "NOMINAL",
+  "coachNoAthletesYet": "No athletes yet",
+  "coachAthleteEyebrow": "ATHLETE",
+  "coachPlanAdherenceEyebrow": "PLAN ADHERENCE",
+  "coachNoRpeData": "No RPE data",
+  "coachAthleteTelemetryEyebrow": "ATHLETE TELEMETRY",
+  "coachEffortSpectrumEyebrow": "EFFORT SPECTRUM · RPE",
+  "coachWeeklyBreakdownEyebrow": "WEEKLY BREAKDOWN",
+  "coachNoTrendData": "No trend data",
+  "coachLastWorkoutAgo": "Last workout {date} · {days}d ago",
+  "@coachLastWorkoutAgo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "coachSessionsCountLabel": "Sessions: {count}",
+  "@coachSessionsCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coachVolumeShortLabel": "Vol {volume}",
+  "@coachVolumeShortLabel": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "coachChatNoMessagesYet": "No messages yet.",
+  "coachRoleLabel": "Coach",
+  "coachRelationshipsAccepted": "Accepted",
+  "coachRelationships12wSess": "12W SESS",
+  "coachRelationshipsAwaitingPayment": "Awaiting athlete payment to activate",
+  "coachAnalyticsTelemetryEyebrow": "ANALYTICS · TELEMETRY",
+  "coachPlanStatusEyebrow": "COACH PLAN · {status}",
+  "@coachPlanStatusEyebrow": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPlanSetLabel": "SET {number}",
+  "@coachPlanSetLabel": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesEmpty": "No coaches yet",
+  "myCoachesEyebrow": "COACHING",
+  "myCoachesChatPendingApproval": "Chat becomes available once approved",
+  "myCoachesNoteLabel": "Note: {note}",
+  "@myCoachesNoteLabel": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesApprovedPayBefore": "Approved by coach — pay before {date} to activate",
+  "@myCoachesApprovedPayBefore": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesApprovedCompletePayment": "Approved by coach — complete payment to activate",
+  "myCoachesSubscriptionLoading": "Subscription: loading...",
+  "myCoachesSubscriptionError": "Subscription error: {error}",
+  "@myCoachesSubscriptionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesSubscriptionActiveUntil": "Subscription: active until {date}",
+  "@myCoachesSubscriptionActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesSubscriptionInactive": "Subscription: inactive",
+  "myCoachesSubscriptionUnknownDate": "unknown",
+  "myCoachesRequestCancelled": "Coaching request cancelled",
+  "myCoachesFailedUpdateStatus": "Failed to update coaching status: {error}",
+  "@myCoachesFailedUpdateStatus": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "myCoachesFailedCreateCheckout": "Failed to create checkout session",
+  "myCoachesFailedStartCheckout": "Failed to start checkout: {error}",
+  "@myCoachesFailedStartCheckout": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "allUsersSearchCoachesHint": "Search coaches by name, tagline, or specialty",
+  "allUsersNoUsersYet": "No users yet",
+  "allUsersSortRecommended": "Recommended",
+  "allUsersSortPriceLowToHigh": "Price: Low to High",
+  "allUsersSortPriceHighToLow": "Price: High to Low",
+  "profileEyebrow": "PROFILE",
+  "profileMemberSince": "Member since {date}",
+  "@profileMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTrainingHubEyebrow": "TRAINING HUB",
+  "profileToolsAndHistoryTitle": "Tools & History",
+  "profileLastWeeks": "Last {weeks} weeks",
+  "@profileLastWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMaxDayVolume": "Max: {volume} kg/day",
+  "@profileMaxDayVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "profileWorkoutAnalyticsEyebrow": "WORKOUT ANALYTICS",
+  "profileAddSeriesTitle": "Add series",
+  "profileEditSeriesTitle": "Edit series",
+  "profileAllMetric": "All · {metric}",
+  "@profileAllMetric": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoUpdated": "Profile photo updated",
+  "profileAvatarSaved": "Saved avatar",
+  "profileRandomizePromptTooltip": "Randomize prompt",
+  "profileGenerateAvatarTitle": "Generate your Avatar",
+  "profileGenerateAvatarHint": "Randomize or write your own prompt! Your avatar will be displayed on your public profile.",
+  "publicProfileTrainingHidden": "Training history and active plan are hidden by this user.",
+  "publicProfileActivePlanEyebrow": "ACTIVE PLAN",
+  "publicProfileDurationWeeks": "{weeks} weeks",
+  "@publicProfileDurationWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfilePublishedPlansEyebrow": "PUBLISHED PLANS",
+  "publicProfilePlanSummary": "{weeks}w · {adopters} adopters",
+  "@publicProfilePlanSummary": {
+    "placeholders": {
+      "adopters": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileFailedOpenChat": "Failed to open chat: {error}",
+  "@publicProfileFailedOpenChat": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileFailedSendRequest": "Failed to send request: {error}",
+  "@publicProfileFailedSendRequest": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileReviewsTitle": "Reviews",
+  "publicProfileFailedLoadReviews": "Failed to load reviews",
+  "publicProfileNoReviewsYet": "No reviews yet",
+  "publicProfileReviewRequirement": "You need a paid active or ended coaching relationship to leave a review",
+  "nutritionApplyPlanPrompt": "Apply a calendar plan to view its nutrition targets.",
+  "nutritionNoGuidelines": "The active calendar plan does not define nutrition guidelines.",
+  "nutritionActiveTargetEyebrow": "ACTIVE NUTRITION TARGET",
+  "nutritionModuleEyebrow": "NUTRITION MODULE",
+  "nutritionAddAtLeastOneEntry": "Please add at least one entry",
+  "nutritionSessionUpdated": "Session updated successfully",
+  "nutritionSessionCreated": "Session created successfully",
+  "nutritionStepSessionEyebrow": "01 · SESSION",
+  "nutritionStepSelectedIntakeEyebrow": "02 · SELECTED INTAKE ({count})",
+  "@nutritionStepSelectedIntakeEyebrow": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionStepCatalogEyebrow": "03 · CATALOG",
+  "nutritionSessionTelemetryEyebrow": "SESSION TELEMETRY",
+  "nutritionIntakeLogEyebrow": "INTAKE LOG · {count}",
+  "@nutritionIntakeLogEyebrow": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionUnscheduled": "UNSCHEDULED",
+  "nutritionDateEyebrow": "NUTRITION · {date}",
+  "@nutritionDateEyebrow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "macroRuleMetadataEyebrow": "RULE METADATA",
+  "macroStepTriggerEyebrow": "01 · TRIGGER",
+  "macroStepConditionEyebrow": "02 · CONDITION",
+  "macroStepActionEyebrow": "03 · ACTION",
+  "macroStepDurationEyebrow": "04 · DURATION",
+  "macroPlainLanguageEyebrow": "PLAIN-LANGUAGE READOUT",
+  "macroContractPayloadEyebrow": "CONTRACT PAYLOAD",
+  "macroEmptyDescription": "Create rule-based automation to adapt loads, reps, sets, or mesocycles.",
+  "macroActiveCount": "Active ({count})",
+  "@macroActiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "macroPausedCount": "Paused ({count})",
+  "@macroPausedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "macroRuleDefinitionPending": "Rule definition pending",
+  "macroUntitled": "Untitled macro",
+  "macroPriorityStatusEyebrow": "PRIORITY #{priority} · {status}",
+  "@macroPriorityStatusEyebrow": {
+    "placeholders": {
+      "priority": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "macroStatusActive": "ACTIVE",
+  "macroStatusPaused": "PAUSED",
+  "macroWeightCalibrationEyebrow": "WEIGHT CALIBRATION REQUIRED",
+  "macroDryRunDiffEyebrow": "DRY-RUN DIFF",
+  "macroTriggerScopeEyebrow": "TRIGGER SCOPE",
+  "macroPlanTimelineEyebrow": "PLAN TIMELINE",
+  "macroAllSessionsEyebrow": "ALL SESSIONS",
+  "macroFailedLoadExercises": "Failed to load exercises",
+  "activePlanFailedLoad": "Failed to load active plan: {error}",
+  "@activePlanFailedLoad": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activePlanFailedLoadAnalytics": "Failed to load analytics: {error}",
+  "@activePlanFailedLoadAnalytics": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activePlanDayScheduleEyebrow": "DAY SCHEDULE",
+  "activePlanAdherenceEyebrow": "ACTIVE PLAN · {percent}% ADHERENCE",
+  "@activePlanAdherenceEyebrow": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsDateRangeEyebrow": "DATE RANGE",
+  "analyticsAxisTimelineSuffix": "{axis} (TIMELINE / CORRELATION)",
+  "@analyticsAxisTimelineSuffix": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateMesocyclesCount": "MESOCYCLES · {count}",
+  "@planCreateMesocyclesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateMicrocyclesCount": "MICROCYCLES · {count}",
+  "@planCreateMicrocyclesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planCreateDayLabel": "Day {day}",
+  "@planCreateDayLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailVariantEyebrow": "VARIANT",
+  "planDetailFailedApply": "Failed to apply plan: {error}",
+  "@planDetailFailedApply": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailMesocycleMicroCount": "MESOCYCLE {index} · {count} MICRO",
+  "@planDetailMesocycleMicroCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailMicroNumber": "Micro {number}",
+  "@planDetailMicroNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "planDetailWeeksLabel": "Weeks",
+  "exerciseDetailSpecEyebrow": "EXERCISE SPEC",
+  "exerciseDetailImageEyebrow": "IMAGE",
+  "exerciseDetailAnimationEyebrow": "ANIMATION",
+  "exerciseDetailFailedLoadImage": "Failed to load image",
+  "exerciseListLoadedCount": "Loaded {count} exercises",
+  "@exerciseListLoadedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectoryCount": "DIRECTORY · {count}",
+  "@exerciseSelectionDirectoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planEditorMassReplaceEyebrow": "MASS REPLACE",
+  "planEditorPreviewEyebrow": "PREVIEW",
+  "planEditorMesocycleEyebrow": "MESOCYCLE",
+  "planEditorMicrocycleEyebrow": "MICROCYCLE",
+  "planEditorMassEditEyebrow": "MASS EDIT",
+  "planEditorMassEditPreviewEyebrow": "MASS EDIT PREVIEW",
+  "sessionLogExercisesSetsEyebrow": "EXERCISES & SETS",
+  "userMaxAnalysisEyebrow": "ANALYSIS",
+  "userMaxTopBadge": "TOP",
+  "userMaxBestRepsEyebrow": "BEST · {reps} REPS",
+  "@userMaxBestRepsEyebrow": {
+    "placeholders": {
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "userMaxTelemetryEyebrow": "1RM TELEMETRY",
+  "workoutDetailFailedRefreshReadiness": "Failed to refresh workout before applying readiness",
+  "workoutDetailMissingSetIds": "Workout is not ready for set updates (missing ids)",
+  "workoutDetailAppliedReadiness": "Applied readiness {readiness}/10 (x{factor}) to {count} sets",
+  "@workoutDetailAppliedReadiness": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "factor": {
+        "type": "String"
+      },
+      "readiness": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutDetailExerciseEyebrow": "EXERCISE",
+  "workoutDetailSetEyebrow": "SET",
+  "workoutsEyebrow": "WORKOUT",
+  "workoutsNameRequiredLabel": "Name *",
+  "workoutsStartNowLabel": "Start now (sets started_at)",
+  "workoutsFailedCreate": "Failed to create workout: {error}",
+  "@workoutsFailedCreate": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

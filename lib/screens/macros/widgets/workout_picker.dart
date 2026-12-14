@@ -28,7 +28,7 @@ Future<PickedWorkout?> showWorkoutPickerBottomSheet(
   final l10n = AppLocalizations.of(context);
   return showInstrumentBottomSheet<PickedWorkout>(
     context: context,
-    eyebrow: 'PLAN TIMELINE',
+    eyebrow: l10n.macroPlanTimelineEyebrow,
     title: l10n.macroWorkoutPickerTitle,
     heightFactor: 0.88,
     builder: (_) => const _WorkoutPickerSheet(),
@@ -119,7 +119,7 @@ class _WorkoutPickerSheetState extends ConsumerState<_WorkoutPickerSheet> {
   Future<void> _openListPicker(AppLocalizations l10n) async {
     final res = await showInstrumentDialog<PickedWorkout>(
       context: context,
-      eyebrow: 'ALL SESSIONS',
+      eyebrow: l10n.macroAllSessionsEyebrow,
       title: l10n.macroWorkoutPickerTitle,
       content: _WorkoutListBody(workouts: _workouts),
       actionsBuilder: (ctx) => [

@@ -468,7 +468,9 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-              'Loaded ${state.exercises.length} exercises',
+              AppLocalizations.of(
+                context,
+              ).exerciseListLoadedCount(state.exercises.length.toString()),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,

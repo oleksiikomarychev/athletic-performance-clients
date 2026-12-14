@@ -706,7 +706,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
           builder: (dialogContext, setModalState) {
             final l10n = AppLocalizations.of(dialogContext);
             return InstrumentDialog(
-              eyebrow: 'VARIANT',
+              eyebrow: l10n.planDetailVariantEyebrow,
               title: l10n.planDetailNewVariantTitle,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -872,7 +872,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
             } catch (e) {
               showAppSnackBar(
                 context,
-                'Failed to apply plan: $e',
+                AppLocalizations.of(context).planDetailFailedApply(e.toString()),
                 isError: true,
               );
             }
@@ -2267,7 +2267,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'MESOCYCLE ${mesocycle.orderIndex} · ${mesocycle.microcycles.length} MICRO',
+                AppLocalizations.of(context).planDetailMesocycleMicroCount(
+                  mesocycle.orderIndex.toString(),
+                  mesocycle.microcycles.length.toString(),
+                ),
                 style: InstrumentTheme.tabular(
                   InstrumentTheme.microLabel(context, color: accent),
                 ),
@@ -2298,7 +2301,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                   runSpacing: 4,
                   children: [
                     if (mesocycle.weeksCount != null)
-                      _buildCompactInfo('Weeks', '${mesocycle.weeksCount}'),
+                      _buildCompactInfo(
+                        AppLocalizations.of(context).planDetailWeeksLabel,
+                        '${mesocycle.weeksCount}',
+                      ),
                     if (mesocycle.microcycleLengthDays != null)
                       _buildCompactInfo(
                         'Length',
@@ -2331,7 +2337,9 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
     final name = microcycle.name.trim();
     final orderIndex = microcycle.orderIndex;
     final orderNumber = orderIndex >= 0 ? orderIndex + 1 : 1;
-    final fallbackLabel = 'Micro $orderNumber';
+    final fallbackLabel = AppLocalizations.of(
+      context,
+    ).planDetailMicroNumber(orderNumber.toString());
     final primaryLabel = name.isNotEmpty ? name : fallbackLabel;
     final hasSecondaryLabel = name.isNotEmpty;
 
@@ -2376,7 +2384,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'NORMALIZATION RULES',
+                    AppLocalizations.of(context).normRulesHeader,
                     style: InstrumentTheme.microLabel(context),
                   ),
                   const SizedBox(height: 4),
