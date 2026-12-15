@@ -11,6 +11,7 @@ import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
 import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -154,8 +155,9 @@ class MyCoachesScreen extends ConsumerWidget {
                       orElse: () => false,
                     );
                     final canCheckout =
-                        statusLower == 'accepted' ||
-                        (statusLower == 'active' && !subActive);
+                        link.isPlatformManaged &&
+                        (statusLower == 'accepted' ||
+                            (statusLower == 'active' && !subActive));
 
                     return InstrumentSurface(
                       tier: GlassTier.card,
@@ -235,13 +237,16 @@ class MyCoachesScreen extends ConsumerWidget {
                                 if (statusLower == 'accepted') ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    link.expiresAt != null
-                                        ? l10n.myCoachesApprovedPayBefore(
-                                            DateFormat('MMM d, HH:mm').format(
-                                              link.expiresAt!.toLocal(),
-                                            ),
-                                          )
-                                        : l10n.myCoachesApprovedCompletePayment,
+                                    link.isOffPlatform
+                                        ? 'Request accepted — chat with your coach to start; your coach will activate access.'
+                                        : (link.expiresAt != null
+                                            ? l10n.myCoachesApprovedPayBefore(
+                                                DateFormat('MMM d, HH:mm')
+                                                    .format(
+                                                  link.expiresAt!.toLocal(),
+                                                ),
+                                              )
+                                            : l10n.myCoachesApprovedCompletePayment),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: instrument.workingAura,
                                       fontWeight: FontWeight.w600,
@@ -270,10 +275,13 @@ class MyCoachesScreen extends ConsumerWidget {
                                         ?.toString();
                                     return Text(
                                       active
-                                          ? l10n.myCoachesSubscriptionActiveUntil(
-                                              validUntil ??
-                                                  l10n.myCoachesSubscriptionUnknownDate,
-                                            )
+                                          ? (link.isOffPlatform &&
+                                                  validUntil == null
+                                              ? 'Active coaching'
+                                              : l10n.myCoachesSubscriptionActiveUntil(
+                                                  validUntil ??
+                                                      l10n.myCoachesSubscriptionUnknownDate,
+                                                ))
                                           : l10n.myCoachesSubscriptionInactive,
                                       style: InstrumentTheme.tabular(
                                         (theme.textTheme.bodySmall ??
@@ -403,6 +411,11 @@ Future<void> _updateAthleteLinkStatus(
   try {
     final svc = ref.read(sl.crmRelationshipsServiceProvider);
     await svc.updateStatus(id: linkId, status: targetStatus);
+    await UserAnalyticsService.instance.trackCoachingRelationshipEnded(
+      linkId: linkId,
+      endedBy: 'athlete',
+      targetStatus: targetStatus,
+    );
     ref.invalidate(myCoachesProvider);
     ref.invalidate(coachSubscriptionStatusProvider(linkId));
     if (context.mounted) {

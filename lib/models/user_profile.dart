@@ -113,6 +113,7 @@ class CoachingProfile {
   final CoachingRatePlan? ratePlan;
   final String rateCurrency;
   final bool billingReady;
+  final String? shareUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? stripeConnectAccountId;
@@ -128,6 +129,7 @@ class CoachingProfile {
     required this.ratePlan,
     this.rateCurrency = 'USD',
     this.billingReady = false,
+    this.shareUrl,
     required this.createdAt,
     required this.updatedAt,
     this.stripeConnectAccountId,
@@ -146,6 +148,7 @@ class CoachingProfile {
       ratePlan: json['rate_plan'] != null ? CoachingRatePlan.fromJson(json['rate_plan'] as Map<String, dynamic>) : null,
       rateCurrency: json['rate_currency']?.toString() ?? 'USD',
       billingReady: (json['billing_ready'] as bool?) ?? (stripeId != null && stripeId.isNotEmpty),
+      shareUrl: json['share_url'] as String?,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       stripeConnectAccountId: stripeId,
@@ -163,6 +166,7 @@ class CoachingProfile {
         'rate_plan': ratePlan?.toJson(),
         'rate_currency': rateCurrency,
         'billing_ready': billingReady,
+        'share_url': shareUrl,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'stripe_connect_account_id': stripeConnectAccountId,
@@ -179,6 +183,7 @@ class CoachingProfile {
     CoachingRatePlan? ratePlan,
     String? rateCurrency,
     bool? billingReady,
+    String? shareUrl,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? stripeConnectAccountId,
@@ -194,6 +199,7 @@ class CoachingProfile {
       ratePlan: ratePlan ?? this.ratePlan,
       rateCurrency: rateCurrency ?? this.rateCurrency,
       billingReady: billingReady ?? this.billingReady,
+      shareUrl: shareUrl ?? this.shareUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       stripeConnectAccountId:

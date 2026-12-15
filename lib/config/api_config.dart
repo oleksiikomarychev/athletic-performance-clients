@@ -455,6 +455,24 @@ class ApiConfig {
   static String deleteSessionEndpoint(String sessionId) =>
       buildEndpoint('/workouts/supplements/session/$sessionId');
 
+  // Platform IAP Subscriptions (Freemium / CoachPro / AISubscribe)
+  static String get subscriptionsMeEndpoint =>
+      buildEndpoint('/subscriptions/me');
+  static String get subscriptionsSyncEndpoint =>
+      buildEndpoint('/subscriptions/sync');
+
+  static String get revenueCatAppleApiKey =>
+      const String.fromEnvironment('REVENUECAT_APPLE_API_KEY', defaultValue: '')
+              .isNotEmpty
+          ? const String.fromEnvironment('REVENUECAT_APPLE_API_KEY')
+          : (dotenv.maybeGet('REVENUECAT_APPLE_API_KEY') ?? '');
+
+  static String get revenueCatGoogleApiKey =>
+      const String.fromEnvironment('REVENUECAT_GOOGLE_API_KEY', defaultValue: '')
+              .isNotEmpty
+          ? const String.fromEnvironment('REVENUECAT_GOOGLE_API_KEY')
+          : (dotenv.maybeGet('REVENUECAT_GOOGLE_API_KEY') ?? '');
+
   static void logApiError(http.Response response) {
     print('API Error: ${response.statusCode}');
     print('URL: ${response.request?.url}');

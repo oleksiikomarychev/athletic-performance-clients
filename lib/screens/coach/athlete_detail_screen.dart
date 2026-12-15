@@ -8,7 +8,11 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/crm_analytics.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/subscriptions_service.dart';
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
@@ -45,6 +49,20 @@ class AthleteDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<AthleteDetailedAnalyticsModel>>(
+      athleteDetailedAnalyticsProvider(athleteId),
+      (previous, next) {
+        next.whenOrNull(
+          error: (error, _) {
+            if (ApiException.extractErrorCode(error) == 'COACH_PRO_REQUIRED') {
+              UserAnalyticsService.instance.trackCoachSlotFrozenViewed(
+                athleteId: athleteId,
+              );
+            }
+          },
+        );
+      },
+    );
     final asyncData = ref.watch(athleteDetailedAnalyticsProvider(athleteId));
     final displayNameAsync = ref.watch(
       athleteDetailDisplayNameProvider(athleteId),
@@ -118,18 +136,72 @@ class AthleteDetailScreen extends ConsumerWidget {
           ),
           body: asyncData.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Center(
-              child: Padding(
-                padding: EdgeInsets.all(dims.pagePadding),
-                child: Text(
-                  l10n.genericErrorWithDetails(error.toString()),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+            error: (error, _) {
+              final isCoachProRequired =
+                  ApiException.extractErrorCode(error) == 'COACH_PRO_REQUIRED';
+              if (isCoachProRequired) {
+                return Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(dims.pagePadding),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 40,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'CoachPro Required',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'This athlete slot is in read-only freeze because you have more than 3 active athletes on the Free plan. Renew CoachPro or end extra links to restore CRM access.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: () async {
+                            final upgraded = await PaywallScreen.show(
+                              context,
+                              initialTier: PaywallTier.coachPro,
+                              trigger: 'soft_freeze',
+                              reasonMessage:
+                                  'Renew CoachPro to unlock all active athletes beyond the 3 free slots.',
+                            );
+                            if (upgraded) {
+                              ref.invalidate(
+                                athleteDetailedAnalyticsProvider(athleteId),
+                              );
+                            }
+                          },
+                          child: const Text('Upgrade to CoachPro'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.all(dims.pagePadding),
+                  child: Text(
+                    l10n.genericErrorWithDetails(error.toString()),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
             data: (details) {
               final cardName = displayNameAsync.when(
                 data: (name) => name,

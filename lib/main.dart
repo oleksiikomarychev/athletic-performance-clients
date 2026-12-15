@@ -16,6 +16,8 @@ import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/exercise_service.dart';
 import 'package:workout_app/services/rpe_service.dart';
 import 'package:workout_app/services/chat_service.dart';
+import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/config/theme/app_theme.dart';
 import 'package:workout_app/screens/coach/coach_dashboard_screen.dart';
 import 'package:workout_app/screens/coach/coach_athletes_screen.dart';
@@ -97,6 +99,23 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(authStateProvider, (_, next) {
+      final user = next.asData?.value;
+      final subService = ref.read(sl.subscriptionsServiceProvider);
+      if (user != null) {
+        () async {
+          final deviceId = await UserAnalyticsService.instance.bindUser(user.uid);
+          await subService.bindStoreUser(
+            user.uid,
+            amplitudeDeviceId: deviceId,
+          );
+        }();
+      } else {
+        UserAnalyticsService.instance.unbindUser();
+        subService.unbindStoreUser();
+      }
+    });
+
     final apiClient = ApiClient();
     final appLocale = ref.watch(appLocaleProvider);
     final themeMode = ref.watch(appThemeModeProvider);

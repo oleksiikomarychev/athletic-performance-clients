@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/subscriptions_service.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
@@ -191,6 +193,9 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               try {
                 final svc = ref.read(sl.profileServiceProvider);
                 await svc.updateCoachingProfile(enabled: value);
+                await UserAnalyticsService.instance.setUserProperties({
+                  'is_coach_enabled': value,
+                });
                 ref.invalidate(userProfileProvider);
                 _showStatusSnack(
                   value ? l10n.settingsCoachingEnabled : l10n.coachingDisabled,
@@ -296,8 +301,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                 if (!wasPreviouslyEnabled &&
                     draft.enabled &&
                     hasCompleteProfile) {
-                  await UserAnalyticsService.instance
-                      .trackTrainerProfilePublished(
+                  await UserAnalyticsService.instance.trackCoachProfilePublished(
                     properties: {
                       'has_tagline': draft.tagline.isNotEmpty,
                       'has_description': draft.description.isNotEmpty,
@@ -315,6 +319,9 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                     },
                   );
                 }
+                await UserAnalyticsService.instance.setUserProperties({
+                  'is_coach_enabled': draft.enabled,
+                });
 
                 _showStatusSnack(l10n.settingsCoachingProfileUpdated);
               } catch (e) {
@@ -567,66 +574,6 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
               }
             }
 
-            Future<void> connectStripe() async {
-              await UserAnalyticsService.instance.trackUserAction(
-                'stripe_connect_attempt',
-                properties: {
-                  'screen': 'settings_general',
-                  'action': 'connect_stripe',
-                  'has_existing_account':
-                      coaching?.stripeConnectAccountId != null,
-                },
-              );
-
-              try {
-                final svc = ref.read(sl.profileServiceProvider);
-                final response = await svc.createStripeConnectOnboardingLink();
-                final url = response['onboarding_url'] as String?;
-
-                if (url != null && await canLaunchUrl(Uri.parse(url))) {
-                  await UserAnalyticsService.instance.trackUserAction(
-                    'stripe_connect_redirect',
-                    properties: {
-                      'screen': 'settings_general',
-                      'action': 'redirect_to_stripe',
-                      'onboarding_url': url,
-                    },
-                  );
-                  await launchUrl(
-                    Uri.parse(url),
-                    mode: LaunchMode.externalApplication,
-                  );
-                  _showStatusSnack(l10n.settingsOpeningStripeSetup);
-                } else {
-                  await UserAnalyticsService.instance.trackUserAction(
-                    'stripe_connect_failed',
-                    properties: {
-                      'screen': 'settings_general',
-                      'action': 'stripe_redirect_failed',
-                      'has_url': url != null,
-                    },
-                  );
-                  _showStatusSnack(
-                    l10n.settingsFailedOpenStripeSetup,
-                    accentColor: instrument.peakEffortColor,
-                  );
-                }
-              } catch (e) {
-                await UserAnalyticsService.instance.trackUserAction(
-                  'stripe_connect_error',
-                  properties: {
-                    'screen': 'settings_general',
-                    'action': 'stripe_connect_error',
-                    'error_message': e.toString(),
-                  },
-                );
-                _showStatusSnack(
-                  l10n.settingsFailedConnectStripe(e.toString()),
-                  accentColor: instrument.peakEffortColor,
-                );
-              }
-            }
-
             return ListView(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -781,30 +728,44 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                           : null,
                     ),
                     if (coachingEnabled &&
-                        !(coaching?.billingReady ?? false) &&
-                        coaching?.stripeConnectAccountId == null) ...[
+                        (coaching?.shareUrl?.isNotEmpty ?? false)) ...[
                       _SheetHairline(),
                       _GeneralNavRow(
-                        title: l10n.settingsConnectStripe,
-                        subtitle: l10n.settingsConnectStripeSubtitle,
-                        onTap: connectStripe,
+                        title: 'Copy coach profile link',
+                        subtitle: coaching!.shareUrl,
+                        trailing: const Icon(Icons.copy_rounded, size: 18),
+                        onTap: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: coaching.shareUrl!),
+                          );
+                          await UserAnalyticsService.instance
+                              .trackCoachShareLinkCopied(
+                            shareUrl: coaching.shareUrl!,
+                          );
+                          if (context.mounted) {
+                            _showStatusSnack(
+                              'Coach profile link copied to clipboard',
+                            );
+                          }
+                        },
                       ),
                     ],
-                    if (coachingEnabled &&
-                        ((coaching?.billingReady ?? false) ||
-                            coaching?.stripeConnectAccountId != null)) ...[
-                      _SheetHairline(),
-                      _GeneralNavRow(
-                        title: l10n.settingsStripeConnected,
-                        subtitle: l10n.settingsStripeConnectedSubtitle,
-                        trailing: Icon(
-                          Icons.check_circle_rounded,
-                          color: instrument.successColor,
-                          size: 20,
-                        ),
-                        onTap: connectStripe,
+                    _SheetHairline(),
+                    _GeneralNavRow(
+                      title: 'Subscription & Plans (CoachPro / AI)',
+                      subtitle: 'Manage your CoachPro or AISubscribe plan',
+                      trailing: const Icon(
+                        Icons.workspace_premium_outlined,
+                        size: 20,
                       ),
-                    ],
+                      onTap: () => PaywallScreen.show(
+                        context,
+                        initialTier: coachingEnabled
+                            ? PaywallTier.coachPro
+                            : PaywallTier.aiSubscribe,
+                        trigger: 'settings',
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),

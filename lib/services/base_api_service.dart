@@ -222,23 +222,65 @@ abstract class BaseApiService {
 class ApiException implements Exception {
   final String message;
   final int statusCode;
+  final String? errorCode;
   final dynamic rawError;
   final String? rawResponse;
 
   ApiException(
     this.message, {
     required this.statusCode,
+    this.errorCode,
     this.rawError,
     this.rawResponse,
   });
 
+  static String? extractErrorCode(Object? error) {
+    if (error is ApiException) {
+      if (error.errorCode != null && error.errorCode!.isNotEmpty) {
+        return error.errorCode;
+      }
+      final raw = error.rawError;
+      if (raw is Map) {
+        final direct = raw['error_code']?.toString();
+        if (direct != null && direct.isNotEmpty) return direct;
+        final nested = raw['detail'];
+        if (nested is Map) {
+          final nestedCode = nested['error_code']?.toString();
+          if (nestedCode != null && nestedCode.isNotEmpty) return nestedCode;
+        }
+      }
+    }
+    return null;
+  }
+
   factory ApiException.fromResponse(Response response) {
     try {
-      final errorBody = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        String? code = decoded['error_code']?.toString();
+        final detail = decoded['detail'];
+        String msg;
+        if (detail is Map) {
+          code ??= detail['error_code']?.toString();
+          msg = detail['detail']?.toString() ??
+              detail['message']?.toString() ??
+              'An error occurred';
+        } else if (detail != null) {
+          msg = detail.toString();
+        } else {
+          msg = decoded['message']?.toString() ?? 'An error occurred';
+        }
+        return ApiException(
+          msg,
+          statusCode: response.statusCode,
+          errorCode: code,
+          rawError: decoded,
+          rawResponse: response.body,
+        );
+      }
       return ApiException(
-        errorBody['detail'] ?? errorBody['message'] ?? 'An error occurred',
+        'Request failed with status: ${response.statusCode}',
         statusCode: response.statusCode,
-        rawError: errorBody,
         rawResponse: response.body,
       );
     } catch (_) {
@@ -252,6 +294,6 @@ class ApiException implements Exception {
 
   @override
   String toString() {
-    return 'ApiException: $message (Status: $statusCode)';
+    return 'ApiException: $message (Status: $statusCode${errorCode != null ? ', Code: $errorCode' : ''})';
   }
 }

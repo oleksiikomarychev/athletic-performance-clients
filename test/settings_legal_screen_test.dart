@@ -226,7 +226,7 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('Stripe connected'), findsOneWidget);
+        expect(find.text('Stripe connected'), findsNothing);
 
         await tester.tap(find.text('Coaching settings'));
         await tester.pumpAndSettle();
@@ -238,6 +238,18 @@ void main() {
 
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
+
+        // Verify IAP Subscription row is present in the coaching/plans module
+        await tester.scrollUntilVisible(
+          find.text('Subscription & Plans (CoachPro / AI)'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Subscription & Plans (CoachPro / AI)'),
+          findsOneWidget,
+        );
 
         // Scroll to Sign out & open InstrumentDialog confirmation
         await tester.scrollUntilVisible(
