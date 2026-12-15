@@ -36,9 +36,13 @@ class ConversationDoneEvent extends ChatEvent {
 }
 
 class ErrorEvent extends ChatEvent {
-  const ErrorEvent(this.message);
+  const ErrorEvent(this.message, {this.errorCode});
 
   final String message;
+  final String? errorCode;
+
+  bool get isAiQuotaExceeded => errorCode == 'AI_QUOTA_EXCEEDED';
+  bool get isAiFairUseExceeded => errorCode == 'AI_FAIR_USE_LIMIT_EXCEEDED';
 }
 
 class TypingEvent extends ChatEvent {
@@ -373,9 +377,14 @@ class ChatService {
           }
           break;
         case 'error':
-          final message = payload['message']?.toString() ?? 'Unknown error';
+          final message =
+              payload['detail']?.toString() ??
+              payload['message']?.toString() ??
+              'Unknown error';
+          final errorCode = payload['error_code']?.toString();
           if (!_eventController.isClosed) {
-            _eventController.add(ErrorEvent(message));
+            _eventController.add(const TypingEvent(false));
+            _eventController.add(ErrorEvent(message, errorCode: errorCode));
           }
           break;
         case 'pong':

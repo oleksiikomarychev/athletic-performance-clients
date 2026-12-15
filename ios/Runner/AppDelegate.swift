@@ -11,3 +11,18 @@ import UIKit
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
+
+@objc class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    if let appDelegate = UIApplication.shared.delegate as? FlutterAppDelegate,
+       let window = self.window {
+      appDelegate.window = window
+    }
+  }
+}

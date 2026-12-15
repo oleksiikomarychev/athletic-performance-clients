@@ -91,7 +91,7 @@ class _AmplitudeTestScreenState extends State<AmplitudeTestScreen> {
     });
 
     try {
-      await UserAnalyticsService.instance.trackTrainerProfilePublished(
+      await UserAnalyticsService.instance.trackCoachProfilePublished(
         properties: {
           'has_tagline': true,
           'has_description': true,
@@ -100,45 +100,30 @@ class _AmplitudeTestScreenState extends State<AmplitudeTestScreen> {
         },
       );
 
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      await UserAnalyticsService.instance.trackInboundRequestReceived(
-        requestId: 'test_req_123',
-        clientUserId: 'test_client_456',
-        properties: {
-          'request_type': 'booking',
-          'client_level': 'beginner',
-        },
+      await UserAnalyticsService.instance.trackCoachShareLinkCopied(
+        shareUrl: 'https://workoutapp.fit/coaches/test_coach',
       );
 
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      await UserAnalyticsService.instance.trackBookingAccepted(
-        bookingId: 'test_booking_789',
-        clientUserId: 'test_client_456',
-        properties: {
-          'booking_type': 'personal_training',
-          'session_count': 1,
-        },
+      await UserAnalyticsService.instance.trackCoachSlotActivated(
+        linkId: 101,
+        settlementMode: 'off_platform',
       );
 
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      await UserAnalyticsService.instance.trackPayoutReceived(
-        payoutId: 'test_payout_abc',
-        amount: 99.99,
-        currency: 'USD',
-        properties: {
-          'commission_amount': 9.99,
-          'net_amount': 90.00,
-          'time_to_first_payout_days': 7,
-        },
+      await UserAnalyticsService.instance.trackCoachSlotLimitHit(
+        linkId: 104,
       );
+
+      await UserAnalyticsService.instance.trackPaywallViewed(
+        tier: 'coach_pro',
+        trigger: 'slot_limit',
+      );
+
+      await UserAnalyticsService.instance.flush();
 
       setState(() {
         _lastSuccess = true;
         _lastStatus =
-            '✅ Funnel events sent successfully!\n\n🎯 Time-to-First-Dollar funnel:\n1. Profile Published ✅\n2. Inbound Request ✅\n3. Booking Accepted ✅\n4. Payout Received ✅';
+            '✅ Funnel events flushed!\n\n🎯 CoachPro Conversion funnel:\n1. coach_profile_published ✅\n2. coach_share_link_copied ✅\n3. coach_slot_activated ✅\n4. coach_slot_limit_hit ✅\n5. paywall_viewed ✅';
       });
     } catch (e) {
       setState(() {

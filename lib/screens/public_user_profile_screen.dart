@@ -12,6 +12,7 @@ import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
 import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -426,9 +427,14 @@ class PublicUserProfileScreen extends ConsumerWidget {
 
     try {
       final svc = ref.read(sl.crmRelationshipsServiceProvider);
+      final trimmedNote = noteController.text.trim();
       await svc.requestCoaching(
         coachId: profile.userId,
-        note: noteController.text.trim(),
+        note: trimmedNote,
+      );
+      await UserAnalyticsService.instance.trackCoachingRequestSent(
+        coachId: profile.userId,
+        hasNote: trimmedNote.isNotEmpty,
       );
       if (context.mounted) {
         showAppSnackBar(context, l10n.requestSentMessage);
@@ -576,12 +582,22 @@ class PublicUserProfileScreen extends ConsumerWidget {
               rating: rating,
               comment: comment,
             );
+            await UserAnalyticsService.instance.trackCoachReviewSubmitted(
+              coachId: profile.userId,
+              linkId: linkId,
+              rating: rating,
+            );
             ref.invalidate(coachReviewsProvider(profile.userId));
             ref.invalidate(publicUserProfileProvider(profile.userId));
           },
         ),
       );
     } catch (e) {
+      final code = ApiException.extractErrorCode(e);
+      await UserAnalyticsService.instance.trackCoachReviewBlocked(
+        coachId: profile.userId,
+        reason: code ?? e.toString(),
+      );
       if (context.mounted) {
         showAppSnackBar(
           context,

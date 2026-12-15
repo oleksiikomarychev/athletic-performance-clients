@@ -261,7 +261,7 @@ class LegalDocumentsRepository {
             ],
             bullets: [
               'Google Firebase (Google LLC) — автентифікація (Firebase Auth, Google Sign-In) та хмарна інфраструктура.',
-              'Stripe, Inc. — обробка платежів, підписок і виплат тренерам (Stripe Connect).',
+              'RevenueCat, Inc. (разом з Apple App Store та Google Play) — перевірка та синхронізація вбудованих підписок застосунку (CoachPro, AISubscribe).',
               'Amplitude, Inc. — продуктова аналітика користувацьких сценаріїв.',
               'Провайдери AI-моделей (через наш захищений серверний шлюз) — обробка команд у чаті AI-асистента з тренувань.',
               'Інші користувачі застосунку — лише якщо ви самі увімкнули «Публічний профіль» у налаштуваннях або надіслали запит тренеру.',
@@ -450,7 +450,7 @@ class LegalDocumentsRepository {
           ],
           bullets: [
             'Google Firebase (Google LLC) — authentication (Firebase Auth, Google Sign-In) and cloud hosting infrastructure.',
-            'Stripe, Inc. — payment processing for coaching subscriptions and Stripe Connect trainer payouts.',
+            'RevenueCat, Inc. (with Apple App Store and Google Play) — verification and synchronization of in-app subscriptions (CoachPro, AISubscribe).',
             'Amplitude, Inc. — product usage analytics to help us understand feature adoption and fix bugs.',
             'AI Inference Providers (via our backend gateway) — processing workout assistant chat messages and plan adjustment commands.',
             'Other App Users — only when you explicitly enable "Public profile" in Settings or link with a coach.',

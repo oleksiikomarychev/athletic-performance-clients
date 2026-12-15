@@ -40,6 +40,8 @@ dependencies:
   google_sign_in: ^6.2.2
   firebase_ui_oauth_google: ^1.4.3
   amplitude_flutter: ^4.0.0
+  purchases_flutter: ^11.0.7
+  purchases_ui_flutter: ^11.0.7
   
 dev_dependencies:
   flutter_test:

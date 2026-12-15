@@ -11,7 +11,11 @@ import 'package:workout_app/models/plan_analytics.dart';
 import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/providers/providers.dart';
+import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/subscriptions_service.dart';
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/screens/all_users_screen.dart';
 import 'package:workout_app/screens/analytics_screen.dart';
 import 'package:workout_app/screens/exercise_list_screen.dart';
@@ -1870,7 +1874,26 @@ class _AvatarGeneratorSheetState extends ConsumerState<_AvatarGeneratorSheet> {
       final svc = ref.read(sl.avatarServiceProvider);
       final bytes = await svc.generateAvatar(prompt: text);
       ref.read(avatarImageProvider.notifier).state = bytes;
+      await UserAnalyticsService.instance.trackAiFeatureUsed(
+        feature: 'avatar_generation',
+      );
     } catch (e) {
+      final code = ApiException.extractErrorCode(e);
+      if (code == 'AI_QUOTA_EXCEEDED' || code == 'AI_FAIR_USE_LIMIT_EXCEEDED') {
+        await UserAnalyticsService.instance.trackAiQuotaExceeded(
+          feature: 'avatar_generation',
+          errorCode: code,
+        );
+        if (mounted) {
+          await PaywallScreen.show(
+            context,
+            initialTier: PaywallTier.aiSubscribe,
+            trigger: 'ai_quota',
+            reasonMessage: e is ApiException ? e.message : '$e',
+          );
+        }
+        return;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

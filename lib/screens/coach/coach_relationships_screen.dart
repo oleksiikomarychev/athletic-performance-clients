@@ -11,7 +11,11 @@ import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
+import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
+import 'package:workout_app/services/subscriptions_service.dart';
+import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -422,10 +426,20 @@ class _RelationshipModule extends ConsumerWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (link.isOffPlatform)
+                        InstrumentActionButton(
+                          label: 'Activate',
+                          icon: Icons.play_arrow_rounded,
+                          variant: InstrumentActionVariant.primary,
+                          onPressed: () =>
+                              _activateRequest(context, ref, l10n),
+                        ),
                       InstrumentActionButton(
                         label: l10n.coachRelationshipsAccept,
                         icon: Icons.check,
-                        variant: InstrumentActionVariant.primary,
+                        variant: link.isOffPlatform
+                            ? InstrumentActionVariant.secondary
+                            : InstrumentActionVariant.primary,
                         onPressed: () => _acceptRequest(context, ref, l10n),
                       ),
                       InstrumentActionButton(
@@ -440,6 +454,14 @@ class _RelationshipModule extends ConsumerWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (statusLower == 'accepted' && link.isOffPlatform)
+                        InstrumentActionButton(
+                          label: 'Activate',
+                          icon: Icons.play_arrow_rounded,
+                          variant: InstrumentActionVariant.primary,
+                          onPressed: () =>
+                              _activateRequest(context, ref, l10n),
+                        ),
                       InstrumentActionButton(
                         label: l10n.coachRelationshipsChatTooltip,
                         icon: Icons.chat_bubble_outline,
@@ -499,6 +521,51 @@ class _RelationshipModule extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _activateRequest(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    final svc = ref.read(sl.crmRelationshipsServiceProvider);
+    try {
+      await svc.updateStatus(id: link.id, status: 'active');
+      await UserAnalyticsService.instance.trackCoachSlotActivated(
+        linkId: link.id,
+        settlementMode: link.settlementMode,
+      );
+      if (context.mounted) {
+        showAppSnackBar(context, 'Coaching activated');
+      }
+      ref.invalidate(coachRelationshipsProvider);
+      ref.invalidate(coachRelationshipsAnalyticsProvider);
+    } catch (e) {
+      if (!context.mounted) return;
+      final code = ApiException.extractErrorCode(e);
+      if (code == 'COACH_ATHLETE_LIMIT_REACHED') {
+        await UserAnalyticsService.instance.trackCoachSlotLimitHit(
+          linkId: link.id,
+        );
+        if (!context.mounted) return;
+        final upgraded = await PaywallScreen.show(
+          context,
+          initialTier: PaywallTier.coachPro,
+          trigger: 'slot_limit',
+          reasonMessage:
+              'Free coaches can have up to 3 active athletes. Upgrade to CoachPro for unlimited athletes and full AI tools.',
+        );
+        if (upgraded && context.mounted) {
+          await _activateRequest(context, ref, l10n);
+        }
+        return;
+      }
+      showAppSnackBar(
+        context,
+        l10n.coachRelationshipsFailedToAccept(e.toString()),
+        isError: true,
+      );
+    }
   }
 
   Future<void> _acceptRequest(
@@ -587,6 +654,11 @@ class _RelationshipModule extends ConsumerWidget {
     final svc = ref.read(sl.crmRelationshipsServiceProvider);
     try {
       await svc.updateStatus(id: link.id, status: 'cancelled');
+      await UserAnalyticsService.instance.trackCoachingRelationshipEnded(
+        linkId: link.id,
+        endedBy: 'coach',
+        targetStatus: 'cancelled',
+      );
       if (context.mounted) {
         showAppSnackBar(context, l10n.coachRelationshipsRequestDeclined);
       }
@@ -641,6 +713,11 @@ class _RelationshipModule extends ConsumerWidget {
         id: link.id,
         status: 'ended',
         endedReason: reason.isEmpty ? null : reason,
+      );
+      await UserAnalyticsService.instance.trackCoachingRelationshipEnded(
+        linkId: link.id,
+        endedBy: 'coach',
+        targetStatus: 'ended',
       );
       if (context.mounted) {
         showAppSnackBar(context, l10n.coachRelationshipsCoachingEnded);

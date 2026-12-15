@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/subscriptions_service.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
@@ -134,7 +136,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           final previousError = previous?.errorMessage;
           if (next.errorMessage != null && next.errorMessage != previousError) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(next.errorMessage!)),
+              SnackBar(
+                content: Text(next.errorMessage!),
+                action: next.isAiQuotaExceeded
+                    ? SnackBarAction(
+                        label: 'Upgrade',
+                        onPressed: () {
+                          PaywallScreen.show(
+                            context,
+                            initialTier: PaywallTier.aiSubscribe,
+                            trigger: 'ai_quota',
+                            reasonMessage: next.errorMessage,
+                          );
+                        },
+                      )
+                    : null,
+              ),
             );
           }
           final previousLength = previous?.messages.length ?? 0;

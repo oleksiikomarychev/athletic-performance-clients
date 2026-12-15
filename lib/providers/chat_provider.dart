@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/chat_message.dart';
 import '../services/chat_service.dart';
+import '../services/user_analytics_service.dart';
 
 class ChatState {
   const ChatState({
@@ -14,6 +15,7 @@ class ChatState {
     required this.isTyping,
     required this.sessionId,
     required this.errorMessage,
+    this.errorCode,
     required this.lastMassEditResult,
     required this.contextPayload,
   });
@@ -24,6 +26,7 @@ class ChatState {
         isTyping: false,
         sessionId: null,
         errorMessage: null,
+        errorCode: null,
         lastMassEditResult: null,
         contextPayload: null,
       );
@@ -35,7 +38,10 @@ class ChatState {
   final bool isTyping;
   final String? sessionId;
   final String? errorMessage;
+  final String? errorCode;
   final Map<String, dynamic>? lastMassEditResult;
+
+  bool get isAiQuotaExceeded => errorCode == 'AI_QUOTA_EXCEEDED';
   final Map<String, dynamic>? contextPayload;
 
   ChatState copyWith({
@@ -44,6 +50,7 @@ class ChatState {
     bool? isTyping,
     Object? sessionId = _noValue,
     Object? errorMessage = _noValue,
+    Object? errorCode = _noValue,
     Object? lastMassEditResult = _noValue,
     Object? contextPayload = _noValue,
   }) {
@@ -56,6 +63,9 @@ class ChatState {
       errorMessage: identical(errorMessage, _noValue)
           ? this.errorMessage
           : errorMessage as String?,
+      errorCode: identical(errorCode, _noValue)
+          ? this.errorCode
+          : errorCode as String?,
       lastMassEditResult: identical(lastMassEditResult, _noValue)
           ? this.lastMassEditResult
           : lastMassEditResult as Map<String, dynamic>?,
@@ -109,8 +119,19 @@ class ChatController extends StateNotifier<ChatState> {
   bool _isDisposed = false;
 
   Future<void> sendMessage(String content) async {
-    if (content.trim().isEmpty) return;
-    await _service.sendMessage(content.trim());
+    final trimmed = content.trim();
+    if (trimmed.isEmpty) return;
+    final feature = trimmed.startsWith('/mass_edit')
+        ? 'mass_edit'
+        : trimmed.startsWith('/schedule_shift')
+            ? 'schedule_shift'
+            : trimmed.startsWith('@fsm_plan_generator')
+                ? 'plan_generation'
+                : 'chat';
+    unawaited(
+      UserAnalyticsService.instance.trackAiFeatureUsed(feature: feature),
+    );
+    await _service.sendMessage(trimmed);
   }
 
   Future<void> sendContext(Map<String, dynamic> context) async {
@@ -159,6 +180,7 @@ class ChatController extends StateNotifier<ChatState> {
         state = state.copyWith(
           messages: updated,
           errorMessage: null,
+          errorCode: null,
           isTyping: shouldStopTyping ? false : state.isTyping,
         );
         if (enablePersistence) {
@@ -166,8 +188,21 @@ class ChatController extends StateNotifier<ChatState> {
         }
       case ConversationDoneEvent():
         state = state.copyWith(isTyping: false);
-      case ErrorEvent(:final message):
-        state = state.copyWith(errorMessage: message, isTyping: false);
+      case ErrorEvent(:final message, :final errorCode):
+        if (errorCode == 'AI_QUOTA_EXCEEDED' ||
+            errorCode == 'AI_FAIR_USE_LIMIT_EXCEEDED') {
+          unawaited(
+            UserAnalyticsService.instance.trackAiQuotaExceeded(
+              feature: 'chat',
+              errorCode: errorCode,
+            ),
+          );
+        }
+        state = state.copyWith(
+          errorMessage: message,
+          errorCode: errorCode,
+          isTyping: false,
+        );
       case TypingEvent(:final isTyping):
         state = state.copyWith(isTyping: isTyping);
       case MassEditResultEvent(:final payload):

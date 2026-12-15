@@ -21,6 +21,7 @@ import 'package:workout_app/services/social_service.dart';
 import 'package:workout_app/services/messaging_service.dart';
 import 'package:workout_app/services/crm_coach_mass_edit_service.dart';
 import 'package:workout_app/services/agent_mass_edit_service.dart';
+import 'package:workout_app/services/subscriptions_service.dart';
 
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -90,6 +91,10 @@ final socialServiceProvider = Provider<SocialService>((ref) {
 
 final messagingServiceProvider = Provider<MessagingService>((ref) {
   return MessagingService(ref.watch(apiClientProvider));
+});
+
+final subscriptionsServiceProvider = Provider<SubscriptionsService>((ref) {
+  return SubscriptionsService(ref.watch(apiClientProvider));
 });
 
 
