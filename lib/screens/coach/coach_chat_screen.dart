@@ -8,6 +8,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/messaging_service.dart';
 import 'package:workout_app/services/messaging_uuid.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
@@ -367,6 +368,7 @@ class _CoachChatScreenState extends ConsumerState<CoachChatScreen> {
       final sentOverWs = _socketSession?.sendMessage(text) ?? false;
       if (sentOverWs) {
         _controller.clear();
+        InstrumentHaptics.instance.messageSent();
       } else {
         final messaging = ref.read(sl.messagingServiceProvider);
         final created = await messaging.sendTextMessage(
@@ -374,6 +376,7 @@ class _CoachChatScreenState extends ConsumerState<CoachChatScreen> {
           content: text,
         );
         _controller.clear();
+        InstrumentHaptics.instance.messageSent();
         if (mounted) {
           setState(() {
             _mergeMessagesInPlace(<Map<String, dynamic>>[created]);

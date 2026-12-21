@@ -10327,6 +10327,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to create workout: {error}'**
   String workoutsFailedCreate(String error);
+
+  /// No description provided for @settingsHapticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptics'**
+  String get settingsHapticsTitle;
+
+  /// No description provided for @settingsHapticsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'TACTILE ENGINE'**
+  String get settingsHapticsEyebrow;
+
+  /// No description provided for @settingsHapticsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsHapticsOff;
+
+  /// No description provided for @settingsHapticsOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No vibration or tactile feedback'**
+  String get settingsHapticsOffSubtitle;
+
+  /// No description provided for @settingsHapticsSubtle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle'**
+  String get settingsHapticsSubtle;
+
+  /// No description provided for @settingsHapticsSubtleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Essential confirmations at reduced intensity'**
+  String get settingsHapticsSubtleSubtitle;
+
+  /// No description provided for @settingsHapticsInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get settingsHapticsInstrument;
+
+  /// No description provided for @settingsHapticsInstrumentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Native iOS haptics, RPE scaling & chart ticks'**
+  String get settingsHapticsInstrumentSubtitle;
+
+  /// No description provided for @settingsParallaxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion Parallax'**
+  String get settingsParallaxTitle;
+
+  /// No description provided for @settingsParallaxEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'MOTION ENGINE'**
+  String get settingsParallaxEyebrow;
+
+  /// No description provided for @settingsParallaxOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsParallaxOff;
+
+  /// No description provided for @settingsParallaxOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Static surfaces without tilt response'**
+  String get settingsParallaxOffSubtitle;
+
+  /// No description provided for @settingsParallaxSubtle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle'**
+  String get settingsParallaxSubtle;
+
+  /// No description provided for @settingsParallaxSubtleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient aura & soft depth shift only'**
+  String get settingsParallaxSubtleSubtitle;
+
+  /// No description provided for @settingsParallaxInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get settingsParallaxInstrument;
+
+  /// No description provided for @settingsParallaxInstrumentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-layer depth, specular glare & 3D micro-tilt'**
+  String get settingsParallaxInstrumentSubtitle;
+
+  /// No description provided for @settingsAcousticAuraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Acoustic Aura'**
+  String get settingsAcousticAuraTitle;
+
+  /// No description provided for @settingsAcousticAuraEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACOUSTIC AURA'**
+  String get settingsAcousticAuraEyebrow;
+
+  /// No description provided for @settingsAcousticAuraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsAcousticAuraOff;
+
+  /// No description provided for @settingsAcousticAuraOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Static aura with microphone disabled'**
+  String get settingsAcousticAuraOffSubtitle;
+
+  /// No description provided for @settingsAcousticAuraSubtle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle'**
+  String get settingsAcousticAuraSubtle;
+
+  /// No description provided for @settingsAcousticAuraSubtleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle pulse from ambient sound energy'**
+  String get settingsAcousticAuraSubtleSubtitle;
+
+  /// No description provided for @settingsAcousticAuraReactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive'**
+  String get settingsAcousticAuraReactive;
+
+  /// No description provided for @settingsAcousticAuraReactiveSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full real-time aura driven by rhythm & peaks'**
+  String get settingsAcousticAuraReactiveSubtitle;
+
+  /// No description provided for @settingsAcousticAuraPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio is processed locally in memory. Never recorded, stored, or sent.'**
+  String get settingsAcousticAuraPrivacyNote;
+
+  /// No description provided for @settingsAcousticAuraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access denied. Acoustic Aura stays off.'**
+  String get settingsAcousticAuraPermissionDenied;
+
+  /// No description provided for @settingsCreativePlatformTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative Platform'**
+  String get settingsCreativePlatformTitle;
+
+  /// No description provided for @settingsCreativePlatformSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptics, motion parallax & live acoustic reactivity'**
+  String get settingsCreativePlatformSubtitle;
+
+  /// No description provided for @settingsCreativeSensoryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'SENSORY ENGINE'**
+  String get settingsCreativeSensoryEyebrow;
+
+  /// No description provided for @settingsCreativeSensoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere & Feedback'**
+  String get settingsCreativeSensoryTitle;
+
+  /// No description provided for @settingsCreativeTuningEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACOUSTIC TUNING'**
+  String get settingsCreativeTuningEyebrow;
+
+  /// No description provided for @settingsCreativeTuningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive Layers'**
+  String get settingsCreativeTuningTitle;
+
+  /// No description provided for @settingsAudioColorShiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Color Shift'**
+  String get settingsAudioColorShiftTitle;
+
+  /// No description provided for @settingsAudioColorShiftSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drift palette hues smoothly with brightness & grit'**
+  String get settingsAudioColorShiftSubtitle;
+
+  /// No description provided for @settingsAudioRimGlowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Rim Glow'**
+  String get settingsAudioRimGlowTitle;
+
+  /// No description provided for @settingsAudioRimGlowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse glass card bevels with live sound peaks'**
+  String get settingsAudioRimGlowSubtitle;
+
+  /// No description provided for @settingsAudioHapticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Haptics'**
+  String get settingsAudioHapticsTitle;
+
+  /// No description provided for @settingsAudioHapticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync bass kicks & growl grit with tactile pulses'**
+  String get settingsAudioHapticsSubtitle;
+
+  /// No description provided for @settingsCreativeLiveSignalEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE SIGNAL'**
+  String get settingsCreativeLiveSignalEyebrow;
+
+  /// No description provided for @settingsCreativeLiveSignalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectral Monitor'**
+  String get settingsCreativeLiveSignalTitle;
+
+  /// No description provided for @settingsCreativeSignalIdleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio nearby to inspect live levels'**
+  String get settingsCreativeSignalIdleHint;
+
+  /// No description provided for @settingsSignalSub.
+  ///
+  /// In en, this message translates to:
+  /// **'SUB'**
+  String get settingsSignalSub;
+
+  /// No description provided for @settingsSignalMid.
+  ///
+  /// In en, this message translates to:
+  /// **'MID'**
+  String get settingsSignalMid;
+
+  /// No description provided for @settingsSignalGrowl.
+  ///
+  /// In en, this message translates to:
+  /// **'GROWL'**
+  String get settingsSignalGrowl;
+
+  /// No description provided for @settingsSignalAir.
+  ///
+  /// In en, this message translates to:
+  /// **'AIR'**
+  String get settingsSignalAir;
+
+  /// No description provided for @settingsSignalKick.
+  ///
+  /// In en, this message translates to:
+  /// **'KICK'**
+  String get settingsSignalKick;
+
+  /// No description provided for @settingsSignalGrit.
+  ///
+  /// In en, this message translates to:
+  /// **'GRIT'**
+  String get settingsSignalGrit;
+
+  /// No description provided for @settingsSignalBright.
+  ///
+  /// In en, this message translates to:
+  /// **'BRIGHT'**
+  String get settingsSignalBright;
 }
 
 class _AppLocalizationsDelegate

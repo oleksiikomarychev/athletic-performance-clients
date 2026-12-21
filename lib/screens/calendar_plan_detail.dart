@@ -11,6 +11,7 @@ import 'package:workout_app/models/muscle_info.dart';
 import 'package:workout_app/models/user_max.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/exercise_service.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/src/api/plan_api.dart';
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/src/widgets/apply_plan_widget.dart'
@@ -345,6 +346,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
         apiClient: _apiClient,
       );
       if (!mounted || !deleted) return;
+      InstrumentHaptics.instance.itemDeleted();
       ref.read(calendarPlansProvider.notifier).removeLocal(plan.id);
       ref.read(calendarPlansProvider.notifier).load();
       ref.invalidate(activeAppliedPlanProvider);
@@ -1954,6 +1956,8 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
     return Theme(
       data: theme.copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
+        onExpansionChanged: (expanded) =>
+            InstrumentHaptics.instance.accordionToggled(expanded: expanded),
         tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         title: Row(
@@ -2259,6 +2263,8 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
         child: Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          onExpansionChanged: (expanded) =>
+              InstrumentHaptics.instance.accordionToggled(expanded: expanded),
           initiallyExpanded:
               mesocycle.orderIndex <= 1 || _currentPlan.mesocycles.length == 1,
           tilePadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -2357,6 +2363,8 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
     return Theme(
       data: theme.copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
+        onExpansionChanged: (expanded) =>
+            InstrumentHaptics.instance.accordionToggled(expanded: expanded),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
         title: Text(

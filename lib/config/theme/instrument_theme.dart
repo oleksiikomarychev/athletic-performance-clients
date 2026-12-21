@@ -83,7 +83,7 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     this.modalBlurSigma = 16.0,
     this.heroBlurSigma = 0.0,
     this.cardBlurSigma = 0.0,
-    this.surfaceBorderWidth = 0.0,
+    this.surfaceBorderWidth = 0.85,
   });
 
   static const light = InstrumentTheme(
@@ -112,7 +112,7 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     modalBlurSigma: 16.0,
     heroBlurSigma: 0.0,
     cardBlurSigma: 0.0,
-    surfaceBorderWidth: 0.0,
+    surfaceBorderWidth: 0.75,
   );
 
   static const dark = InstrumentTheme(
@@ -141,7 +141,7 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     modalBlurSigma: 16.0,
     heroBlurSigma: 0.0,
     cardBlurSigma: 0.0,
-    surfaceBorderWidth: 0.0,
+    surfaceBorderWidth: 0.85,
   );
 
   static InstrumentTheme of(BuildContext context) {

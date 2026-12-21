@@ -6006,4 +6006,164 @@ class AppLocalizationsUk extends AppLocalizations {
   String workoutsFailedCreate(String error) {
     return 'Не вдалося створити тренування: $error';
   }
+
+  @override
+  String get settingsHapticsTitle => 'Тактильний відгук';
+
+  @override
+  String get settingsHapticsEyebrow => 'ТАКТИЛЬНИЙ РУШІЙ';
+
+  @override
+  String get settingsHapticsOff => 'Вимкнено';
+
+  @override
+  String get settingsHapticsOffSubtitle =>
+      'Без вібрації та тактильного відгуку';
+
+  @override
+  String get settingsHapticsSubtle => 'Делікатний';
+
+  @override
+  String get settingsHapticsSubtleSubtitle =>
+      'Базові підтвердження зниженої інтенсивності';
+
+  @override
+  String get settingsHapticsInstrument => 'Повний';
+
+  @override
+  String get settingsHapticsInstrumentSubtitle =>
+      'Нативні iOS-хаптики, шкала RPE та відгук графіків';
+
+  @override
+  String get settingsParallaxTitle => 'Паралакс руху';
+
+  @override
+  String get settingsParallaxEyebrow => 'РУШІЙ РУХУ';
+
+  @override
+  String get settingsParallaxOff => 'Вимкнено';
+
+  @override
+  String get settingsParallaxOffSubtitle =>
+      'Статичні поверхні без реакції на нахил';
+
+  @override
+  String get settingsParallaxSubtle => 'Делікатний';
+
+  @override
+  String get settingsParallaxSubtleSubtitle =>
+      'Лише зміщення аури та м’яка глибина';
+
+  @override
+  String get settingsParallaxInstrument => 'Повний';
+
+  @override
+  String get settingsParallaxInstrumentSubtitle =>
+      'Багатошарова глибина, відблиски та 3D-мікронахил';
+
+  @override
+  String get settingsAcousticAuraTitle => 'Акустична аура';
+
+  @override
+  String get settingsAcousticAuraEyebrow => 'АКУСТИЧНА АУРА';
+
+  @override
+  String get settingsAcousticAuraOff => 'Вимкнено';
+
+  @override
+  String get settingsAcousticAuraOffSubtitle =>
+      'Статична аура без доступу до мікрофона';
+
+  @override
+  String get settingsAcousticAuraSubtle => 'Делікатна';
+
+  @override
+  String get settingsAcousticAuraSubtleSubtitle =>
+      'М’яке реагування на гучність оточення';
+
+  @override
+  String get settingsAcousticAuraReactive => 'Реактивна';
+
+  @override
+  String get settingsAcousticAuraReactiveSubtitle =>
+      'Повна реакція в реальному часі на ритм і піки';
+
+  @override
+  String get settingsAcousticAuraPrivacyNote =>
+      'Аудіо обробляється локально в пам’яті. Ніколи не записується і не надсилається.';
+
+  @override
+  String get settingsAcousticAuraPermissionDenied =>
+      'Доступ до мікрофона заборонено. Акустична аура вимкнена.';
+
+  @override
+  String get settingsCreativePlatformTitle => 'Креативна платформа';
+
+  @override
+  String get settingsCreativePlatformSubtitle =>
+      'Хаптики, паралакс руху та акустична реактивність';
+
+  @override
+  String get settingsCreativeSensoryEyebrow => 'СЕНСОРНИЙ РУШІЙ';
+
+  @override
+  String get settingsCreativeSensoryTitle => 'Атмосфера та відгук';
+
+  @override
+  String get settingsCreativeTuningEyebrow => 'АКУСТИЧНЕ НАЛАШТУВАННЯ';
+
+  @override
+  String get settingsCreativeTuningTitle => 'Реактивні шари';
+
+  @override
+  String get settingsAudioColorShiftTitle => 'Акустичний зсув палітри';
+
+  @override
+  String get settingsAudioColorShiftSubtitle =>
+      'Плавний зсув відтінків палітри за яскравістю та хрипом';
+
+  @override
+  String get settingsAudioRimGlowTitle => 'Акустичне сяйво граней';
+
+  @override
+  String get settingsAudioRimGlowSubtitle =>
+      'Підсвічування граней скляних карток у ритм піків';
+
+  @override
+  String get settingsAudioHapticsTitle => 'Акустичні хаптики';
+
+  @override
+  String get settingsAudioHapticsSubtitle =>
+      'Синхронізувати бас-бочки та хрип із тактильними імпульсами';
+
+  @override
+  String get settingsCreativeLiveSignalEyebrow => 'ЖИВИЙ СИГНАЛ';
+
+  @override
+  String get settingsCreativeLiveSignalTitle => 'Спектральний монітор';
+
+  @override
+  String get settingsCreativeSignalIdleHint =>
+      'Увімкніть звук поруч, щоб бачити рівні в реальному часі';
+
+  @override
+  String get settingsSignalSub => 'SUB';
+
+  @override
+  String get settingsSignalMid => 'MID';
+
+  @override
+  String get settingsSignalGrowl => 'GROWL';
+
+  @override
+  String get settingsSignalAir => 'AIR';
+
+  @override
+  String get settingsSignalKick => 'KICK';
+
+  @override
+  String get settingsSignalGrit => 'GRIT';
+
+  @override
+  String get settingsSignalBright => 'BRIGHT';
 }

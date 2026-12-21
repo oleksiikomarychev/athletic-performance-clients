@@ -7,10 +7,12 @@ import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -147,7 +149,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             title: l10n.analyticsPlanTitle(_planName ?? ''),
             onTitleTap: openChat,
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: _loadActivePlan,
             child: _buildBody(l10n, locale, df),
           ),
@@ -583,6 +585,26 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             ),
           ),
           lineTouchData: LineTouchData(
+            touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+              final spots = response?.lineBarSpots;
+              if (spots == null || spots.isEmpty || event is FlPanEndEvent || event is FlTapUpEvent || event is FlPointerExitEvent) {
+                InstrumentHaptics.instance.clearChartSpot();
+                return;
+              }
+              final spot = spots.first;
+              double yMin = points.first.y;
+              double yMax = points.first.y;
+              for (final p in points) {
+                if (p.y < yMin) yMin = p.y;
+                if (p.y > yMax) yMax = p.y;
+              }
+              final span = yMax - yMin;
+              final norm = span > 0 ? ((spot.y - yMin) / span).clamp(0.0, 1.0) : 0.5;
+              InstrumentHaptics.instance.chartSpotCrossed(
+                spotKey: 'analytics:${spot.barIndex}:${spot.spotIndex}',
+                normalizedValue: norm,
+              );
+            },
             touchTooltipData: LineTouchTooltipData(
               getTooltipColor: (_) => scheme.inverseSurface,
               getTooltipItems: (touchedSpots) {

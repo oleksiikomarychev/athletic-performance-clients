@@ -15,9 +15,11 @@ import 'package:workout_app/models/exercise_set_dto.dart';
 import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/parallax_depth_child.dart';
 
 /// Single-contour banner carousel adapted to the Adaptive Training Instrument UI.
 ///
@@ -52,6 +54,7 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
 
   void _goToPage(int index) {
     if (index == _currentIndex || !_controller.hasClients) return;
+    InstrumentHaptics.instance.carouselDotSelected();
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     if (reducedMotion) {
       _controller.jumpToPage(index);
@@ -462,23 +465,35 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: accent,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
                           Flexible(
-                            child: Text(
-                              env.localizedBadgeLabel(AppLocalizations.of(context)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: InstrumentTheme.microLabel(
-                                context,
-                                color: accent,
+                            child: ParallaxDepthChild(
+                              depth: 0.85,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: accent,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      env.localizedBadgeLabel(
+                                        AppLocalizations.of(context),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: InstrumentTheme.microLabel(
+                                        context,
+                                        color: accent,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -535,22 +550,25 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                               ),
                             ],
                           );
-                          final ctaButton = FilledButton.icon(
-                            onPressed: widget.onOpenWorkout,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: accent,
-                              foregroundColor: _foregroundForAccent(accent),
-                              minimumSize: const Size(48, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
+                          final ctaButton = ParallaxDepthChild(
+                            depth: 0.85,
+                            child: FilledButton.icon(
+                              onPressed: widget.onOpenWorkout,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: _foregroundForAccent(accent),
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999),
-                              ),
+                              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                              label: Text(AppLocalizations.of(context).actionStart),
                             ),
-                            icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                            label: Text(AppLocalizations.of(context).actionStart),
                           );
 
                           if (narrowOrScaled) {
@@ -980,6 +998,7 @@ class _WorkoutSparkWave extends StatelessWidget {
           child: RepaintBoundary(
             child: LineChart(
               LineChartData(
+              lineTouchData: const LineTouchData(enabled: false),
               minX: 0,
               maxX: points.length == 1 ? 1 : (points.length - 1).toDouble(),
               minY: adjustedMin,

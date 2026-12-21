@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
 class BottomNavBarItem {
@@ -185,7 +186,14 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
                                   context: context,
                                   item: widget.items[index],
                                   isSelected: index == widget.currentIndex,
-                                  onTap: () => widget.onTap(index),
+                                  onTap: () {
+                                    if (index == widget.currentIndex) {
+                                      InstrumentHaptics.instance.tabRetapped();
+                                    } else {
+                                      InstrumentHaptics.instance.tabSelected();
+                                    }
+                                    widget.onTap(index);
+                                  },
                                 ),
                               ),
                             ),

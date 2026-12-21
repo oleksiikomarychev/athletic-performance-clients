@@ -6,6 +6,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/error_message.dart';
@@ -14,6 +15,7 @@ import 'package:workout_app/widgets/empty_state.dart';
 import '../config/api_config.dart';
 import '../models/user_max.dart';
 import '../services/api_client.dart';
+import '../services/instrument_haptics.dart';
 import 'user_max_widget.dart';
 
 class UserMaxScreen extends ConsumerStatefulWidget {
@@ -26,6 +28,8 @@ class UserMaxScreen extends ConsumerStatefulWidget {
 class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
   final ApiClient _apiClient = ApiClient.create();
   late Future<List<UserMax>> _futureMaxes;
+  List<UserMax> _lastMaxes = const [];
+  bool _hasLoadedMaxes = false;
 
   @override
   void initState() {
@@ -40,7 +44,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     );
 
     if (response is List) {
-      return response
+      final maxes = response
           .map(
             (item) => UserMax.fromJson(
               item is Map<String, dynamic>
@@ -49,6 +53,9 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
             ),
           )
           .toList();
+      _lastMaxes = maxes;
+      _hasLoadedMaxes = true;
+      return maxes;
     }
 
     throw const FormatException('Unexpected response when fetching user maxes');
@@ -259,6 +266,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
         context: 'UserMaxScreen.delete',
       );
       if (mounted) {
+        InstrumentHaptics.instance.itemDeleted();
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.userMaxDeleted)));
@@ -439,6 +447,23 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     );
   }
 
+  bool _hasNewPersonalRecord(List<UserMax> previous, List<UserMax> updated) {
+    final prevBestByExercise = <int, int>{};
+    for (final max in previous) {
+      final currentBest = prevBestByExercise[max.exerciseId];
+      if (currentBest == null || max.maxWeight > currentBest) {
+        prevBestByExercise[max.exerciseId] = max.maxWeight;
+      }
+    }
+    for (final max in updated) {
+      final prevBest = prevBestByExercise[max.exerciseId];
+      if (prevBest == null || max.maxWeight > prevBest) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return AssistantChatHost(
@@ -465,7 +490,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: _refresh,
             child: FutureBuilder<List<UserMax>>(
               future: _futureMaxes,
@@ -496,9 +521,15 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () async {
+              final hadLoaded = _hasLoadedMaxes;
+              final previousMaxes = List<UserMax>.from(_lastMaxes);
               final created = await UserMaxWidget.showAsBottomSheet(context);
               if (created == true) {
                 await _refresh();
+                if (hadLoaded &&
+                    _hasNewPersonalRecord(previousMaxes, _lastMaxes)) {
+                  InstrumentHaptics.instance.personalRecordStruck();
+                }
               }
             },
             child: const Icon(Icons.add),

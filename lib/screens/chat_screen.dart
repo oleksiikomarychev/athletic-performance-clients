@@ -4,6 +4,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/subscriptions_service.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -276,6 +277,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
             onPressed: () {
               ref.read(chatControllerProvider.notifier).clearHistory();
+              InstrumentHaptics.instance.itemDeleted();
             },
           ),
         ),
@@ -392,6 +394,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _handleQuickPrompt(String prompt, {required bool sendImmediately}) {
     if (sendImmediately) {
       ref.read(chatControllerProvider.notifier).sendMessage(prompt.trim());
+      InstrumentHaptics.instance.messageSent();
       _inputController.clear();
       setState(() {
         _activeTrigger = null;
@@ -606,6 +609,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
     ref.read(chatControllerProvider.notifier).sendMessage(text);
+    InstrumentHaptics.instance.messageSent();
     _inputController.clear();
     setState(() {
       _activeTrigger = null;

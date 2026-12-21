@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
 /// Variants for [InstrumentActionButton].
@@ -89,7 +90,15 @@ class InstrumentActionButton extends StatelessWidget {
     final child = Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: enabled ? onPressed : null,
+        onTap: enabled
+            ? () {
+                InstrumentHaptics.instance.modalAction(
+                  destructive: variant == InstrumentActionVariant.destructive,
+                  primary: variant == InstrumentActionVariant.primary,
+                );
+                onPressed!();
+              }
+            : null,
         borderRadius: BorderRadius.circular(999),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
@@ -151,6 +160,7 @@ class InstrumentSelectablePill extends StatelessWidget {
   final IconData? icon;
   final Color? accentColor;
   final bool bordered;
+  final bool emitHaptic;
 
   const InstrumentSelectablePill({
     super.key,
@@ -160,6 +170,7 @@ class InstrumentSelectablePill extends StatelessWidget {
     this.icon,
     this.accentColor,
     this.bordered = true,
+    this.emitHaptic = true,
   });
 
   @override
@@ -191,7 +202,14 @@ class InstrumentSelectablePill extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: onTap != null
+              ? () {
+                  if (emitHaptic) {
+                    InstrumentHaptics.instance.pillTap();
+                  }
+                  onTap!();
+                }
+              : null,
           borderRadius: BorderRadius.circular(999),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),

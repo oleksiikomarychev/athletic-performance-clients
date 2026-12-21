@@ -117,7 +117,6 @@ class AppConstants {
     'theme': 'system',
     'notifications': true,
     'sound': true,
-    'vibration': true,
     'autoSave': true,
     'autoBackup': false,
     'backupFrequency': 'weekly',

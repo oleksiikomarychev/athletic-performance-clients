@@ -10,12 +10,14 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/screens/public_user_profile_screen.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -581,7 +583,7 @@ class SocialFeedScreen extends ConsumerWidget {
                   filteredPosts.isEmpty ? 1 : filteredPosts.length;
               final itemCount = 1 + contentCount + (feedState.hasMore ? 1 : 0);
 
-              return RefreshIndicator(
+              return InstrumentRefreshIndicator(
                 onRefresh: () =>
                     ref.read(socialFeedControllerProvider.notifier).refresh(),
                 child: ResponsiveContainer(
@@ -1123,6 +1125,10 @@ class _SocialPostModule extends ConsumerWidget {
                   onPressed: isLiking
                       ? null
                       : () async {
+                          final nextLiked = !userReacted;
+                          InstrumentHaptics.instance.socialLikeToggled(
+                            liked: nextLiked,
+                          );
                           try {
                             await ref
                                 .read(socialFeedControllerProvider.notifier)
@@ -1215,6 +1221,7 @@ class _SocialPostModule extends ConsumerWidget {
               await ref
                   .read(socialFeedControllerProvider.notifier)
                   .deletePost(postId);
+              InstrumentHaptics.instance.itemDeleted();
               if (dialogCtx.mounted) {
                 Navigator.of(dialogCtx).pop();
               }
@@ -1463,6 +1470,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         content: text,
       );
       if (!mounted) return;
+      InstrumentHaptics.instance.messageSent();
       _commentController.clear();
       setState(() {
         _comments = [..._comments, created];

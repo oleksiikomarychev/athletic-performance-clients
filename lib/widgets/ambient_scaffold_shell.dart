@@ -7,6 +7,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
+import 'package:workout_app/services/instrument_audio.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
+import 'package:workout_app/services/instrument_parallax.dart';
 
 @immutable
 class _AmbientStagePayload {
@@ -167,6 +170,20 @@ class _GlobalAmbientStageState extends State<GlobalAmbientStage> {
     final instrument = InstrumentTheme.of(context);
     final reducedMotion = widget.disableAnimationsOverride ??
         MediaQuery.disableAnimationsOf(context);
+    final activeEnv = _controller.current.environment;
+    InstrumentHaptics.instance.syncEnvironment(
+      reducedMotion: reducedMotion,
+      isLiveExecution:
+          activeEnv.state == TrainingEnvironmentState.liveExecution,
+    );
+    InstrumentParallax.instance.syncEnvironment(
+      reducedMotion: reducedMotion,
+      isLiveExecution:
+          activeEnv.state == TrainingEnvironmentState.liveExecution,
+    );
+    InstrumentAudio.instance.syncEnvironment(
+      reducedMotion: reducedMotion,
+    );
     final canvasColor =
         isDark ? InstrumentPalette.obsidianCanvas : theme.scaffoldBackgroundColor;
 
@@ -181,8 +198,7 @@ class _GlobalAmbientStageState extends State<GlobalAmbientStage> {
             builder: (context, _) {
               final active = _controller.current;
               final env = active.environment;
-              final suppressAura = !active.showAura ||
-                  env.state == TrainingEnvironmentState.liveExecution;
+              final suppressAura = !active.showAura;
               final auraColor = env.accentColor(instrument);
               final isStorm = env.state == TrainingEnvironmentState.cnsStorm;
               return _DriftingAmbientAura(
@@ -399,6 +415,24 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
     final tickerEnabled = TickerMode.of(context);
     if ((routeCurrent || coveredByPopupOnly) && tickerEnabled) {
       stage.activate(this, widget.environment, showAura: widget.showAura);
+      final reducedMotion = widget.disableAnimationsOverride ??
+          MediaQuery.disableAnimationsOf(context);
+      InstrumentHaptics.instance.syncEnvironment(
+        isLiveExecution:
+            widget.environment.state == TrainingEnvironmentState.liveExecution,
+      );
+      InstrumentParallax.instance.syncEnvironment(
+        reducedMotion: reducedMotion,
+        isLiveExecution:
+            widget.environment.state == TrainingEnvironmentState.liveExecution,
+      );
+      InstrumentAudio.instance.syncEnvironment(
+        reducedMotion: reducedMotion,
+      );
+      InstrumentHaptics.instance.environmentChanged(
+        widget.environment.state,
+        isIdle: widget.environment.isIdle,
+      );
     } else {
       stage.deactivate(this);
     }
@@ -418,8 +452,22 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
     final instrument = InstrumentTheme.of(context);
     final reducedMotion = widget.disableAnimationsOverride ??
         MediaQuery.disableAnimationsOf(context);
-    final suppressAura = !widget.showAura ||
-        widget.environment.state == TrainingEnvironmentState.liveExecution;
+    if (!isHosted) {
+      InstrumentHaptics.instance.syncEnvironment(
+        reducedMotion: reducedMotion,
+        isLiveExecution:
+            widget.environment.state == TrainingEnvironmentState.liveExecution,
+      );
+      InstrumentParallax.instance.syncEnvironment(
+        reducedMotion: reducedMotion,
+        isLiveExecution:
+            widget.environment.state == TrainingEnvironmentState.liveExecution,
+      );
+      InstrumentAudio.instance.syncEnvironment(
+        reducedMotion: reducedMotion,
+      );
+    }
+    final suppressAura = !widget.showAura;
 
     final safeTop = MediaQuery.paddingOf(context).top;
     final featherColor = isDark
@@ -519,13 +567,17 @@ class _DriftingAmbientAura extends StatefulWidget {
 
 class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
     with TickerProviderStateMixin {
-  static const Duration _morphDuration = Duration(seconds: 14);
+  static const double _baseMorphRate = 1.0 / 14.0;
   static const Duration _colorTransitionDuration = Duration(milliseconds: 420);
   static const int _morphMinFrameIntervalMicros = 33333;
 
-  late final AnimationController _morphController;
+  late final Ticker _morphTicker;
   late final AnimationController _colorController;
-  late final ValueNotifier<double> _throttledMorph = ValueNotifier<double>(0.0);
+  final ValueNotifier<double> _throttledMorph = ValueNotifier<double>(0.0);
+  final ValueNotifier<double> _spinNotifier = ValueNotifier<double>(0.0);
+  double _morphPhase = 0.0;
+  double _spinPhase = 0.0;
+  Duration? _lastTickElapsed;
   int _lastMorphUpdateMicros = 0;
   late final Listenable _repaintListenable;
   late final _PlasmaAuraScratch _scratch;
@@ -533,17 +585,19 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
   @override
   void initState() {
     super.initState();
-    _morphController = AnimationController(
-      vsync: this,
-      duration: _morphDuration,
-    );
-    _morphController.addListener(_onMorphTick);
+    _morphTicker = createTicker(_onMorphTick);
     _colorController = AnimationController(
       vsync: this,
       duration: _colorTransitionDuration,
       value: 1.0,
     );
-    _repaintListenable = Listenable.merge([_throttledMorph, _colorController]);
+    _repaintListenable = Listenable.merge([
+      _throttledMorph,
+      _spinNotifier,
+      _colorController,
+      InstrumentParallax.instance.tilt,
+      InstrumentAudio.instance.features,
+    ]);
 
     final initialStormMix = widget.isStorm ? 1.0 : 0.0;
     _scratch = _PlasmaAuraScratch(
@@ -598,37 +652,88 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
 
   void _syncTickerState() {
     if (widget.reducedMotion) {
-      if (_morphController.isAnimating) {
-        _morphController.stop();
+      if (_morphTicker.isActive) {
+        _morphTicker.stop();
       }
-      _morphController.value = 0.0;
+      _lastTickElapsed = null;
+      _morphPhase = 0.0;
+      _spinPhase = 0.0;
+      _throttledMorph.value = 0.0;
+      _spinNotifier.value = 0.0;
     } else if (widget.suppressed) {
-      if (_morphController.isAnimating) {
-        _morphController.stop();
+      if (_morphTicker.isActive) {
+        _morphTicker.stop();
       }
-    } else if (!_morphController.isAnimating) {
-      _morphController.repeat();
+      _lastTickElapsed = null;
+    } else if (!_morphTicker.isActive) {
+      _lastTickElapsed = null;
+      _morphTicker.start();
     }
   }
 
-  void _onMorphTick() {
+  void _onMorphTick(Duration elapsed) {
+    final prev = _lastTickElapsed;
+    _lastTickElapsed = elapsed;
+    final dt = prev == null
+        ? 0.0
+        : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.0, 0.05);
+
+    final feat = (!widget.reducedMotion && InstrumentAudio.instance.isEffectActive)
+        ? InstrumentAudio.instance.features.value
+        : AcousticFeatures.zero;
+    final morphRate = _baseMorphRate * (1.0 + 1.65 * feat.mid + 0.55 * feat.flux);
+    _morphPhase = (_morphPhase + dt * morphRate) % 1.0;
+    _spinPhase += dt * (1.0 + 3.8 * feat.air + 4.5 * feat.growlGrit);
+
+    // Smooth full-RGB spectral accumulators (zero allocations, no strobing).
+    if (!widget.reducedMotion &&
+        InstrumentAudio.instance.isColorShiftActive &&
+        !feat.isZero) {
+      final weights = AcousticFeatures.spectralRgbWeights(feat);
+      final gainB = 1.0 - math.exp(-dt / 1.5);
+      final gainG = 1.0 - math.exp(-dt / 1.5);
+      final gainR = 1.0 - math.exp(-dt / 1.0);
+      _scratch.spectralBlue += (weights.blue - _scratch.spectralBlue) * gainB;
+      _scratch.spectralGreen += (weights.green - _scratch.spectralGreen) * gainG;
+      _scratch.spectralRed += (weights.red - _scratch.spectralRed) * gainR;
+
+      final energy = math.max(
+        feat.rms,
+        math.max(feat.bass, math.max(feat.growl, feat.air)),
+      );
+      final targetBlend = (energy * 3.2).clamp(0.0, 1.0);
+      final blendTau = targetBlend > _scratch.moodBlend ? 0.65 : 2.2;
+      _scratch.moodBlend +=
+          (targetBlend - _scratch.moodBlend) * (1.0 - math.exp(-dt / blendTau));
+    } else {
+      final decay = 1.0 - math.exp(-dt / 2.0);
+      _scratch.moodBlend += (0.0 - _scratch.moodBlend) * decay;
+      if (_scratch.moodBlend < 0.005) {
+        _scratch.moodBlend = 0.0;
+        _scratch.spectralBlue = 0.0;
+        _scratch.spectralGreen = 0.0;
+        _scratch.spectralRed = 0.0;
+      }
+    }
+
     final nowMicros =
         SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds;
     final delta = nowMicros - _lastMorphUpdateMicros;
     if (_colorController.isAnimating ||
-        _morphController.value == 0.0 ||
+        _morphPhase == 0.0 ||
         delta < 0 ||
         delta >= _morphMinFrameIntervalMicros) {
       _lastMorphUpdateMicros = nowMicros;
-      _throttledMorph.value = _morphController.value;
+      _throttledMorph.value = _morphPhase;
+      _spinNotifier.value = _spinPhase;
     }
   }
 
   @override
   void dispose() {
-    _morphController.removeListener(_onMorphTick);
-    _morphController.dispose();
+    _morphTicker.dispose();
     _throttledMorph.dispose();
+    _spinNotifier.dispose();
     _colorController.dispose();
     super.dispose();
   }
@@ -644,7 +749,10 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
 
     final painter = _PlasmaAuraPainter(
       morphAnimation: _throttledMorph,
+      spinPhase: _spinNotifier,
+      acousticFeatures: InstrumentAudio.instance.features,
       colorAnimation: _colorController,
+      parallaxTilt: InstrumentParallax.instance.tilt,
       repaint: _repaintListenable,
       scratch: _scratch,
       isDark: widget.isDark,
@@ -752,6 +860,12 @@ class _PlasmaAuraScratch {
   double fromStormMix;
   double toStormMix;
 
+  // Smoothed full-RGB spectral mood accumulators (Blue / Green / Red).
+  double spectralBlue = 0.0;
+  double spectralGreen = 0.0;
+  double spectralRed = 0.0;
+  double moodBlend = 0.0;
+
   final Float32List ctrlX = Float32List(_PlasmaAuraPainter._controlPointCount);
   final Float32List ctrlY = Float32List(_PlasmaAuraPainter._controlPointCount);
 
@@ -784,7 +898,10 @@ class _PlasmaAuraScratch {
 
 class _PlasmaAuraPainter extends CustomPainter {
   final ValueListenable<double> morphAnimation;
+  final ValueListenable<double> spinPhase;
+  final ValueListenable<AcousticFeatures> acousticFeatures;
   final Animation<double> colorAnimation;
+  final ValueListenable<Offset> parallaxTilt;
   final _PlasmaAuraScratch scratch;
   final bool isDark;
   final bool reducedMotion;
@@ -793,7 +910,10 @@ class _PlasmaAuraPainter extends CustomPainter {
 
   _PlasmaAuraPainter({
     required this.morphAnimation,
+    required this.spinPhase,
+    required this.acousticFeatures,
     required this.colorAnimation,
+    required this.parallaxTilt,
     required Listenable repaint,
     required this.scratch,
     required this.isDark,
@@ -1011,6 +1131,9 @@ class _PlasmaAuraPainter extends CustomPainter {
     required Canvas canvas,
     required double cx,
     required double cy,
+    required double domeCx,
+    required double domeCy,
+    required Offset effectiveTilt,
     required double baseSpan,
     required double coronaRy,
     required double tendrilRy,
@@ -1027,9 +1150,11 @@ class _PlasmaAuraPainter extends CustomPainter {
     required Color secondaryColor,
     required Color outerAccent,
     required double stormMix,
+    required double spinPhaseValue,
+    required AcousticFeatures feat,
   }) {
-    final flowShiftX = (coronaCenterX - cx) * 0.16;
-    final flowShiftY = (coronaCenterY - cy) * 0.16;
+    final flowShiftX = (coronaCenterX - domeCx) * 0.16;
+    final flowShiftY = (coronaCenterY - domeCy) * 0.16;
     final starPaint = scratch.starPaint
       ..shader = null
       ..maskFilter = null;
@@ -1070,18 +1195,28 @@ class _PlasmaAuraPainter extends CustomPainter {
         );
         final twinkleDepth = 0.24 + stormMix * 0.10;
         twinkle = (1.0 - twinkleDepth) + twinkleDepth * (0.5 + 0.5 * twinkleWave);
-        scale = (0.30 + 0.70 * sinLife) * (0.92 + 0.14 * twinkle);
-        rotation = spec.baseAngle + spec.spinDirection * u * spec.spinRadians;
+        scale = (0.30 + 0.70 * sinLife) *
+            (0.92 + 0.14 * twinkle) *
+            (1.0 + 0.32 * feat.flux + 0.18 * feat.treble);
+        rotation = spec.baseAngle +
+            spec.spinDirection * (u * spec.spinRadians + spinPhaseValue * 0.35);
 
         final centeredU = u - 0.5;
+        final starParallaxScale = switch (spec.tier) {
+          2 => -16.0,
+          1 => -10.0,
+          _ => -5.0,
+        };
         final dx =
             spec.slideX * centeredU +
             math.sin(u * 2 * math.pi + spec.baseAngle) * spec.wobbleX +
-            flowShiftX;
+            flowShiftX +
+            effectiveTilt.dx * starParallaxScale;
         final dy =
             spec.slideY * centeredU +
             math.cos(u * math.pi + spec.baseAngle) * spec.wobbleY +
-            flowShiftY;
+            flowShiftY +
+            effectiveTilt.dy * starParallaxScale;
         posX = cx + spec.baseXNorm * baseSpan + dx;
         posY = baseStarY + dy;
       }
@@ -1140,7 +1275,8 @@ class _PlasmaAuraPainter extends CustomPainter {
       if (drawRadius <= 0.8) continue;
 
       if (spec.hasHalo) {
-        final haloRadius = drawRadius * 2.6;
+        final haloRadius =
+            drawRadius * 2.6 * (1.0 + 0.45 * feat.rms + 0.35 * feat.treble);
         final haloPos = Offset(posX, posY);
         twoColors[0] = tintBase.withValues(
           alpha: alpha * (isDark ? 0.42 : 0.26),
@@ -1242,13 +1378,23 @@ class _PlasmaAuraPainter extends CustomPainter {
     return path;
   }
 
+  Offset _resolveEffectiveTilt() {
+    if (reducedMotion || !InstrumentParallax.instance.isEffectActive) {
+      return Offset.zero;
+    }
+    final modeScale =
+        InstrumentParallax.instance.mode == AppParallaxMode.subtle ? 0.65 : 1.0;
+    final raw = parallaxTilt.value;
+    return Offset(raw.dx * modeScale, raw.dy * modeScale);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final colorT = Curves.easeOutCubic.transform(colorAnimation.value);
-    final auraColor =
+    final baseAuraColor =
         Color.lerp(scratch.fromAuraColor, scratch.toAuraColor, colorT) ??
         scratch.toAuraColor;
-    final secondaryColor =
+    final baseSecondaryColor =
         Color.lerp(
           scratch.fromSecondaryColor,
           scratch.toSecondaryColor,
@@ -1258,38 +1404,96 @@ class _PlasmaAuraPainter extends CustomPainter {
     final stormMix =
         scratch.fromStormMix +
         (scratch.toStormMix - scratch.fromStormMix) * colorT;
+
+    final AcousticFeatures feat =
+        (!reducedMotion && InstrumentAudio.instance.isEffectActive)
+            ? acousticFeatures.value
+            : AcousticFeatures.zero;
+
+    Color auraColor = baseAuraColor;
+    Color secondaryColor = baseSecondaryColor;
+    if (!reducedMotion &&
+        InstrumentAudio.instance.isColorShiftActive &&
+        scratch.moodBlend > 0.005) {
+      final punchBoost = (feat.bassFlux * 0.55 + feat.growlGrit * 0.60)
+          .clamp(0.0, 1.0);
+      final palette = AcousticFeatures.resolveSpectralPalette(
+        blue: scratch.spectralBlue,
+        green: scratch.spectralGreen,
+        red: scratch.spectralRed,
+        isDark: isDark,
+        punchBoost: punchBoost,
+      );
+      if (palette.purity > 0.0) {
+        final primaryShift = (0.90 * scratch.moodBlend).clamp(0.0, 0.90);
+        final secondaryShift = (0.82 * scratch.moodBlend).clamp(0.0, 0.82);
+        auraColor = AcousticFeatures.lerpHueVivid(
+          baseAuraColor,
+          palette.primary,
+          primaryShift,
+        );
+        secondaryColor = AcousticFeatures.lerpHueVivid(
+          baseSecondaryColor,
+          palette.secondary,
+          secondaryShift,
+        );
+      }
+    }
     final outerAccent =
         Color.lerp(auraColor, InstrumentPalette.stormCoral, stormMix) ??
         auraColor;
 
+    final swellScale =
+        (1.0 + 0.14 * feat.rms + 0.24 * feat.bass + 0.30 * feat.bassFlux)
+            .clamp(1.0, 1.68);
+    final corePulse =
+        (1.0 + 0.32 * feat.bass + 0.38 * feat.bassFlux).clamp(1.0, 1.70);
+    final combinedCoreScale = (swellScale * corePulse).clamp(1.0, 2.35);
+    final harmonicBurst =
+        1.0 + 0.45 * feat.flux + 0.30 * (1.0 - feat.clarity) * feat.rms;
+    final spinPhaseValue = reducedMotion ? 0.0 : spinPhase.value;
+    final growlGrit = feat.growlGrit;
+    final gritRipple = reducedMotion
+        ? 0.0
+        : math.sin(spinPhaseValue * 7.0) * 0.045 * growlGrit;
+    final gritJitterX = reducedMotion
+        ? 0.0
+        : math.sin(spinPhaseValue * 11.0) * 4.0 * growlGrit;
+    final gritJitterY = reducedMotion
+        ? 0.0
+        : math.cos(spinPhaseValue * 13.0) * 4.0 * growlGrit;
     final t = reducedMotion ? 0.0 : morphAnimation.value * 2 * math.pi;
     final cosT = math.cos(t);
     final sinT = math.sin(t);
+    final effectiveTilt = _resolveEffectiveTilt();
     final cx = size.width * 0.5;
     final cy = topOverflow + viewportHeight * 0.22;
+    final domeCx = cx + effectiveTilt.dx * -12.0 + gritJitterX;
+    final domeCy = cy + effectiveTilt.dy * -12.0 + gritJitterY;
     final baseSpan = math.min(size.width * 0.28, 225.0);
-    final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0);
-    final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0);
-    final coreRy = (viewportHeight * 0.13).clamp(72.0, 150.0);
+    final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0) * swellScale;
+    final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0) * swellScale;
+    final coreRy =
+        (viewportHeight * 0.13).clamp(72.0, 150.0) * combinedCoreScale;
     final fiveColors = scratch.fiveColorScratch;
 
     // 1. Outer plasma corona: broad, slow-undulating field with soft radial falloff
     // (replaces offscreen MaskFilter.blur for zero-allocation single-pass rasterization).
-    final coronaCenterX = cx + sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0;
-    final coronaCenterY = cy + math.cos(t + 0.5) * (viewportHeight * 0.028);
+    final coronaCenterX = domeCx + sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0;
+    final coronaCenterY = domeCy + math.cos(t + 0.5) * (viewportHeight * 0.028);
     final coronaPath = _buildMorphingBlobPath(
       centerX: coronaCenterX,
       centerY: coronaCenterY,
-      baseRx: baseSpan * 1.14,
+      baseRx: baseSpan * 1.14 * swellScale,
       baseRy: coronaRy,
       t: t,
       f1: 1,
       f2: 2,
       f3: 3,
-      a2: 0.20,
-      a3: 0.14,
-      a4: 0.09,
-      a5: 0.05,
+      a2: 0.20 * harmonicBurst,
+      a3: 0.14 * harmonicBurst,
+      a4: 0.09 * harmonicBurst + gritRipple,
+      a5: 0.05 * harmonicBurst + gritRipple,
       p2: 0.2,
       p3: 1.1,
       p4: 2.3,
@@ -1320,24 +1524,24 @@ class _PlasmaAuraPainter extends CustomPainter {
 
     // 2. Counter-flowing plasma tendril: creates asymmetric bi-chromatic folds.
     final tendrilCenterX =
-        cx + math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0;
+        domeCx + math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0;
     final tendrilCenterY =
-        cy +
+        domeCy +
         (viewportHeight * 0.03) +
         math.sin(2 * t + 0.9) * (viewportHeight * 0.034);
     final tendrilPath = _buildMorphingBlobPath(
       centerX: tendrilCenterX,
       centerY: tendrilCenterY,
-      baseRx: baseSpan * 0.94,
+      baseRx: baseSpan * 0.94 * swellScale,
       baseRy: tendrilRy,
       t: -t,
       f1: 1,
       f2: 2,
       f3: 3,
-      a2: 0.22,
-      a3: 0.17,
-      a4: 0.11,
-      a5: 0.06,
+      a2: 0.22 * harmonicBurst,
+      a3: 0.17 * harmonicBurst,
+      a4: 0.11 * harmonicBurst + gritRipple,
+      a5: 0.06 * harmonicBurst + gritRipple,
       p2: 1.7,
       p3: 0.4,
       p4: 2.8,
@@ -1371,6 +1575,9 @@ class _PlasmaAuraPainter extends CustomPainter {
         canvas: canvas,
         cx: cx,
         cy: cy,
+        domeCx: domeCx,
+        domeCy: domeCy,
+        effectiveTilt: Offset.zero,
         baseSpan: baseSpan,
         coronaRy: coronaRy,
         tendrilRy: tendrilRy,
@@ -1387,29 +1594,31 @@ class _PlasmaAuraPainter extends CustomPainter {
         secondaryColor: secondaryColor,
         outerAccent: outerAccent,
         stormMix: stormMix,
+        spinPhaseValue: 0.0,
+        feat: AcousticFeatures.zero,
       );
       return;
     }
 
     // 3. Hot plasma filament core: energetic pinched ribbon with additive glow.
-    final coreCenterX = cx + math.sin(2 * t + 0.8) * 58.0;
+    final coreCenterX = domeCx + math.sin(2 * t + 0.8) * 58.0;
     final coreCenterY =
-        cy -
+        domeCy -
         (viewportHeight * 0.025) +
         math.cos(t * 2 + 1.4) * (viewportHeight * 0.026);
     final corePath = _buildMorphingBlobPath(
       centerX: coreCenterX,
       centerY: coreCenterY,
-      baseRx: baseSpan * 0.70,
+      baseRx: baseSpan * 0.70 * swellScale,
       baseRy: coreRy,
       t: t,
       f1: 2,
       f2: 3,
       f3: 4,
-      a2: 0.26,
-      a3: 0.18,
-      a4: 0.10,
-      a5: 0.05,
+      a2: 0.26 * harmonicBurst,
+      a3: 0.18 * harmonicBurst,
+      a4: 0.10 * harmonicBurst + gritRipple,
+      a5: 0.05 * harmonicBurst + gritRipple,
       p2: 2.5,
       p3: 1.3,
       p4: 0.7,
@@ -1445,6 +1654,9 @@ class _PlasmaAuraPainter extends CustomPainter {
       canvas: canvas,
       cx: cx,
       cy: cy,
+      domeCx: domeCx,
+      domeCy: domeCy,
+      effectiveTilt: effectiveTilt,
       baseSpan: baseSpan,
       coronaRy: coronaRy,
       tendrilRy: tendrilRy,
@@ -1461,6 +1673,8 @@ class _PlasmaAuraPainter extends CustomPainter {
       secondaryColor: secondaryColor,
       outerAccent: outerAccent,
       stormMix: stormMix,
+      spinPhaseValue: spinPhaseValue,
+      feat: feat,
     );
   }
 
@@ -1469,7 +1683,10 @@ class _PlasmaAuraPainter extends CustomPainter {
       oldDelegate.isDark != isDark ||
       oldDelegate.reducedMotion != reducedMotion ||
       oldDelegate.morphAnimation != morphAnimation ||
+      oldDelegate.spinPhase != spinPhase ||
+      oldDelegate.acousticFeatures != acousticFeatures ||
       oldDelegate.colorAnimation != colorAnimation ||
+      oldDelegate.parallaxTilt != parallaxTilt ||
       oldDelegate.viewportHeight != viewportHeight ||
       oldDelegate.topOverflow != topOverflow ||
       !identical(oldDelegate.scratch, scratch);
