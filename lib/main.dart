@@ -6,6 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:provider/provider.dart' as pv;
+import 'package:workout_app/providers/app_acoustic_aura_provider.dart';
+import 'package:workout_app/providers/app_haptics_mode_provider.dart';
+import 'package:workout_app/providers/app_parallax_mode_provider.dart';
+import 'package:workout_app/services/instrument_audio.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
+import 'package:workout_app/services/instrument_parallax.dart';
 import 'package:workout_app/providers/app_locale_provider.dart';
 import 'package:workout_app/providers/app_theme_mode_provider.dart';
 import 'package:workout_app/providers/app_ui_density_provider.dart';
@@ -27,6 +33,7 @@ import 'package:workout_app/screens/coaching/my_coaches_screen.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
 import 'package:workout_app/screens/messaging/messages_inbox_screen.dart';
 import 'package:workout_app/screens/social/social_feed_screen.dart';
+import 'package:workout_app/screens/settings/settings_creative_platform_screen.dart';
 import 'package:workout_app/screens/settings/settings_general_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/screens/settings/settings_import_screen.dart';
@@ -66,6 +73,22 @@ Future<void> main() async {
 
   final initialThemeMode = await AppThemeModeController.loadInitialThemeMode();
   final initialDensity = await AppUiDensityController.loadInitialDensity();
+  final initialHapticsMode = await AppHapticsModeController.loadInitialMode();
+  final initialParallaxMode = await AppParallaxModeController.loadInitialMode();
+  final initialAcousticAuraMode =
+      await AppAcousticAuraModeController.loadInitialMode();
+  final initialCreativePlatformPrefs =
+      await CreativePlatformPrefsController.loadInitial();
+  // Eagerly apply persisted sensory settings before runApp because Riverpod
+  // StateNotifierProviders stay lazy until a settings screen watches them.
+  InstrumentHaptics.instance.setMode(initialHapticsMode);
+  InstrumentParallax.instance.setMode(initialParallaxMode);
+  InstrumentAudio.instance.syncCreativePrefs(
+    colorShiftEnabled: initialCreativePlatformPrefs.audioColorShiftEnabled,
+    rimGlowEnabled: initialCreativePlatformPrefs.audioRimGlowEnabled,
+    audioHapticsEnabled: initialCreativePlatformPrefs.audioHapticsEnabled,
+  );
+  InstrumentAudio.instance.setMode(initialAcousticAuraMode);
   runApp(
     ProviderScope(
       overrides: [
@@ -74,6 +97,22 @@ Future<void> main() async {
         ),
         appUiDensityProvider.overrideWith(
           (ref) => AppUiDensityController(initialDensity: initialDensity),
+        ),
+        appHapticsModeProvider.overrideWith(
+          (ref) => AppHapticsModeController(initialMode: initialHapticsMode),
+        ),
+        appParallaxModeProvider.overrideWith(
+          (ref) => AppParallaxModeController(initialMode: initialParallaxMode),
+        ),
+        appAcousticAuraModeProvider.overrideWith(
+          (ref) => AppAcousticAuraModeController(
+            initialMode: initialAcousticAuraMode,
+          ),
+        ),
+        creativePlatformPrefsProvider.overrideWith(
+          (ref) => CreativePlatformPrefsController(
+            initial: initialCreativePlatformPrefs,
+          ),
         ),
       ],
       child: const MyApp(),
@@ -94,11 +133,39 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
   };
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final initialState = WidgetsBinding.instance.lifecycleState;
+    if (initialState != null) {
+      InstrumentParallax.instance.setLifecycleState(initialState);
+      InstrumentAudio.instance.setLifecycleState(initialState);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    InstrumentParallax.instance.setLifecycleState(state);
+    InstrumentAudio.instance.setLifecycleState(state);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.listen(authStateProvider, (_, next) {
       final user = next.asData?.value;
       final subService = ref.read(sl.subscriptionsServiceProvider);
@@ -221,6 +288,11 @@ class MyApp extends ConsumerWidget {
             case RouteNames.settingsGeneral:
               return MaterialPageRoute(
                 builder: (_) => const SettingsGeneralScreen(),
+                settings: settings,
+              );
+            case RouteNames.settingsCreativePlatform:
+              return MaterialPageRoute(
+                builder: (_) => const SettingsCreativePlatformScreen(),
                 settings: settings,
               );
             case RouteNames.settingsImport:

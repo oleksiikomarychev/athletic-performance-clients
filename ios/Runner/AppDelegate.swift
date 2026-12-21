@@ -8,6 +8,15 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    if let hapticsRegistrar = self.registrar(forPlugin: "InstrumentHapticsPlugin") {
+      InstrumentHapticsPlugin.register(with: hapticsRegistrar)
+    }
+    if let motionRegistrar = self.registrar(forPlugin: "InstrumentMotionPlugin") {
+      InstrumentMotionPlugin.register(with: motionRegistrar)
+    }
+    if let audioRegistrar = self.registrar(forPlugin: "InstrumentAudioPlugin") {
+      InstrumentAudioPlugin.register(with: audioRegistrar)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

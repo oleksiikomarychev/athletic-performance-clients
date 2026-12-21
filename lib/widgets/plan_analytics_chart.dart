@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 
 class PlanAnalyticsPoint {
   final int order;
@@ -229,6 +230,8 @@ class PlanAnalyticsChart extends StatelessWidget {
             ),
           ),
           lineTouchData: LineTouchData(
+            touchCallback: (event, response) =>
+                _handleLineChartTouchHaptic(event, response, bars, 'multi'),
             touchTooltipData: LineTouchTooltipData(
               getTooltipColor: (_) => scheme.inverseSurface,
               getTooltipItems: (touchedSpots) {
@@ -254,6 +257,41 @@ class PlanAnalyticsChart extends StatelessWidget {
           lineBarsData: bars,
         ),
       ),
+    );
+  }
+
+  void _handleLineChartTouchHaptic(
+    FlTouchEvent event,
+    LineTouchResponse? response,
+    List<LineChartBarData> bars,
+    String prefix,
+  ) {
+    final spots = response?.lineBarSpots;
+    if (spots == null ||
+        spots.isEmpty ||
+        event is FlPanEndEvent ||
+        event is FlTapUpEvent ||
+        event is FlPointerExitEvent) {
+      InstrumentHaptics.instance.clearChartSpot();
+      return;
+    }
+    final spot = spots.first;
+    double? yMin;
+    double? yMax;
+    for (final bar in bars) {
+      for (final p in bar.spots) {
+        if (p.y.isFinite) {
+          yMin = yMin == null ? p.y : math.min(yMin, p.y);
+          yMax = yMax == null ? p.y : math.max(yMax, p.y);
+        }
+      }
+    }
+    final span = (yMin != null && yMax != null) ? (yMax - yMin) : 0.0;
+    final norm =
+        (span > 0 && yMin != null) ? ((spot.y - yMin) / span).clamp(0.0, 1.0) : 0.5;
+    InstrumentHaptics.instance.chartSpotCrossed(
+      spotKey: '$prefix:${spot.barIndex}:${spot.spotIndex}',
+      normalizedValue: norm,
     );
   }
 
@@ -566,6 +604,12 @@ class PlanAnalyticsChart extends StatelessWidget {
                   ),
                 ),
                 lineTouchData: LineTouchData(
+                  touchCallback: (event, response) => _handleLineChartTouchHaptic(
+                    event,
+                    response,
+                    bars,
+                    'single',
+                  ),
                   touchTooltipData: LineTouchTooltipData(
                     getTooltipColor: (_) => scheme.inverseSurface,
                     getTooltipItems: (touchedSpots) {

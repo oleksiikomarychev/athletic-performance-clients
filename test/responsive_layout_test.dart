@@ -180,7 +180,7 @@ void main() {
       ),
     ));
 
-    expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.auto_awesome_outlined), findsNothing);
     await tester.tap(find.text('Workouts'));
     expect(taps, 1);
     expect(tester.takeException(), isNull);

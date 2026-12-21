@@ -27,6 +27,7 @@ import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
@@ -191,7 +192,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: () async {
               ref.invalidate(activeAppliedPlanSWRProvider);
               ref.invalidate(activePlanAnalyticsProvider);

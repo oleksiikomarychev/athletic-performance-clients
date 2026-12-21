@@ -1246,6 +1246,80 @@ void main() {
     );
 
     testWidgets(
+      'WorkoutHeroInstrumentCard sparkline disables LineChart touch so taps pass through to onOpenWorkout',
+      (tester) async {
+        final workout = Workout(
+          id: 43,
+          name: 'Sparkline Tap Pass-Through Session',
+          status: 'scheduled',
+          scheduledFor: DateTime.now(),
+          exerciseInstances: const [
+            ExerciseInstance(
+              id: 101,
+              exerciseListId: 10,
+              sets: [
+                ExerciseSetDto(id: 1, reps: 5, weight: 100, intensity: 75, rpe: 8.0),
+                ExerciseSetDto(id: 2, reps: 5, weight: 105, intensity: 80, rpe: 8.5),
+              ],
+            ),
+            ExerciseInstance(
+              id: 102,
+              exerciseListId: 11,
+              sets: [
+                ExerciseSetDto(id: 3, reps: 6, weight: 80, intensity: 72, rpe: 7.5),
+              ],
+            ),
+          ],
+        );
+        final env = TrainingEnvironmentData.fromWorkout(workout);
+        var openWorkoutCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.darkTheme(density: UiDensity.compact),
+            home: AmbientScaffoldShell(
+              environment: env,
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 24, 12, 24),
+                child: WorkoutHeroInstrumentCard(
+                  workout: workout,
+                  environment: env,
+                  slots: const [
+                    MetricSlot.peakIntensity,
+                    MetricSlot.e1rm,
+                    MetricSlot.peakRpe,
+                    MetricSlot.kpsh,
+                  ],
+                  onSelectSlot: (_) {},
+                  onOpenWorkout: () => openWorkoutCalls++,
+                  onOpenPlan: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(tester.takeException(), isNull);
+
+        final chartFinder = find.descendant(
+          of: find.byType(WorkoutHeroInstrumentCard),
+          matching: find.byType(LineChart),
+        );
+        expect(chartFinder, findsOneWidget);
+
+        final lineChart = tester.widget<LineChart>(chartFinder);
+        expect(lineChart.data.lineTouchData.enabled, isFalse);
+
+        await tester.tap(chartFinder);
+        await tester.pump();
+        expect(openWorkoutCalls, 1);
+      },
+    );
+
+    testWidgets(
       'WorkoutBannerCarousel enforces Max Border Depth = 1, zero shadows, switches pages via indicator tap, and fits 320px @ 2.0x',
       (tester) async {
         final workout = _buildSampleWorkout();

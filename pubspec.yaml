@@ -58,6 +58,7 @@ flutter:
     - assets/env/app.env
     - assets/images/image.png
     - assets/images/image1.png
+    - assets/haptics/
   fonts:
     - family: e-Ukraine
       fonts:

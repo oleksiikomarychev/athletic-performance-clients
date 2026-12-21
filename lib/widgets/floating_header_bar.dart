@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -54,53 +55,41 @@ class FloatingHeaderBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const Icon(Icons.account_circle_outlined),
             color: instrument.chromeForegroundColor,
             splashRadius: 22,
-            onPressed: onProfileTap,
+            onPressed: () {
+              InstrumentHaptics.instance.chromeOrbTap();
+              onProfileTap!();
+            },
           );
-
-    final effectiveActions = <Widget>[
-      if (actions != null) ...actions!,
-      if (profileButton != null) profileButton,
-    ];
 
     final Widget titlePill = FloatingTitleCapsule(
       onTap: effectiveOnTitleTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (effectiveOnTitleTap != null) ...[
-            Icon(
-              Icons.auto_awesome_outlined,
-              size: 16,
-              color: instrument.workingAura,
-            ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              title,
-              style: textStyle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+      child: Text(
+        title,
+        style: textStyle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
 
-    final decoratedActions = effectiveActions
-        .map(
-          (widget) => Padding(
+    final decoratedActions = <Widget>[
+      if (actions != null)
+        for (final widget in actions!)
+          Padding(
             padding: const EdgeInsets.only(left: 2),
-            child: DetachedGlassOrb(child: widget),
+            child: DetachedGlassOrb(emitHapticOnTap: true, child: widget),
           ),
-        )
-        .toList(growable: false);
+      if (profileButton != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 2),
+          child: DetachedGlassOrb(child: profileButton),
+        ),
+    ];
 
     final Widget? decoratedLeading = leading == null
         ? null
         : Padding(
             padding: const EdgeInsets.only(right: 2),
-            child: DetachedGlassOrb(child: leading!),
+            child: DetachedGlassOrb(emitHapticOnTap: true, child: leading!),
           );
 
     return SafeArea(

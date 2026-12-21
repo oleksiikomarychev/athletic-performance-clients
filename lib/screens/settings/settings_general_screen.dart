@@ -15,6 +15,7 @@ import 'package:workout_app/providers/app_ui_density_provider.dart';
 import 'package:workout_app/providers/profile_screen_sections_provider.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/services/base_api_service.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -738,6 +739,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
                           await Clipboard.setData(
                             ClipboardData(text: coaching.shareUrl!),
                           );
+                          InstrumentHaptics.instance.copiedToClipboard();
                           await UserAnalyticsService.instance
                               .trackCoachShareLinkCopied(
                             shareUrl: coaching.shareUrl!,

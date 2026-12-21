@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/user_stats.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/activity_heatmap_colors.dart';
 
 DateFormat _safeDateFormat(String pattern, String? locale) {
@@ -476,6 +477,12 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
       localPosition: details.localPosition,
       totalWeeks: data.weeks,
     );
+    if (hit != null && hit >= 0 && hit < data.totalDays) {
+      final volumeRatio = data.maxVolume > 0
+          ? (data.volumes[hit] / data.maxVolume).clamp(0.0, 1.0)
+          : 0.0;
+      InstrumentHaptics.instance.heatmapDayTapped(volumeRatio: volumeRatio);
+    }
     setState(() {
       if (hit == null || hit == _selectedDayIndex) {
         _selectedDayIndex = null;

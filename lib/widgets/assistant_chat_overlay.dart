@@ -7,6 +7,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/providers/chat_provider.dart';
 import 'package:workout_app/screens/chat_screen.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
 class AssistantChatOverlay extends StatefulWidget {
@@ -35,6 +36,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
   late final AnimationController _controller;
   bool _seeded = false;
   bool _isDismissingFromDrag = false;
+  bool _crossedDismissThreshold = false;
 
   @override
   void initState() {
@@ -79,6 +81,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.visible && widget.visible) {
       _isDismissingFromDrag = false;
+      _crossedDismissThreshold = false;
       _trySeedChat();
       if (MediaQuery.disableAnimationsOf(context)) {
         _controller.value = 1.0;
@@ -133,14 +136,21 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
   void _handleDragUpdate(double delta, double dismissExtent) {
     if (!widget.visible || dismissExtent <= 0) return;
     _isDismissingFromDrag = false;
-    _controller.value = (_controller.value - delta / dismissExtent).clamp(
+    final nextValue = (_controller.value - delta / dismissExtent).clamp(
       0.0,
       1.05,
     );
+    final isPastDismiss = nextValue < _kDismissProgressThreshold;
+    if (isPastDismiss != _crossedDismissThreshold) {
+      _crossedDismissThreshold = isPastDismiss;
+      InstrumentHaptics.instance.chatThresholdCrossed();
+    }
+    _controller.value = nextValue;
   }
 
   void _handleDragEnd(DragEndDetails details, double dismissExtent) {
     if (!widget.visible || dismissExtent <= 0) return;
+    _crossedDismissThreshold = false;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final normalizedVelocity = -(details.primaryVelocity ?? 0.0) / dismissExtent;
     final shouldDismiss =
@@ -156,6 +166,7 @@ class _AssistantChatOverlayState extends State<AssistantChatOverlay>
       }
       widget.onClose();
     } else {
+      InstrumentHaptics.instance.chatRebound();
       if (disableAnimations) {
         _controller.value = 1.0;
       } else {

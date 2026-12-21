@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 
 class ReviewFormDialog extends StatefulWidget {
@@ -76,6 +77,7 @@ class _ReviewFormDialogState extends State<ReviewFormDialog> {
                   onPressed: _isSubmitting
                       ? null
                       : () {
+                          InstrumentHaptics.instance.starRated(index + 1);
                           setState(() {
                             _rating = index + 1;
                           });

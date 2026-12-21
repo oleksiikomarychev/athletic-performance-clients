@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
@@ -13,6 +15,7 @@ class DetachedGlassOrb extends StatelessWidget {
   final Color? borderColor;
   final double visualSize;
   final BackdropKey? backdropKey;
+  final bool emitHapticOnTap;
 
   const DetachedGlassOrb({
     super.key,
@@ -21,11 +24,16 @@ class DetachedGlassOrb extends StatelessWidget {
     this.borderColor,
     this.visualSize = 40,
     this.backdropKey,
+    this.emitHapticOnTap = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final instrument = InstrumentTheme.of(context);
+    final Widget orbChild =
+        emitHapticOnTap && !_isDisabledOrbChild(child)
+            ? _OrbHapticListener(child: child)
+            : child;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       child: Stack(
@@ -48,10 +56,69 @@ class DetachedGlassOrb extends StatelessWidget {
               color: instrument.chromeForegroundColor,
               size: 20,
             ),
-            child: child,
+            child: orbChild,
           ),
         ],
       ),
+    );
+  }
+}
+
+bool _isDisabledOrbChild(Widget child) {
+  if (child is IconButton) return child.onPressed == null;
+  if (child is PopupMenuButton) return !child.enabled;
+  if (child is SizedBox && child.child != null) {
+    return _isDisabledOrbChild(child.child!);
+  }
+  if (child is Padding && child.child != null) {
+    return _isDisabledOrbChild(child.child!);
+  }
+  if (child is Tooltip && child.child != null) {
+    return _isDisabledOrbChild(child.child!);
+  }
+  if (child is Semantics && child.child != null) {
+    return _isDisabledOrbChild(child.child!);
+  }
+  return false;
+}
+
+class _OrbHapticListener extends StatefulWidget {
+  final Widget child;
+
+  const _OrbHapticListener({required this.child});
+
+  @override
+  State<_OrbHapticListener> createState() => _OrbHapticListenerState();
+}
+
+class _OrbHapticListenerState extends State<_OrbHapticListener> {
+  int? _activePointer;
+  Offset? _downPosition;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        if (_activePointer != null) return;
+        _activePointer = event.pointer;
+        _downPosition = event.position;
+      },
+      onPointerUp: (event) {
+        if (event.pointer != _activePointer) return;
+        final down = _downPosition;
+        _activePointer = null;
+        _downPosition = null;
+        if (down != null && (event.position - down).distance <= kTouchSlop) {
+          InstrumentHaptics.instance.chromeOrbTap();
+        }
+      },
+      onPointerCancel: (event) {
+        if (event.pointer != _activePointer) return;
+        _activePointer = null;
+        _downPosition = null;
+      },
+      child: widget.child,
     );
   }
 }
@@ -90,7 +157,10 @@ class FloatingTitleCapsule extends StatelessWidget {
       capsule = Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            InstrumentHaptics.instance.aiCapsuleTap();
+            onTap!();
+          },
           borderRadius: BorderRadius.circular(999),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
@@ -194,11 +264,20 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
         showBack ?? (ModalRoute.of(context)?.canPop ?? false);
 
     Widget? resolvedLeading = leading;
+    bool leadingHandlesHaptic = false;
     if (resolvedLeading == null && effectiveShowBack) {
+      leadingHandlesHaptic = true;
       resolvedLeading = IconButton(
         icon: const Icon(Icons.arrow_back),
         color: instrument.chromeForegroundColor,
-        onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+        onPressed: () {
+          InstrumentHaptics.instance.chromeOrbTap();
+          if (onBack != null) {
+            onBack!();
+          } else {
+            Navigator.of(context).maybePop();
+          }
+        },
       );
     }
 
@@ -207,6 +286,7 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.only(right: 4),
         child: DetachedGlassOrb(
           fillColor: backgroundColor,
+          emitHapticOnTap: !leadingHandlesHaptic,
           child: resolvedLeading,
         ),
       );
@@ -214,26 +294,12 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     Widget? resolvedTitle = titleWidget;
     if (resolvedTitle == null && title != null) {
-      final textWidget = Text(
+      resolvedTitle = Text(
         title!,
         style: effectiveTitleStyle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       );
-      resolvedTitle = effectiveOnTitleTap != null
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.auto_awesome_outlined,
-                  size: 16,
-                  color: instrument.workingAura,
-                ),
-                const SizedBox(width: 6),
-                Flexible(child: textWidget),
-              ],
-            )
-          : textWidget;
     }
 
     if (resolvedTitle != null) {
@@ -251,6 +317,7 @@ class PrimaryAppBar extends StatelessWidget implements PreferredSizeWidget {
                 padding: const EdgeInsets.only(left: 4),
                 child: DetachedGlassOrb(
                   fillColor: backgroundColor,
+                  emitHapticOnTap: true,
                   child: action,
                 ),
               ),

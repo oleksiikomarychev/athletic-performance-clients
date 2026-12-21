@@ -47,6 +47,7 @@ class RouteNames {
 
   static const String settings = '/settings';
   static const String settingsGeneral = '/settings/general';
+  static const String settingsCreativePlatform = '/settings/creative-platform';
   static const String settingsLegal = '/settings/legal';
   static const String settingsImport = '/settings/import';
   static const String notifications = '/notifications';

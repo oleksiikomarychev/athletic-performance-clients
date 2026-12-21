@@ -6,6 +6,7 @@ import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/providers/exercise_pagination_provider.dart';
 import 'package:workout_app/providers/target_data_providers.dart';
 import 'package:workout_app/screens/exercise_detail_screen.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -256,6 +257,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         final exerciseService = ref.read(exerciseServiceProvider);
         await exerciseService.deleteExerciseDefinition(exercise.id!);
         if (!mounted) return;
+        InstrumentHaptics.instance.itemDeleted();
         ref.read(paginatedExercisesProvider.notifier).refresh(
           muscleGroups: _selectedMuscleGroup != null
               ? [_selectedMuscleGroup!]

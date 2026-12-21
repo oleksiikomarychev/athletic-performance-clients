@@ -3,6 +3,7 @@ import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 
 /// Descriptor for one cell in an [InstrumentMetricMatrix].
 @immutable
@@ -42,6 +43,9 @@ class InstrumentMetricMatrix extends StatelessWidget {
   final ValueChanged<MetricSlot>? onSelectSlot;
   final Color? accentColor;
   final EdgeInsetsGeometry padding;
+  final int labelMaxLines;
+  final double? valueFontSize;
+  final bool alignValuesBottom;
 
   const InstrumentMetricMatrix({
     super.key,
@@ -50,6 +54,9 @@ class InstrumentMetricMatrix extends StatelessWidget {
     this.onSelectSlot,
     this.accentColor,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    this.labelMaxLines = 1,
+    this.valueFontSize,
+    this.alignValuesBottom = false,
   });
 
   @override
@@ -72,6 +79,35 @@ class InstrumentMetricMatrix extends StatelessWidget {
         final useTwoByTwo =
             cells.length == 4 &&
             (constraints.maxWidth < 340 || textScale > 1.35);
+        final useStackedThree =
+            cells.length == 3 &&
+            (constraints.maxWidth < 300 || textScale > 1.5);
+
+        if (useStackedThree) {
+          return Padding(
+            padding: padding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int i = 0; i < cells.length; i++) ...[
+                  if (i > 0) Container(height: 1, color: hairline),
+                  _MatrixCell(
+                    data: cells[i],
+                    isSelected: selectedSlot == cells[i].slot,
+                    activeAccent: activeAccent,
+                    labelMaxLines: labelMaxLines,
+                    valueFontSize: valueFontSize,
+                    stackedRow: true,
+                    onTap: onSelectSlot != null
+                        ? () => onSelectSlot!(cells[i].slot)
+                        : null,
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
 
         if (useTwoByTwo) {
           return Padding(
@@ -116,14 +152,19 @@ class InstrumentMetricMatrix extends StatelessWidget {
     required Color hairline,
     required Color activeAccent,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final row = Row(
+      crossAxisAlignment: alignValuesBottom
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
       children: [
         for (int i = 0; i < rowCells.length; i++) ...[
           if (i > 0)
             Container(
               width: 1,
-              height: 36,
+              height: alignValuesBottom ? null : 36,
+              margin: alignValuesBottom
+                  ? const EdgeInsets.symmetric(vertical: 8)
+                  : EdgeInsets.zero,
               color: hairline,
             ),
           Expanded(
@@ -131,6 +172,9 @@ class InstrumentMetricMatrix extends StatelessWidget {
               data: rowCells[i],
               isSelected: selectedSlot == rowCells[i].slot,
               activeAccent: activeAccent,
+              labelMaxLines: labelMaxLines,
+              valueFontSize: valueFontSize,
+              alignValuesBottom: alignValuesBottom,
               onTap: onSelectSlot != null
                   ? () => onSelectSlot!(rowCells[i].slot)
                   : null,
@@ -139,6 +183,7 @@ class InstrumentMetricMatrix extends StatelessWidget {
         ],
       ],
     );
+    return alignValuesBottom ? IntrinsicHeight(child: row) : row;
   }
 }
 
@@ -147,12 +192,20 @@ class _MatrixCell extends StatelessWidget {
   final bool isSelected;
   final Color activeAccent;
   final VoidCallback? onTap;
+  final int labelMaxLines;
+  final double? valueFontSize;
+  final bool alignValuesBottom;
+  final bool stackedRow;
 
   const _MatrixCell({
     required this.data,
     required this.isSelected,
     required this.activeAccent,
     this.onTap,
+    this.labelMaxLines = 1,
+    this.valueFontSize,
+    this.alignValuesBottom = false,
+    this.stackedRow = false,
   });
 
   @override
@@ -165,96 +218,124 @@ class _MatrixCell extends StatelessWidget {
     final valueColor = data.valueColor ??
         (isSelected ? scheme.onSurface : scheme.onSurface);
 
-    final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    data.localizedLabel(AppLocalizations.of(context)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: InstrumentTheme.microLabel(
-                      context,
-                      color: labelColor,
-                    ).copyWith(fontSize: 9.5, letterSpacing: 0.55),
-                  ),
-                ),
-                if (data.isAutoDerived) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    'AUTO',
-                    style: InstrumentTheme.microLabel(
-                      context,
-                      color: instrument.derivedColor,
-                    ).copyWith(fontSize: 8.5),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              data.value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: InstrumentTheme.tabular(
-                theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: valueColor,
-                      letterSpacing: -0.2,
-                    ) ??
-                    TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: valueColor,
-                    ),
-              ),
-            ),
-            if (data.subValue != null && data.subValue!.isNotEmpty) ...[
-              const SizedBox(height: 1),
-              Text(
-                data.subValue!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: InstrumentTheme.tabular(
-                  theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
-                        color: scheme.onSurfaceVariant,
-                      ) ??
-                      TextStyle(
-                        fontSize: 10,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 5),
-            AnimatedContainer(
-              duration: InstrumentMotion.effectiveDuration(
-                context,
-                InstrumentMotion.snappyDuration,
-                suppressInLiveExecution: true,
-              ),
-              curve: InstrumentMotion.snappyClampedCurve,
-              height: 2.5,
-              width: isSelected ? 26 : 0,
-              decoration: BoxDecoration(
-                color: isSelected ? activeAccent : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ],
-        ),
+    final valueStyle = InstrumentTheme.tabular(
+      (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 14)).copyWith(
+        fontSize: valueFontSize,
+        fontWeight: valueFontSize != null ? FontWeight.w800 : FontWeight.w700,
+        color: valueColor,
+        letterSpacing: valueFontSize != null ? -0.4 : -0.2,
       ),
     );
+
+    final labelWidget = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: Text(
+            data.localizedLabel(AppLocalizations.of(context)),
+            maxLines: labelMaxLines,
+            overflow: TextOverflow.ellipsis,
+            style: InstrumentTheme.microLabel(
+              context,
+              color: labelColor,
+            ).copyWith(fontSize: 9.5, letterSpacing: 0.55, height: 1.2),
+          ),
+        ),
+        if (data.isAutoDerived) ...[
+          const SizedBox(width: 4),
+          Text(
+            'AUTO',
+            style: InstrumentTheme.microLabel(
+              context,
+              color: instrument.derivedColor,
+            ).copyWith(fontSize: 8.5),
+          ),
+        ],
+      ],
+    );
+
+    final valueWidget = Text(
+      data.value,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: valueStyle,
+    );
+
+    final content = stackedRow
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: labelWidget),
+                  const SizedBox(width: 12),
+                  valueWidget,
+                ],
+              ),
+            ),
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Column(
+                mainAxisSize: alignValuesBottom ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisAlignment: alignValuesBottom
+                    ? MainAxisAlignment.spaceBetween
+                    : MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  labelWidget,
+                  const SizedBox(height: 4),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      valueWidget,
+                      if (data.subValue != null && data.subValue!.isNotEmpty) ...[
+                        const SizedBox(height: 1),
+                        Text(
+                          data.subValue!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: InstrumentTheme.tabular(
+                            theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                  color: scheme.onSurfaceVariant,
+                                ) ??
+                                TextStyle(
+                                  fontSize: 10,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
+                      if (onTap != null || isSelected) ...[
+                        const SizedBox(height: 5),
+                        AnimatedContainer(
+                          duration: InstrumentMotion.effectiveDuration(
+                            context,
+                            InstrumentMotion.snappyDuration,
+                            suppressInLiveExecution: true,
+                          ),
+                          curve: InstrumentMotion.snappyClampedCurve,
+                          height: 2.5,
+                          width: isSelected ? 26 : 0,
+                          decoration: BoxDecoration(
+                            color: isSelected ? activeAccent : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
 
     if (onTap == null) return content;
 
@@ -265,7 +346,10 @@ class _MatrixCell extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            InstrumentHaptics.instance.matrixCellSelected();
+            onTap!();
+          },
           borderRadius: BorderRadius.circular(10),
           child: content,
         ),

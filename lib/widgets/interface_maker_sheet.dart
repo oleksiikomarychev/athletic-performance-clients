@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/spring_motion.dart';
@@ -103,7 +104,10 @@ class _CanvasPill extends StatelessWidget {
           key: item.key,
           color: Colors.transparent,
           child: InkWell(
-            onTap: item.onTap,
+            onTap: () {
+              InstrumentHaptics.instance.pillTap();
+              item.onTap();
+            },
             borderRadius: BorderRadius.circular(999),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
@@ -212,7 +216,12 @@ class InterfaceMakerSheet extends ConsumerWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: controller.resetToDefault,
+                    onPressed: () {
+                      InstrumentHaptics.instance.modalAction(
+                        destructive: false,
+                      );
+                      controller.resetToDefault();
+                    },
                     child: Text(l10n.interfaceMakerReset),
                   ),
                 ],
@@ -243,14 +252,20 @@ class InterfaceMakerSheet extends ConsumerWidget {
                 title: Text(l10n.interfaceMakerWaveChartTitle),
                 subtitle: Text(l10n.interfaceMakerWaveChartSubtitle),
                 value: config.showChart,
-                onChanged: controller.setShowChart,
+                onChanged: (v) {
+                  InstrumentHaptics.instance.switchToggled(value: v);
+                  controller.setShowChart(v);
+                },
               ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.interfaceMakerSnarkyTitle),
                 subtitle: Text(l10n.interfaceMakerSnarkySubtitle),
                 value: config.snarkyVoice,
-                onChanged: controller.setSnarkyVoice,
+                onChanged: (v) {
+                  InstrumentHaptics.instance.switchToggled(value: v);
+                  controller.setSnarkyVoice(v);
+                },
               ),
               const Divider(height: 24),
               Text(
@@ -284,6 +299,7 @@ class InterfaceMakerSheet extends ConsumerWidget {
                             underline: const SizedBox.shrink(),
                             onChanged: (next) {
                               if (next != null) {
+                                InstrumentHaptics.instance.pillTap();
                                 controller.setSlot(i, next);
                               }
                             },
@@ -316,10 +332,20 @@ class InterfaceMakerSheet extends ConsumerWidget {
                   visible: config.isModuleVisible(config.moduleOrder[idx]),
                   canMoveUp: idx > 0,
                   canMoveDown: idx < config.moduleOrder.length - 1,
-                  onToggle: () =>
-                      controller.toggleModuleVisibility(config.moduleOrder[idx]),
-                  onMoveUp: () => controller.moveModule(idx, idx - 1),
-                  onMoveDown: () => controller.moveModule(idx, idx + 1),
+                  onToggle: () {
+                    InstrumentHaptics.instance.switchToggled(
+                      value: !config.isModuleVisible(config.moduleOrder[idx]),
+                    );
+                    controller.toggleModuleVisibility(config.moduleOrder[idx]);
+                  },
+                  onMoveUp: () {
+                    InstrumentHaptics.instance.moduleReordered();
+                    controller.moveModule(idx, idx - 1);
+                  },
+                  onMoveDown: () {
+                    InstrumentHaptics.instance.moduleReordered();
+                    controller.moveModule(idx, idx + 1);
+                  },
                 ),
               ],
             ],

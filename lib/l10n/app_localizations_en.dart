@@ -5978,4 +5978,163 @@ class AppLocalizationsEn extends AppLocalizations {
   String workoutsFailedCreate(String error) {
     return 'Failed to create workout: $error';
   }
+
+  @override
+  String get settingsHapticsTitle => 'Haptics';
+
+  @override
+  String get settingsHapticsEyebrow => 'TACTILE ENGINE';
+
+  @override
+  String get settingsHapticsOff => 'Off';
+
+  @override
+  String get settingsHapticsOffSubtitle => 'No vibration or tactile feedback';
+
+  @override
+  String get settingsHapticsSubtle => 'Subtle';
+
+  @override
+  String get settingsHapticsSubtleSubtitle =>
+      'Essential confirmations at reduced intensity';
+
+  @override
+  String get settingsHapticsInstrument => 'Full';
+
+  @override
+  String get settingsHapticsInstrumentSubtitle =>
+      'Native iOS haptics, RPE scaling & chart ticks';
+
+  @override
+  String get settingsParallaxTitle => 'Motion Parallax';
+
+  @override
+  String get settingsParallaxEyebrow => 'MOTION ENGINE';
+
+  @override
+  String get settingsParallaxOff => 'Off';
+
+  @override
+  String get settingsParallaxOffSubtitle =>
+      'Static surfaces without tilt response';
+
+  @override
+  String get settingsParallaxSubtle => 'Subtle';
+
+  @override
+  String get settingsParallaxSubtleSubtitle =>
+      'Ambient aura & soft depth shift only';
+
+  @override
+  String get settingsParallaxInstrument => 'Full';
+
+  @override
+  String get settingsParallaxInstrumentSubtitle =>
+      'Multi-layer depth, specular glare & 3D micro-tilt';
+
+  @override
+  String get settingsAcousticAuraTitle => 'Acoustic Aura';
+
+  @override
+  String get settingsAcousticAuraEyebrow => 'ACOUSTIC AURA';
+
+  @override
+  String get settingsAcousticAuraOff => 'Off';
+
+  @override
+  String get settingsAcousticAuraOffSubtitle =>
+      'Static aura with microphone disabled';
+
+  @override
+  String get settingsAcousticAuraSubtle => 'Subtle';
+
+  @override
+  String get settingsAcousticAuraSubtleSubtitle =>
+      'Gentle pulse from ambient sound energy';
+
+  @override
+  String get settingsAcousticAuraReactive => 'Reactive';
+
+  @override
+  String get settingsAcousticAuraReactiveSubtitle =>
+      'Full real-time aura driven by rhythm & peaks';
+
+  @override
+  String get settingsAcousticAuraPrivacyNote =>
+      'Audio is processed locally in memory. Never recorded, stored, or sent.';
+
+  @override
+  String get settingsAcousticAuraPermissionDenied =>
+      'Microphone access denied. Acoustic Aura stays off.';
+
+  @override
+  String get settingsCreativePlatformTitle => 'Creative Platform';
+
+  @override
+  String get settingsCreativePlatformSubtitle =>
+      'Haptics, motion parallax & live acoustic reactivity';
+
+  @override
+  String get settingsCreativeSensoryEyebrow => 'SENSORY ENGINE';
+
+  @override
+  String get settingsCreativeSensoryTitle => 'Atmosphere & Feedback';
+
+  @override
+  String get settingsCreativeTuningEyebrow => 'ACOUSTIC TUNING';
+
+  @override
+  String get settingsCreativeTuningTitle => 'Reactive Layers';
+
+  @override
+  String get settingsAudioColorShiftTitle => 'Audio Color Shift';
+
+  @override
+  String get settingsAudioColorShiftSubtitle =>
+      'Drift palette hues smoothly with brightness & grit';
+
+  @override
+  String get settingsAudioRimGlowTitle => 'Audio Rim Glow';
+
+  @override
+  String get settingsAudioRimGlowSubtitle =>
+      'Pulse glass card bevels with live sound peaks';
+
+  @override
+  String get settingsAudioHapticsTitle => 'Audio Haptics';
+
+  @override
+  String get settingsAudioHapticsSubtitle =>
+      'Sync bass kicks & growl grit with tactile pulses';
+
+  @override
+  String get settingsCreativeLiveSignalEyebrow => 'LIVE SIGNAL';
+
+  @override
+  String get settingsCreativeLiveSignalTitle => 'Spectral Monitor';
+
+  @override
+  String get settingsCreativeSignalIdleHint =>
+      'Play audio nearby to inspect live levels';
+
+  @override
+  String get settingsSignalSub => 'SUB';
+
+  @override
+  String get settingsSignalMid => 'MID';
+
+  @override
+  String get settingsSignalGrowl => 'GROWL';
+
+  @override
+  String get settingsSignalAir => 'AIR';
+
+  @override
+  String get settingsSignalKick => 'KICK';
+
+  @override
+  String get settingsSignalGrit => 'GRIT';
+
+  @override
+  String get settingsSignalBright => 'BRIGHT';
 }

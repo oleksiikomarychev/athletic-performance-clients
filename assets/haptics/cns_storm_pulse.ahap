@@ -1,0 +1,41 @@
+{
+  "Version": 1.0,
+  "Metadata": {
+    "Project": "Workout Instrument",
+    "Created": "2026-12-21",
+    "Description": "Tight double-pulse tension signature for CNS Storm environment state."
+  },
+  "Pattern": [
+    {
+      "Event": {
+        "Time": 0.0,
+        "EventType": "HapticTransient",
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.65 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.72 }
+        ]
+      }
+    },
+    {
+      "Event": {
+        "Time": 0.055,
+        "EventType": "HapticTransient",
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.82 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.88 }
+        ]
+      }
+    },
+    {
+      "Event": {
+        "Time": 0.055,
+        "EventType": "HapticContinuous",
+        "EventDuration": 0.09,
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.28 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.40 }
+        ]
+      }
+    }
+  ]
+}

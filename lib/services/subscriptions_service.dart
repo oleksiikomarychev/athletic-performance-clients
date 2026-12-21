@@ -47,14 +47,17 @@ class RevenueCatStoreAdapter implements IapStoreAdapter {
 
   String _resolveApiKey() {
     if (kIsWeb) return '';
+    String key = '';
     if (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS) {
-      return ApiConfig.revenueCatAppleApiKey;
+      key = ApiConfig.revenueCatAppleApiKey;
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
+      key = ApiConfig.revenueCatGoogleApiKey;
     }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return ApiConfig.revenueCatGoogleApiKey;
+    if (kReleaseMode && key.startsWith('test_')) {
+      return '';
     }
-    return '';
+    return key;
   }
 
   @override

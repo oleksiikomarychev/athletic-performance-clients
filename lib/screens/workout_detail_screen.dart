@@ -9,6 +9,7 @@ import '../models/exercise_definition.dart';
 import '../models/exercise_set_dto.dart';
 import '../services/service_locator.dart';
 import '../services/api_client.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import '../models/workout_session.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -358,6 +359,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     });
 
     _ensureBaselineSets();
+    InstrumentHaptics.instance.readinessApplied();
 
     double factor = _readinessFactor(_readinessSlider.clamp(0, 10));
     int updates = 0;
@@ -1184,6 +1186,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       case PauseRestTimerEffect():
         _restTimerController.pause();
       case ShowToggleErrorEffect(:final error):
+        InstrumentHaptics.instance.toggleRollbackError();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -1266,6 +1269,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
   Future<void> _startSession() async {
     if (_workout?.id == null) return;
+    InstrumentHaptics.instance.sessionStarted();
     _dispatchExecution(const SessionStartRequested());
     try {
       _d('Starting session for workoutId=${_workout?.id}');
@@ -1297,6 +1301,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         SnackBar(content: Text(AppLocalizations.of(context).workoutStarted)),
       );
     } catch (e) {
+      InstrumentHaptics.instance.toggleRollbackError();
       _dispatchExecution(SessionStartFailed('$e'));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1317,6 +1322,11 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     if (_workout?.id == null) return;
     final wasActive = _activeSession?.isActive == true;
     final prevSessionId = _activeSession?.id;
+    if (cancelled) {
+      InstrumentHaptics.instance.sessionCancelled();
+    } else {
+      InstrumentHaptics.instance.sessionFinished();
+    }
     _dispatchExecution(SessionFinishRequested(cancelled: cancelled));
     try {
       _d(
@@ -1366,6 +1376,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
       if (!cancelled && updated.appliedPlanId != null) await _maybeShowMacroSuggestion();
     } catch (e) {
+      InstrumentHaptics.instance.toggleRollbackError();
       _dispatchExecution(
         SessionFinishFailed(
           error: '$e',
@@ -1391,6 +1402,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         _workout == null)
       return;
 
+    InstrumentHaptics.instance.markAllCompleted();
     setState(() => _isLoading = true);
     try {
       final setsToComplete = <Map<String, int>>[];
@@ -1504,6 +1516,28 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
   ) async {
     if (_activeSession?.id == null || _activeSession?.isActive != true) return;
     if (instance.id == null || set.id == null) return;
+
+    final willComplete = !_isSetCompleted(instance.id!, set.id!);
+    if (willComplete) {
+      double? rpe = set.rpeValue;
+      final sets = instance.sets;
+      final idx = sets.indexWhere((s) => s.id == set.id);
+      if (idx >= 0) {
+        final editor = _getSetEditor(instance, idx, sets[idx]);
+        rpe =
+            double.tryParse(editor.rpeCtrl.text.replaceAll(',', '.').trim()) ??
+            rpe;
+      }
+      final double? intensityPercent = set.intensity > 0
+          ? set.intensity.toDouble()
+          : null;
+      InstrumentHaptics.instance.setCompleted(
+        rpe: rpe,
+        intensityPercent: intensityPercent,
+      );
+    } else {
+      InstrumentHaptics.instance.setUnchecked();
+    }
 
     _dispatchExecution(
       ToggleSetCompletionRequested(
@@ -1727,6 +1761,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
           final newWeight = max * (intensity / 100.0);
           editor.weightCtrl.text = fmtWeight(newWeight);
           editor.autoDerivedField = 'weight';
+          InstrumentHaptics.instance.rpeAutoDerived();
         }
       } else if (hasTwo && third == 'reps' && w != null && e != null) {
         final intensity = _intensityFromWeight(exerciseId, w);
@@ -1736,6 +1771,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         if (reps != null) {
           editor.repsCtrl.text = reps.toString();
           editor.autoDerivedField = 'reps';
+          InstrumentHaptics.instance.rpeAutoDerived();
         }
       } else if (hasTwo && third == 'rpe' && w != null && r != null) {
         final intensity = _intensityFromWeight(exerciseId, w);
@@ -1745,6 +1781,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         if (eff != null) {
           editor.rpeCtrl.text = eff.toString();
           editor.autoDerivedField = 'rpe';
+          InstrumentHaptics.instance.rpeAutoDerived();
         }
       }
     } finally {
@@ -2022,6 +2059,8 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
         await _loadExercises();
       }
+
+      InstrumentHaptics.instance.itemDeleted();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2628,6 +2667,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         final current =
             int.tryParse(_readinessCtrl.text) ?? _readinessSlider.round();
         final next = (current - 1).clamp(0, 10);
+        if (next != current) {
+          InstrumentHaptics.instance.readinessStepped(next);
+        }
         setState(() {
           _readinessSlider = next.toDouble();
           _writeReadinessText(_readinessSlider);
@@ -2637,6 +2679,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
         final current =
             int.tryParse(_readinessCtrl.text) ?? _readinessSlider.round();
         final next = (current + 1).clamp(0, 10);
+        if (next != current) {
+          InstrumentHaptics.instance.readinessStepped(next);
+        }
         setState(() {
           _readinessSlider = next.toDouble();
           _writeReadinessText(_readinessSlider);

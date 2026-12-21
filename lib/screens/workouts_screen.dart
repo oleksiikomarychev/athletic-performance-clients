@@ -13,6 +13,7 @@ import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
 import 'package:workout_app/screens/workout_detail_screen.dart';
 import 'package:workout_app/services/base_api_service.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/logger_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/services/user_analytics_service.dart';
@@ -21,6 +22,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -357,15 +359,24 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
                 const SizedBox(height: 8),
                 InkWell(
                   borderRadius: BorderRadius.circular(10),
-                  onTap: () => setStateDialog(() => startNow = !startNow),
+                  onTap: () {
+                    final next = !startNow;
+                    InstrumentHaptics.instance.switchToggled(value: next);
+                    setStateDialog(() => startNow = next);
+                  },
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Row(
                       children: [
                         Checkbox(
                           value: startNow,
-                          onChanged: (v) =>
-                              setStateDialog(() => startNow = v ?? false),
+                          onChanged: (v) {
+                            final next = v ?? false;
+                            InstrumentHaptics.instance.switchToggled(
+                              value: next,
+                            );
+                            setStateDialog(() => startNow = next);
+                          },
                         ),
                         Expanded(
                           child: Text(l10n.workoutsStartNowLabel),
@@ -728,7 +739,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: () async {
               ref.invalidate(nextWorkoutProvider);
               await Future.wait([

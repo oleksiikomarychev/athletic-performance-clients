@@ -4,6 +4,7 @@ import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -84,6 +85,18 @@ class SettingsHomeScreen extends StatelessWidget {
                   ),
                   Container(height: 1, color: hairline),
                   _SettingsNavRow(
+                    icon: Icons.graphic_eq_rounded,
+                    iconColor: instrument.workingAura,
+                    title: l10n.settingsCreativePlatformTitle,
+                    subtitle: l10n.settingsCreativePlatformSubtitle,
+                    onTap: () {
+                      Navigator.of(context).pushNamed(
+                        RouteNames.settingsCreativePlatform,
+                      );
+                    },
+                  ),
+                  Container(height: 1, color: hairline),
+                  _SettingsNavRow(
                     icon: Icons.file_upload_outlined,
                     iconColor: instrument.deloadAura,
                     title: l10n.settingsImportWorkouts,
@@ -145,7 +158,10 @@ class _SettingsNavRow extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        InstrumentHaptics.instance.pillTap();
+        onTap();
+      },
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(

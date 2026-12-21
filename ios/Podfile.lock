@@ -132,7 +132,21 @@ PODS:
   - GTMSessionFetcher/Full (3.5.0):
     - GTMSessionFetcher/Core
   - PromisesObjC (2.4.0)
+  - purchases_flutter (11.0.7):
+    - Flutter
+    - PurchasesHybridCommon (= 20.16.0)
+  - purchases_ui_flutter (11.0.7):
+    - Flutter
+    - PurchasesHybridCommonUI (= 20.16.0)
+  - PurchasesHybridCommon (20.16.0):
+    - RevenueCat (= 5.105.0)
+  - PurchasesHybridCommonUI (20.16.0):
+    - PurchasesHybridCommon (= 20.16.0)
+    - RevenueCatUI (= 5.105.0)
   - RecaptchaInterop (101.0.0)
+  - RevenueCat (5.105.0)
+  - RevenueCatUI (5.105.0):
+    - RevenueCat (= 5.105.0)
   - SDWebImage (5.21.7):
     - SDWebImage/Core (= 5.21.7)
   - SDWebImage/Core (5.21.7)
@@ -152,6 +166,8 @@ DEPENDENCIES:
   - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
   - Flutter (from `Flutter`)
   - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
+  - purchases_flutter (from `.symlinks/plugins/purchases_flutter/ios`)
+  - purchases_ui_flutter (from `.symlinks/plugins/purchases_ui_flutter/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
 
@@ -176,7 +192,11 @@ SPEC REPOS:
     - GTMAppAuth
     - GTMSessionFetcher
     - PromisesObjC
+    - PurchasesHybridCommon
+    - PurchasesHybridCommonUI
     - RecaptchaInterop
+    - RevenueCat
+    - RevenueCatUI
     - SDWebImage
     - SwiftyGif
 
@@ -197,6 +217,10 @@ EXTERNAL SOURCES:
     :path: Flutter
   google_sign_in_ios:
     :path: ".symlinks/plugins/google_sign_in_ios/darwin"
+  purchases_flutter:
+    :path: ".symlinks/plugins/purchases_flutter/ios"
+  purchases_ui_flutter:
+    :path: ".symlinks/plugins/purchases_ui_flutter/ios"
   shared_preferences_foundation:
     :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
   url_launcher_ios:
@@ -230,7 +254,13 @@ SPEC CHECKSUMS:
   GTMAppAuth: f69bd07d68cd3b766125f7e072c45d7340dea0de
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
+  purchases_flutter: 32f99c89b771fa519b5ba1e5065affb4c09c0cd3
+  purchases_ui_flutter: cbde63852c862a4105671a53eb97fc109487e818
+  PurchasesHybridCommon: 075582e8010a8d8caec854a9ed5ca5d1e219ca48
+  PurchasesHybridCommonUI: 945b27310654540c8906ea22815e64318827b999
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
+  RevenueCat: 8ba4e85d968fd7deee495be1ca0919c6da7841d3
+  RevenueCatUI: 362ca7d65d1c94f349f8f1a7999034052132bbfd
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   shared_preferences_foundation: 9e1978ff2562383bd5676f64ec4e9aa8fa06a6f7
   SwiftyGif: 706c60cf65fa2bc5ee0313beece843c8eb8194d4
@@ -238,4 +268,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: c2e6b9d020d8f10ffcfd4e838dc31f17b730e275
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0

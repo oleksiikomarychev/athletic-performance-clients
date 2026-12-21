@@ -7,6 +7,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
@@ -99,6 +100,7 @@ class RestTimerController extends ChangeNotifier {
 
   void selectPreset(int seconds) {
     final clamped = seconds.clamp(15, maxSeconds);
+    InstrumentHaptics.instance.restControl();
     _cancelTimer();
     _isRunning = false;
     _isPaused = false;
@@ -110,6 +112,7 @@ class RestTimerController extends ChangeNotifier {
   }
 
   void adjustBy(int deltaSeconds) {
+    final previous = _remainingSeconds;
     final next = (_remainingSeconds + deltaSeconds).clamp(
       minSeconds,
       maxSeconds,
@@ -123,8 +126,12 @@ class RestTimerController extends ChangeNotifier {
       _isRunning = false;
       _isPaused = false;
       _isFinished = true;
+      if (previous > 0) {
+        InstrumentHaptics.instance.restFinished(manual: true);
+      }
     } else {
       _isFinished = false;
+      InstrumentHaptics.instance.restControl(isAdjust: true);
     }
     _safeNotify();
   }
@@ -138,6 +145,7 @@ class RestTimerController extends ChangeNotifier {
     _isFinished = false;
     _isPaused = false;
     _isRunning = true;
+    InstrumentHaptics.instance.restControl(isStart: true);
     _startPeriodicTimer();
     _safeNotify();
   }
@@ -147,6 +155,7 @@ class RestTimerController extends ChangeNotifier {
     _cancelTimer();
     _isRunning = false;
     _isPaused = true;
+    InstrumentHaptics.instance.restControl(isPause: true);
     _safeNotify();
   }
 
@@ -165,6 +174,7 @@ class RestTimerController extends ChangeNotifier {
     _isFinished = false;
     _activeTotalSeconds = _presetSeconds;
     _remainingSeconds = _presetSeconds;
+    InstrumentHaptics.instance.restControl(isReset: true);
     _safeNotify();
   }
 
@@ -186,7 +196,9 @@ class RestTimerController extends ChangeNotifier {
   }
 
   void toggleAutoStart() {
-    setAutoStartOnSetComplete(!_autoStartOnSetComplete);
+    final next = !_autoStartOnSetComplete;
+    InstrumentHaptics.instance.switchToggled(value: next);
+    setAutoStartOnSetComplete(next);
   }
 
   void _startPeriodicTimer() {
@@ -201,8 +213,12 @@ class RestTimerController extends ChangeNotifier {
       _isRunning = false;
       _isFinished = true;
       _cancelTimer();
+      InstrumentHaptics.instance.restFinished(manual: false);
     } else {
       _remainingSeconds -= 1;
+      if (_remainingSeconds <= 3) {
+        InstrumentHaptics.instance.restCountdownTick(_remainingSeconds);
+      }
     }
     _safeNotify();
   }
@@ -426,6 +442,7 @@ class RestTimerModule extends StatelessWidget {
                                   icon: Icons.bolt_rounded,
                                   selected: chrome.autoStartOnSetComplete,
                                   bordered: false,
+                                  emitHaptic: false,
                                   accentColor: statusAccent,
                                   onTap: controller.toggleAutoStart,
                                 ),
@@ -460,6 +477,7 @@ class RestTimerModule extends StatelessWidget {
                           label: '${seconds}s',
                           selected: selected,
                           bordered: false,
+                          emitHaptic: false,
                           accentColor: statusAccent,
                           onTap: () => controller.selectPreset(seconds),
                         ),

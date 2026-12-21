@@ -3,6 +3,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/user_profile.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 
@@ -77,18 +78,29 @@ class UserProfileView extends StatelessWidget {
               ? profile.userId.substring(0, 1).toUpperCase()
               : '?');
 
+    final effectiveSubtitle = (subtitle ?? profile.userId).trim();
+    final isDark = theme.brightness == Brightness.dark;
+    final badgeSurface = isDark
+        ? InstrumentPalette.obsidianSlotHigh
+        : scheme.surface;
+    final badgeCutout = isDark
+        ? InstrumentPalette.obsidianCanvas
+        : scheme.surfaceContainerLowest;
+
     return Column(
       children: [
         Stack(
-          alignment: Alignment.bottomRight,
+          clipBehavior: Clip.none,
           children: [
             CircleAvatar(
               radius: dims.avatarRadius,
               backgroundColor: instrument.workingAura.withValues(alpha: 0.16),
-              backgroundImage: avatarUrl != null
+              backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
                   ? NetworkImage(avatarUrl)
                   : null,
-              child: avatarUrl == null
+              onBackgroundImageError:
+                  avatarUrl != null && avatarUrl.isNotEmpty ? (_, __) {} : null,
+              child: avatarUrl == null || avatarUrl.isEmpty
                   ? Text(
                       initial,
                       style: TextStyle(
@@ -100,33 +112,56 @@ class UserProfileView extends StatelessWidget {
                   : null,
             ),
             if (isOwner && onAvatarTool != null)
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.brightness == Brightness.dark
-                      ? InstrumentPalette.obsidianCardLow
-                      : scheme.surface,
-                  border: Border.all(
-                    color: instrument.hairlineBorder.withValues(alpha: 0.8),
-                  ),
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.auto_awesome,
-                    size: 18,
-                    color: instrument.workingAura,
-                  ),
-                  onPressed: onAvatarTool,
-                  tooltip: AppLocalizations.of(context).avatarTooltip,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
+              Positioned(
+                right: -10,
+                bottom: -10,
+                child: Semantics(
+                  button: true,
+                  label: l10n.avatarTooltip,
+                  child: Tooltip(
+                    message: l10n.avatarTooltip,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          InstrumentHaptics.instance.chromeOrbTap();
+                          onAvatarTool!();
+                        },
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Center(
+                            child: Container(
+                              width: 30,
+                              height: 30,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: badgeCutout,
+                              ),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: badgeSurface,
+                                ),
+                                child: Icon(
+                                  Icons.auto_awesome,
+                                  size: 14,
+                                  color: instrument.workingAura,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
           ],
         ),
-        SizedBox(height: dims.rowGap),
+        SizedBox(height: dims.rowGap + 4),
         Text(
           profile.displayName ?? 'User ${profile.userId}',
           textAlign: TextAlign.center,
@@ -136,16 +171,18 @@ class UserProfileView extends StatelessWidget {
             color: scheme.onSurface,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle ?? profile.userId,
-          textAlign: TextAlign.center,
-          style: InstrumentTheme.tabular(
-            (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-              color: scheme.onSurfaceVariant,
+        if (effectiveSubtitle.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            effectiveSubtitle,
+            textAlign: TextAlign.center,
+            style: InstrumentTheme.tabular(
+              (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
+        ],
         if (isOwner && (onEditProfile != null || onManageCoaching != null)) ...[
           SizedBox(height: dims.rowGap),
           Wrap(
