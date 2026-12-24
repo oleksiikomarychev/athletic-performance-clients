@@ -42,6 +42,19 @@ class _FakeExerciseService extends ExerciseService {
   Future<List<MuscleInfo>> getMuscles() async => muscles;
 
   @override
+  Stream<SwrSnapshot<List<MuscleInfo>>> getMusclesSWRWithMeta({
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) => Stream.value(
+    SwrSnapshot<List<MuscleInfo>>(
+      data: muscles,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+    ),
+  );
+
+  @override
   Future<List<ExerciseDefinition>> getExerciseDefinitions({
     int? limit,
     int? offset,
@@ -190,7 +203,9 @@ void main() {
           _wrapNarrowInstrumentApp(
             const NutritionPlanActive(),
             overrides: [
-              activeAppliedPlanProvider.overrideWith((ref) async => activePlan),
+              activeAppliedPlanSWRProvider.overrideWith(
+                (ref) => Stream.value(activePlan),
+              ),
             ],
           ),
         );

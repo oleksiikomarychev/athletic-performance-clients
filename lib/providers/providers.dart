@@ -31,27 +31,60 @@ final allSessionsHistorySWRProvider = StreamProvider<List<WorkoutSession>>((ref)
   return svc.listAllSessionsSWR();
 });
 
-final completedSessionsProviderFamily = FutureProvider.family<List<WorkoutSession>, int?>((ref, workoutId) async {
+final completedSessionsProviderFamily =
+    StreamProvider.family<List<WorkoutSession>, int?>((ref, workoutId) {
   final svc = ref.watch(workoutSessionServiceProvider);
-  final items = workoutId != null
-      ? await svc.listSessions(workoutId)
-      : await svc.listAllSessions();
-  final completed = items
-      .where((s) => s.status.toLowerCase() == 'completed' || s.finishedAt != null)
-      .toList();
-  completed.sort((a, b) => b.startedAt.compareTo(a.startedAt));
-  return completed.take(20).toList();
+  final source = workoutId != null
+      ? svc.listSessionsSWR(workoutId)
+      : svc.listAllSessionsSWR();
+  return source.map((items) {
+    final completed = items
+        .where((s) =>
+            s.status.toLowerCase() == 'completed' || s.finishedAt != null)
+        .toList();
+    completed.sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return completed.take(20).toList();
+  });
 });
 
-final completedSessionsProvider = FutureProvider<List<WorkoutSession>>((ref) async {
-  return ref.watch(completedSessionsProviderFamily(null).future);
+final completedSessionsProvider = StreamProvider<List<WorkoutSession>>((ref) async* {
+  final familyAsync = ref.watch(completedSessionsProviderFamily(null));
+  if (familyAsync.hasValue) {
+    yield familyAsync.requireValue;
+  } else if (familyAsync.hasError) {
+    Error.throwWithStackTrace(
+      familyAsync.error!,
+      familyAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final items = await ref.watch(completedSessionsProviderFamily(null).future);
+    yield items;
+  }
 });
 
-final userProfileProvider = FutureProvider<UserProfile>((ref) async {
+final userProfileSWRMetaProvider = StreamProvider<SwrSnapshot<UserProfile>>((ref) {
   final svc = ref.watch(sl.profileServiceProvider);
-  final profile = await svc.fetchProfile();
-  await ref.read(appLocaleProvider.notifier).setFromProfileIfUnset(profile.settings.locale);
-  return profile;
+  return svc.fetchProfileSWRWithMeta().asyncMap((snap) async {
+    await ref
+        .read(appLocaleProvider.notifier)
+        .setFromProfileIfUnset(snap.data.settings.locale);
+    return snap;
+  });
+});
+
+final userProfileProvider = StreamProvider<UserProfile>((ref) async* {
+  final metaAsync = ref.watch(userProfileSWRMetaProvider);
+  if (metaAsync.hasValue) {
+    yield metaAsync.requireValue.data;
+  } else if (metaAsync.hasError) {
+    Error.throwWithStackTrace(
+      metaAsync.error!,
+      metaAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final snapshot = await ref.watch(userProfileSWRMetaProvider.future);
+    yield snapshot.data;
+  }
 });
 
 final allUsersProvider = FutureProvider.family<List<UserSummary>, bool>((ref, coach) async {
@@ -180,14 +213,33 @@ final filteredUsersProvider = FutureProvider.family<List<UserSummary>, UserFilte
   );
 });
 
-final publicUserProfileProvider = FutureProvider.family<UserProfile, String>((ref, userId) async {
+final publicUserProfileSWRMetaProvider =
+    StreamProvider.family<SwrSnapshot<UserProfile>, String>((ref, userId) {
   final svc = ref.watch(sl.profileServiceProvider);
-  return svc.fetchProfileById(userId);
+  return svc.fetchProfileByIdSWRWithMeta(userId);
 });
 
-final publicActivePlanProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, userId) async {
+final publicUserProfileProvider =
+    StreamProvider.family<UserProfile, String>((ref, userId) async* {
+  final metaAsync = ref.watch(publicUserProfileSWRMetaProvider(userId));
+  if (metaAsync.hasValue) {
+    yield metaAsync.requireValue.data;
+  } else if (metaAsync.hasError) {
+    Error.throwWithStackTrace(
+      metaAsync.error!,
+      metaAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final snapshot =
+        await ref.watch(publicUserProfileSWRMetaProvider(userId).future);
+    yield snapshot.data;
+  }
+});
+
+final publicActivePlanProvider =
+    StreamProvider.family<Map<String, dynamic>?, String>((ref, userId) {
   final svc = ref.watch(sl.profileServiceProvider);
-  return svc.fetchPublicActivePlan(userId);
+  return svc.fetchPublicActivePlanSWR(userId);
 });
 
 final publicWorkoutsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, userId) async {
@@ -195,26 +247,56 @@ final publicWorkoutsProvider = FutureProvider.family<List<Map<String, dynamic>>,
   return svc.fetchPublicWorkouts(userId, limit: 10);
 });
 
-final authorPublicPlansProvider = FutureProvider.family<List<AuthorPublicPlanItem>, String>((ref, userId) async {
+final authorPublicPlansProvider =
+    StreamProvider.family<List<AuthorPublicPlanItem>, String>((ref, userId) {
   final svc = ref.watch(sl.profileServiceProvider);
-  return svc.fetchAuthorPublicPlans(userId, limit: 10);
+  return svc.fetchAuthorPublicPlansSWR(userId, limit: 10);
 });
 
-final publicProfileAggregatesProvider = FutureProvider.family<UserStats, String>((ref, userId) async {
+final publicProfileAggregatesSWRMetaProvider =
+    StreamProvider.family<SwrSnapshot<UserStats>, String>((ref, userId) {
   final analytics = ref.watch(sl.analyticsServiceProvider);
-  final data = await analytics.getProfileAggregates(
-    weeks: kProfileActivityWeeks,
-    limit: kProfileCompletedSessionsLimit,
-    userId: userId,
-  );
-  return UserStats.fromAggregates(
-    data,
-    weeks: kProfileActivityWeeks,
-    sessionLimit: kProfileCompletedSessionsLimit,
-  );
+  return analytics
+      .getProfileAggregatesSWRWithMeta(
+        weeks: kProfileActivityWeeks,
+        limit: kProfileCompletedSessionsLimit,
+        userId: userId,
+      )
+      .map(
+        (snap) => SwrSnapshot<UserStats>(
+          data: UserStats.fromAggregates(
+            snap.data,
+            weeks: kProfileActivityWeeks,
+            sessionLimit: kProfileCompletedSessionsLimit,
+          ),
+          fromCache: snap.fromCache,
+          isExpired: snap.isExpired,
+          isOfflineFallback: snap.isOfflineFallback,
+          savedAt: snap.savedAt,
+          lastError: snap.lastError,
+        ),
+      );
 });
 
-final coachReviewsProvider = FutureProvider.family<CoachReviewListResponse, String>((ref, coachId) async {
+final publicProfileAggregatesProvider =
+    StreamProvider.family<UserStats, String>((ref, userId) async* {
+  final metaAsync = ref.watch(publicProfileAggregatesSWRMetaProvider(userId));
+  if (metaAsync.hasValue) {
+    yield metaAsync.requireValue.data;
+  } else if (metaAsync.hasError) {
+    Error.throwWithStackTrace(
+      metaAsync.error!,
+      metaAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final snapshot =
+        await ref.watch(publicProfileAggregatesSWRMetaProvider(userId).future);
+    yield snapshot.data;
+  }
+});
+
+final coachReviewsProvider =
+    StreamProvider.family<CoachReviewListResponse, String>((ref, coachId) {
   final svc = ref.watch(sl.crmReviewsServiceProvider);
-  return svc.getCoachReviews(coachId: coachId, limit: 100, offset: 0);
+  return svc.getCoachReviewsSWR(coachId: coachId, limit: 100, offset: 0);
 });

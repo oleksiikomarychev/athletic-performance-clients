@@ -16,6 +16,7 @@ import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 class ExerciseListScreen extends ConsumerStatefulWidget {
@@ -33,6 +34,9 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   List<String> _muscleGroups = [];
   String? _selectedMuscleGroup;
   bool _loadingMuscles = false;
+  bool _musclesOfflineFallback = false;
+  DateTime? _musclesSavedAt;
+  int _musclesRequestToken = 0;
   List<ExerciseDefinition> _lastExercises = const [];
   bool _isRefreshing = false;
 
@@ -40,9 +44,9 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadMuscleGroups();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _loadMuscleGroups();
         ref.read(paginatedExercisesProvider.notifier).refresh();
       }
     });
@@ -61,21 +65,27 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   }
 
   Future<void> _loadMuscleGroups() async {
+    final token = ++_musclesRequestToken;
     setState(() => _loadingMuscles = true);
     try {
       final svc = ref.read(exerciseServiceProvider);
-      final muscles = await svc.getMuscles();
-      final groups = muscles.map((m) => m.group).toSet().toList()..sort();
-      if (!mounted) return;
-      setState(() {
-        _muscleGroups = groups.cast<String>();
-        if (_selectedMuscleGroup != null &&
-            !_muscleGroups.contains(_selectedMuscleGroup)) {
-          _selectedMuscleGroup = null;
-        }
-      });
+      await for (final snapshot in svc.getMusclesSWRWithMeta()) {
+        if (!mounted || token != _musclesRequestToken) return;
+        final groups =
+            snapshot.data.map((m) => m.group).toSet().toList()..sort();
+        setState(() {
+          _muscleGroups = groups.cast<String>();
+          if (_selectedMuscleGroup != null &&
+              !_muscleGroups.contains(_selectedMuscleGroup)) {
+            _selectedMuscleGroup = null;
+          }
+          _musclesOfflineFallback = snapshot.isOfflineFallback;
+          _musclesSavedAt = snapshot.savedAt;
+          _loadingMuscles = false;
+        });
+      }
     } catch (e) {
-      if (mounted) {
+      if (mounted && token == _musclesRequestToken) {
         final l10n = AppLocalizations.of(context);
         showAppSnackBar(
           context,
@@ -84,8 +94,34 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && token == _musclesRequestToken) {
         setState(() => _loadingMuscles = false);
+      }
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    if (mounted) {
+      setState(() {
+        _lastExercises = ref.read(paginatedExercisesProvider).exercises;
+        _isRefreshing = true;
+      });
+    }
+    try {
+      final futures = <Future<void>>[
+        ref.read(paginatedExercisesProvider.notifier).refresh(
+          muscleGroups: _selectedMuscleGroup != null
+              ? [_selectedMuscleGroup!]
+              : null,
+        ),
+      ];
+      if (_muscleGroups.isEmpty || _musclesOfflineFallback) {
+        futures.add(_loadMuscleGroups());
+      }
+      await Future.wait(futures);
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
       }
     }
   }
@@ -317,29 +353,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
             ],
           ),
           body: InstrumentRefreshIndicator(
-            onRefresh: () async {
-              if (mounted) {
-                setState(() {
-                  _lastExercises = ref
-                      .read(paginatedExercisesProvider)
-                      .exercises;
-                  _isRefreshing = true;
-                });
-              }
-              try {
-                await ref
-                    .read(paginatedExercisesProvider.notifier)
-                    .refresh(
-                      muscleGroups: _selectedMuscleGroup != null
-                          ? [_selectedMuscleGroup!]
-                          : null,
-                    );
-              } finally {
-                if (mounted) {
-                  setState(() => _isRefreshing = false);
-                }
-              }
-            },
+            onRefresh: _handleRefresh,
             child: ListView(
               controller: _scrollController,
               physics: InstrumentRefreshIndicator.scrollPhysics,
@@ -369,6 +383,16 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
+                if (exercisesState.isOfflineFallback || _musclesOfflineFallback)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OfflineSnapshotPill(
+                      savedAt: exercisesState.savedAt ?? _musclesSavedAt,
+                      busy: exercisesState.isLoading || _isRefreshing,
+                      onRetry: _handleRefresh,
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: _buildListBody(context, exercisesState, l10n),
@@ -473,6 +497,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                             MaterialPageRoute(
                               builder: (_) => ExerciseDetailScreen(
                                 exerciseId: displayedExercises[i].id!,
+                                initialExercise: displayedExercises[i],
                               ),
                             ),
                           );

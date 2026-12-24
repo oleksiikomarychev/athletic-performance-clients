@@ -9,6 +9,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/crm_coach_athlete_link.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 import 'package:workout_app/screens/coach/coach_chat_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/user_analytics_service.dart';
@@ -18,12 +19,28 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
-final myCoachesProvider = FutureProvider<List<CoachAthleteLink>>((ref) async {
-  final svc = ref.watch(sl.crmRelationshipsServiceProvider);
-  final links = await svc.getMyCoaches();
-  return links;
+final myCoachesSWRMetaProvider =
+    StreamProvider<SwrSnapshot<List<CoachAthleteLink>>>((ref) {
+      final svc = ref.watch(sl.crmRelationshipsServiceProvider);
+      return svc.getMyCoachesSWRWithMeta();
+    });
+
+final myCoachesProvider = StreamProvider<List<CoachAthleteLink>>((ref) async* {
+  final metaAsync = ref.watch(myCoachesSWRMetaProvider);
+  if (metaAsync.hasValue) {
+    yield metaAsync.requireValue.data;
+  } else if (metaAsync.hasError) {
+    Error.throwWithStackTrace(
+      metaAsync.error!,
+      metaAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final snapshot = await ref.watch(myCoachesSWRMetaProvider.future);
+    yield snapshot.data;
+  }
 });
 
 final coachSubscriptionStatusProvider =
@@ -55,7 +72,7 @@ class MyCoachesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncLinks = ref.watch(myCoachesProvider);
+    final asyncLinksMeta = ref.watch(myCoachesSWRMetaProvider);
     final env = ref.watch(activeTrainingEnvironmentProvider(null));
     final instrument = InstrumentTheme.of(context);
     final theme = Theme.of(context);
@@ -79,11 +96,11 @@ class MyCoachesScreen extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.refresh),
                 tooltip: l10n.refresh,
-                onPressed: () => ref.refresh(myCoachesProvider),
+                onPressed: () => ref.invalidate(myCoachesSWRMetaProvider),
               ),
             ],
           ),
-          body: asyncLinks.when(
+          body: asyncLinksMeta.when(
             skipLoadingOnRefresh: true,
             skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -99,39 +116,75 @@ class MyCoachesScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            data: (links) {
+            data: (snapshot) {
+              final links = snapshot.data;
+              final isOfflineFallback = snapshot.isOfflineFallback;
+              void offlineRetry() => ref.invalidate(myCoachesSWRMetaProvider);
+
+              Future<void> handleRefresh() async {
+                try {
+                  final refreshedSnapshot = await ref.refresh(
+                    myCoachesSWRMetaProvider.future,
+                  );
+                  final refreshedLinks = refreshedSnapshot.data;
+                  if (refreshedLinks.isNotEmpty) {
+                    await Future.wait<void>(
+                      refreshedLinks.map((link) {
+                        ref.invalidate(
+                          coachSubscriptionStatusProvider(link.id),
+                        );
+                        return ref
+                            .read(
+                              coachSubscriptionStatusProvider(link.id).future,
+                            )
+                            .then<void>((_) {}, onError: (_, __) {});
+                      }),
+                    );
+                  }
+                } catch (_) {}
+              }
+
               if (links.isEmpty) {
-                return Center(
-                  child: Text(
-                    l10n.myCoachesEmpty,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                return InstrumentRefreshIndicator(
+                  onRefresh: handleRefresh,
+                  child: ListView(
+                    physics: InstrumentRefreshIndicator.scrollPhysics,
+                    padding: EdgeInsets.fromLTRB(
+                      dims.pagePadding,
+                      AmbientScaffoldShell.topContentInset(context),
+                      dims.pagePadding,
+                      AmbientScaffoldShell.bottomContentInset(context),
                     ),
+                    children: [
+                      if (isOfflineFallback)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OfflineSnapshotPill(
+                            savedAt: snapshot.savedAt,
+                            busy: asyncLinksMeta.isRefreshing,
+                            onRetry: offlineRetry,
+                            margin: const EdgeInsets.only(bottom: 12),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: Text(
+                            l10n.myCoachesEmpty,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }
+              final headerCount = isOfflineFallback ? 1 : 0;
               return InstrumentRefreshIndicator(
-                onRefresh: () async {
-                  try {
-                    final refreshedLinks = await ref.refresh(
-                      myCoachesProvider.future,
-                    );
-                    if (refreshedLinks.isNotEmpty) {
-                      await Future.wait<void>(
-                        refreshedLinks.map((link) {
-                          ref.invalidate(
-                            coachSubscriptionStatusProvider(link.id),
-                          );
-                          return ref
-                              .read(
-                                coachSubscriptionStatusProvider(link.id).future,
-                              )
-                              .then<void>((_) {}, onError: (_, __) {});
-                        }),
-                      );
-                    }
-                  } catch (_) {}
-                },
+                onRefresh: handleRefresh,
                 child: ListView.separated(
                   physics: InstrumentRefreshIndicator.scrollPhysics,
                   padding: EdgeInsets.fromLTRB(
@@ -140,10 +193,20 @@ class MyCoachesScreen extends ConsumerWidget {
                     dims.pagePadding,
                     AmbientScaffoldShell.bottomContentInset(context),
                   ),
-                  itemCount: links.length,
+                  itemCount: links.length + headerCount,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    final link = links[index];
+                    if (isOfflineFallback && index == 0) {
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: OfflineSnapshotPill(
+                          savedAt: snapshot.savedAt,
+                          busy: asyncLinksMeta.isRefreshing,
+                          onRetry: offlineRetry,
+                        ),
+                      );
+                    }
+                    final link = links[index - headerCount];
                     final hasChannel = (link.channelId ?? '').isNotEmpty;
                     final statusLower = link.status.toLowerCase();
                     final statusUpper = link.status.toUpperCase();
@@ -368,7 +431,7 @@ class MyCoachesScreen extends ConsumerWidget {
                                         ref,
                                         link.id,
                                       );
-                                      ref.invalidate(myCoachesProvider);
+                                      ref.invalidate(myCoachesSWRMetaProvider);
                                       ref.invalidate(
                                         coachSubscriptionStatusProvider(
                                           link.id,
@@ -434,7 +497,7 @@ Future<void> _updateAthleteLinkStatus(
       endedBy: 'athlete',
       targetStatus: targetStatus,
     );
-    ref.invalidate(myCoachesProvider);
+    ref.invalidate(myCoachesSWRMetaProvider);
     ref.invalidate(coachSubscriptionStatusProvider(linkId));
     if (context.mounted) {
       final l10n = AppLocalizations.of(context);

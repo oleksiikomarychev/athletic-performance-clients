@@ -1,17 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/session_log_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/session_instrument_card.dart';
+
+List<WorkoutSession> _parseSessionsResponse(dynamic data) {
+  if (data is List) {
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(WorkoutSession.fromJson)
+        .toList();
+  }
+  if (data is Map<String, dynamic>) {
+    return [WorkoutSession.fromJson(data)];
+  }
+  return <WorkoutSession>[];
+}
+
+List<WorkoutSession> _selectCompletedSessions(List<WorkoutSession> items) {
+  final completed = items
+      .where(
+        (s) => s.status.toLowerCase() == 'completed' || s.finishedAt != null,
+      )
+      .toList();
+  completed.sort((a, b) => b.startedAt.compareTo(a.startedAt));
+  return completed.take(20).toList();
+}
+
+/// Metadata-aware SWR stream mirroring [sessionsHistorySWRProvider] /
+/// [allSessionsHistorySWRProvider] on identical cache keys and TTLs so the
+/// screen performs a single HTTP request per load while surfacing real
+/// offline-fallback status and timestamps in [OfflineSnapshotPill].
+final _sessionHistorySnapshotProvider = StreamProvider.autoDispose
+    .family<SwrSnapshot<List<WorkoutSession>>, int?>((ref, workoutId) {
+  final apiClient = ref.watch(apiClientProvider);
+  final endpoint = workoutId != null
+      ? ApiConfig.getSessionHistoryEndpoint(workoutId.toString())
+      : ApiConfig.getAllSessionsHistoryEndpoint();
+  final ttlSeconds = workoutId != null ? 600 : 900;
+  final groups = workoutId != null
+      ? <String>[
+          CacheGroups.workoutsHistory,
+          CacheGroups.workoutsHistoryById(workoutId),
+          CacheGroups.sessionsByWorkout(workoutId),
+        ]
+      : const <String>[
+          CacheGroups.workoutsHistoryAll,
+          CacheGroups.sessionsAll,
+        ];
+
+  return apiClient
+      .getSWRWithMeta(
+        endpoint,
+        context: workoutId != null
+            ? 'WorkoutSessionService.listSessionsSWR'
+            : 'WorkoutSessionService.listAllSessionsSWR',
+        ttlSeconds: ttlSeconds,
+        groups: groups,
+      )
+      .map(
+        (snapshot) => SwrSnapshot<List<WorkoutSession>>(
+          data: _selectCompletedSessions(_parseSessionsResponse(snapshot.data)),
+          fromCache: snapshot.fromCache,
+          isExpired: snapshot.isExpired,
+          isOfflineFallback: snapshot.isOfflineFallback,
+          savedAt: snapshot.savedAt,
+          lastError: snapshot.lastError,
+        ),
+      );
+});
 
 class SessionHistoryScreen extends ConsumerStatefulWidget {
   const SessionHistoryScreen({super.key});
@@ -39,11 +110,27 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
     });
   }
 
+  void _handleRetry() {
+    ref.invalidate(_sessionHistorySnapshotProvider(_filterWorkoutId));
+  }
+
+  Future<void> _handleRefresh() async {
+    ref.invalidate(_sessionHistorySnapshotProvider(_filterWorkoutId));
+    try {
+      await ref.read(
+        _sessionHistorySnapshotProvider(_filterWorkoutId).future,
+      );
+    } catch (_) {
+      // Cold-cache failure is rendered via ErrorMessage; warm-cache failure
+      // surfaces through OfflineSnapshotPill.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dimensions = UiDimensions.of(context);
-    final sessionsAsync = ref.watch(
-      completedSessionsProviderFamily(_filterWorkoutId),
+    final snapshotAsync = ref.watch(
+      _sessionHistorySnapshotProvider(_filterWorkoutId),
     );
 
     return AssistantChatHost(
@@ -119,46 +206,83 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                 ),
               ),
               Expanded(
-                child: sessionsAsync.when(
+                child: snapshotAsync.when(
+                  skipLoadingOnReload: true,
                   loading: () => const LoadingIndicator(),
                   error: (err, _) => ErrorMessage(
                     message: l10n.errorLoadingHistory('$err'),
-                    onRetry: () => ref.invalidate(
-                      completedSessionsProviderFamily(_filterWorkoutId),
-                    ),
+                    onRetry: _handleRetry,
                   ),
-                  data: (sessions) {
-                    if (sessions.isEmpty) {
-                      return EmptyState(
-                        icon: Icons.history,
-                        title: l10n.noSessionsFound,
-                        description: l10n.tryChangingYourFilter,
-                      );
-                    }
-                    return ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        dimensions.pagePadding,
-                        0,
-                        dimensions.pagePadding,
-                        dimensions.pagePadding,
-                      ),
-                      itemCount: sessions.length,
-                      separatorBuilder: (_, __) =>
-                          SizedBox(height: dimensions.rowGap),
-                      itemBuilder: (context, index) {
-                        final session = sessions[index];
-                        return SessionInstrumentCard(
-                          session: session,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    SessionLogScreen(session: session),
+                  data: (snapshot) {
+                    final sessions = snapshot.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (snapshot.isOfflineFallback)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OfflineSnapshotPill(
+                              savedAt: snapshot.savedAt,
+                              busy: snapshotAsync.isRefreshing,
+                              onRetry: _handleRetry,
+                              margin: EdgeInsets.fromLTRB(
+                                dimensions.pagePadding,
+                                0,
+                                dimensions.pagePadding,
+                                dimensions.rowGap,
                               ),
-                            );
-                          },
-                        );
-                      },
+                            ),
+                          ),
+                        Expanded(
+                          child: RefreshIndicator(
+                            onRefresh: _handleRefresh,
+                            child: sessions.isEmpty
+                                ? CustomScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    slivers: [
+                                      SliverFillRemaining(
+                                        hasScrollBody: false,
+                                        child: EmptyState(
+                                          icon: Icons.history,
+                                          title: l10n.noSessionsFound,
+                                          description:
+                                              l10n.tryChangingYourFilter,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : ListView.separated(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: EdgeInsets.fromLTRB(
+                                      dimensions.pagePadding,
+                                      0,
+                                      dimensions.pagePadding,
+                                      dimensions.pagePadding,
+                                    ),
+                                    itemCount: sessions.length,
+                                    separatorBuilder: (_, __) =>
+                                        SizedBox(height: dimensions.rowGap),
+                                    itemBuilder: (context, index) {
+                                      final session = sessions[index];
+                                      return SessionInstrumentCard(
+                                        session: session,
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => SessionLogScreen(
+                                                session: session,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),

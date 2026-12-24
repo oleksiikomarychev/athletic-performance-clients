@@ -10,6 +10,7 @@ import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import '../models/exercise_definition.dart';
@@ -29,6 +30,10 @@ class _ExerciseSelectionScreenState
   List<String> _muscleGroups = [];
   String? _selectedMuscleGroup;
   bool _isLoading = true;
+  bool _isRefreshing = false;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
+  int _loadToken = 0;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -44,48 +49,83 @@ class _ExerciseSelectionScreenState
     super.dispose();
   }
 
-  Future<void> _loadExercises() async {
+  Future<void> _loadExercises({bool isRetry = false}) async {
+    final token = ++_loadToken;
+    if (mounted) {
+      setState(() {
+        if (isRetry) {
+          _isRefreshing = true;
+        }
+        if (_exercises.isEmpty) {
+          _isLoading = true;
+        }
+      });
+    }
+
     try {
       final exerciseService = ref.read(exerciseServiceProvider);
-      final exercises = await exerciseService.getExerciseDefinitions();
-      if (!mounted) return;
-      final groups = exercises
-          .map((e) => e.muscleGroup?.trim())
-          .whereType<String>()
-          .where((g) => g.isNotEmpty)
-          .toSet()
-          .toList()
-        ..sort();
-      setState(() {
-        _exercises = exercises;
-        _muscleGroups = groups;
-        _isLoading = false;
-      });
-      _applyFilters();
+      await for (final snapshot in exerciseService.getExerciseDefinitionsSWRWithMeta()) {
+        if (!mounted || token != _loadToken) return;
+        final exercises = snapshot.data;
+        final groups = exercises
+            .map((e) => e.muscleGroup?.trim())
+            .whereType<String>()
+            .where((g) => g.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+        setState(() {
+          _exercises = exercises;
+          _muscleGroups = groups;
+          if (_selectedMuscleGroup != null &&
+              !_muscleGroups.contains(_selectedMuscleGroup)) {
+            _selectedMuscleGroup = null;
+          }
+          _filteredExercises = _filterList(exercises);
+          _isLoading = false;
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+        });
+      }
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      showAppSnackBar(
-        context,
-        AppLocalizations.of(context).exerciseLoadError(e.toString()),
-        isError: true,
-      );
+      if (!mounted || token != _loadToken) return;
+      if (_exercises.isNotEmpty) {
+        setState(() {
+          _isOfflineFallback = true;
+          _isLoading = false;
+        });
+      } else {
+        setState(() => _isLoading = false);
+        showAppSnackBar(
+          context,
+          AppLocalizations.of(context).exerciseLoadError(e.toString()),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted && token == _loadToken) {
+        setState(() => _isRefreshing = false);
+      }
     }
   }
 
-  void _applyFilters() {
+  List<ExerciseDefinition> _filterList(List<ExerciseDefinition> source) {
     final query = _searchController.text.trim().toLowerCase();
+    return source.where((exercise) {
+      if (_selectedMuscleGroup != null &&
+          exercise.muscleGroup != _selectedMuscleGroup) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return exercise.name.toLowerCase().contains(query) ||
+          (exercise.muscleGroup?.toLowerCase().contains(query) ?? false) ||
+          (exercise.equipment?.toLowerCase().contains(query) ?? false);
+    }).toList();
+  }
+
+  void _applyFilters() {
     setState(() {
-      _filteredExercises = _exercises.where((exercise) {
-        if (_selectedMuscleGroup != null &&
-            exercise.muscleGroup != _selectedMuscleGroup) {
-          return false;
-        }
-        if (query.isEmpty) return true;
-        return exercise.name.toLowerCase().contains(query) ||
-            (exercise.muscleGroup?.toLowerCase().contains(query) ?? false) ||
-            (exercise.equipment?.toLowerCase().contains(query) ?? false);
-      }).toList();
+      _filteredExercises = _filterList(_exercises);
     });
   }
 
@@ -160,6 +200,16 @@ class _ExerciseSelectionScreenState
                       ),
                     ],
                     const SizedBox(height: 12),
+                    if (_isOfflineFallback)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OfflineSnapshotPill(
+                          savedAt: _savedAt,
+                          busy: _isRefreshing,
+                          onRetry: () => _loadExercises(isRetry: true),
+                          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: _filteredExercises.isEmpty

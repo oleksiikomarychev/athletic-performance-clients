@@ -9,30 +9,335 @@ import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import '../config/api_config.dart';
 import '../models/exercise_definition.dart';
-import 'package:workout_app/providers/exercise_pagination_provider.dart';
+import 'package:workout_app/providers/exercise_pagination_provider.dart'
+    show exercisesNotifierProvider;
+import 'package:workout_app/providers/target_data_providers.dart';
 
-class ExerciseDetailScreen extends ConsumerWidget {
+class ExerciseDetailScreen extends ConsumerStatefulWidget {
   final int exerciseId;
+  final ExerciseDefinition? initialExercise;
 
-  const ExerciseDetailScreen({super.key, required this.exerciseId});
+  const ExerciseDetailScreen({
+    super.key,
+    required this.exerciseId,
+    this.initialExercise,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(exercisesNotifierProvider);
+  ConsumerState<ExerciseDetailScreen> createState() =>
+      _ExerciseDetailScreenState();
+}
+
+class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
+  ExerciseDefinition? _exercise;
+  bool _isLoading = false;
+  bool _isRefreshing = false;
+  Object? _error;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
+  int _loadToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _exercise = widget.initialExercise;
+    _isLoading = _exercise == null;
+    _loadExercise();
+  }
+
+  Future<void> _loadExercise({bool isRetry = false}) async {
+    final token = ++_loadToken;
+    if (mounted) {
+      setState(() {
+        if (isRetry) {
+          _isRefreshing = true;
+        }
+        if (_exercise == null) {
+          _isLoading = true;
+        }
+        _error = null;
+      });
+    }
+
+    try {
+      final svc = ref.read(exerciseServiceProvider);
+      await for (final snapshot in svc.getExerciseDefinitionSWRWithMeta(
+        widget.exerciseId,
+      )) {
+        if (!mounted || token != _loadToken) return;
+        setState(() {
+          _exercise = snapshot.data;
+          _isLoading = false;
+          _error = null;
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+        });
+      }
+    } catch (e) {
+      if (!mounted || token != _loadToken) return;
+      setState(() {
+        if (_exercise != null) {
+          _isOfflineFallback = true;
+          _isLoading = false;
+        } else {
+          _error = e;
+          _isLoading = false;
+        }
+      });
+    } finally {
+      if (mounted && token == _loadToken) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paginatedExercises = ref.watch(paginatedExercisesProvider).exercises;
+    final cachedListExercises =
+        ref.watch(exercisesNotifierProvider).valueOrNull ??
+        const <ExerciseDefinition>[];
+    final exercises = paginatedExercises.isNotEmpty
+        ? paginatedExercises
+        : cachedListExercises;
 
     return AssistantChatHost(
       contextBuilder: () async => {
         'screen': 'exercise_detail',
-        'entities': {'exercise_id': exerciseId},
+        'entities': {'exercise_id': widget.exerciseId},
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
         final topInset = AmbientScaffoldShell.topContentInset(context);
         final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
+
+        Widget body;
+        ExerciseDefinition? current = _exercise;
+        if (current == null && cachedListExercises.isNotEmpty) {
+          for (final ex in cachedListExercises) {
+            if (ex.id == widget.exerciseId) {
+              current = ex;
+              break;
+            }
+          }
+        }
+        if (_isLoading && current == null) {
+          body = Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+            child: const LoadingIndicator(),
+          );
+        } else if (_error != null && current == null) {
+          body = Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+            child: ErrorMessage(
+              message: l10n.failedToLoadExercise('$_error'),
+              onRetry: () => _loadExercise(isRetry: true),
+            ),
+          );
+        } else if (current == null) {
+          body = Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+            child: EmptyState(
+              icon: Icons.fitness_center_rounded,
+              title: l10n.exerciseNotFoundTitle,
+              description: l10n.exerciseDetailNotFoundDescription,
+            ),
+          );
+        } else {
+          final ExerciseDefinition resolved = current;
+          final int? parentId = resolved.rootExerciseId;
+          final ExerciseDefinition? parent = parentId == null
+              ? null
+              : exercises.cast<ExerciseDefinition?>().firstWhere(
+                  (x) => x?.id == parentId,
+                  orElse: () => null,
+                );
+
+          final variants =
+              exercises
+                  .where(
+                    (e) =>
+                        e.rootExerciseId != null &&
+                        e.rootExerciseId == resolved.id,
+                  )
+                  .toList()
+                ..sort((a, b) => a.name.compareTo(b.name));
+
+          final siblings = parent == null
+              ? <ExerciseDefinition>[]
+              : (exercises
+                    .where(
+                      (e) =>
+                          e.rootExerciseId != null &&
+                          e.rootExerciseId == parent.id &&
+                          e.id != resolved.id,
+                    )
+                    .toList()
+                  ..sort((a, b) => a.name.compareTo(b.name)));
+
+          final theme = Theme.of(context);
+          final instrument = InstrumentTheme.of(context);
+
+          body = ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              topInset + 8,
+              16,
+              bottomInset + 24,
+            ),
+            children: [
+              if (_isOfflineFallback)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OfflineSnapshotPill(
+                    savedAt: _savedAt,
+                    busy: _isRefreshing,
+                    onRetry: () => _loadExercise(isRetry: true),
+                    margin: const EdgeInsets.only(bottom: 12),
+                  ),
+                ),
+              InstrumentSurface(
+                tier: GlassTier.card,
+                accentColor: instrument.workingAura,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.exerciseDetailSpecEyebrow,
+                            style: InstrumentTheme.microLabel(
+                              context,
+                              color: instrument.workingAura,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            current.name,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (current.imageUrl != null &&
+                        current.imageUrl!.trim().isNotEmpty) ...[
+                      Container(height: 1, color: instrument.hairlineBorder),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.exerciseDetailImageEyebrow,
+                              style: InstrumentTheme.microLabel(context),
+                            ),
+                            const SizedBox(height: 8),
+                            _ExerciseImage(imagePathOrUrl: current.imageUrl!),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (current.gifUrl != null &&
+                        current.gifUrl!.trim().isNotEmpty) ...[
+                      Container(height: 1, color: instrument.hairlineBorder),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.exerciseDetailAnimationEyebrow,
+                              style: InstrumentTheme.microLabel(context),
+                            ),
+                            const SizedBox(height: 8),
+                            _ExerciseImage(imagePathOrUrl: current.gifUrl!),
+                          ],
+                        ),
+                      ),
+                    ],
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    _SpecLineRow(
+                      label: l10n.muscleGroupHeader,
+                      value: current.muscleGroup ?? '—',
+                    ),
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    _SpecLineRow(
+                      label: l10n.equipmentHeader,
+                      value: current.equipment ?? '—',
+                    ),
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    _SpecLineRow(
+                      label: l10n.movementTypeHeader,
+                      value: current.movementType ?? '—',
+                    ),
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    _SpecLineRow(
+                      label: l10n.regionHeader,
+                      value: current.region ?? '—',
+                    ),
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _MetaTagsStrip(
+                            label: l10n.targetMusclesHeader,
+                            values: current.targetMuscles ?? const <String>[],
+                            accentColor: instrument.workingAura,
+                          ),
+                          const SizedBox(height: 12),
+                          _MetaTagsStrip(
+                            label: l10n.synergistMusclesHeader,
+                            values:
+                                current.synergistMuscles ?? const <String>[],
+                            accentColor: instrument.deloadAura,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (parent != null) ...[
+                const SizedBox(height: 14),
+                _RelatedExercisesModule(
+                  eyebrow: l10n.parentExerciseEyebrow,
+                  title: l10n.baseMovementTitle,
+                  items: [parent],
+                ),
+              ],
+              if (variants.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _RelatedExercisesModule(
+                  eyebrow: l10n.variantsCountEyebrow(variants.length),
+                  title: l10n.directVariantsTitle,
+                  items: variants,
+                ),
+              ],
+              if (siblings.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _RelatedExercisesModule(
+                  eyebrow: l10n.otherVariantsCountEyebrow(siblings.length),
+                  title: l10n.relatedSiblingsTitle,
+                  items: siblings,
+                ),
+              ],
+            ],
+          );
+        }
 
         return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
@@ -40,213 +345,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
             onTitleTap: openChat,
             showBack: true,
           ),
-          body: state.when(
-            loading: () => Padding(
-              padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
-              child: const LoadingIndicator(),
-            ),
-            error: (e, _) => Padding(
-              padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
-              child: ErrorMessage(
-                message: l10n.failedToLoadExercise('$e'),
-                onRetry: () => ref.invalidate(exercisesNotifierProvider),
-              ),
-            ),
-            data: (exercises) {
-              final ExerciseDefinition? current = exercises
-                  .cast<ExerciseDefinition?>()
-                  .firstWhere((x) => x?.id == exerciseId, orElse: () => null);
-
-              if (current == null) {
-                return Padding(
-                  padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
-                  child: EmptyState(
-                    icon: Icons.fitness_center_rounded,
-                    title: l10n.exerciseNotFoundTitle,
-                    description: l10n.exerciseDetailNotFoundDescription,
-                  ),
-                );
-              }
-
-              final int? parentId = current.rootExerciseId;
-              final ExerciseDefinition? parent = parentId == null
-                  ? null
-                  : exercises.cast<ExerciseDefinition?>().firstWhere(
-                      (x) => x?.id == parentId,
-                      orElse: () => null,
-                    );
-
-              final variants =
-                  exercises
-                      .where(
-                        (e) =>
-                            e.rootExerciseId != null &&
-                            e.rootExerciseId == current.id,
-                      )
-                      .toList()
-                    ..sort((a, b) => a.name.compareTo(b.name));
-
-              final siblings = parent == null
-                  ? <ExerciseDefinition>[]
-                  : (exercises
-                        .where(
-                          (e) =>
-                              e.rootExerciseId != null &&
-                              e.rootExerciseId == parent.id &&
-                              e.id != current.id,
-                        )
-                        .toList()
-                      ..sort((a, b) => a.name.compareTo(b.name)));
-
-              final theme = Theme.of(context);
-              final instrument = InstrumentTheme.of(context);
-
-              return ListView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  topInset + 8,
-                  16,
-                  bottomInset + 24,
-                ),
-                children: [
-                  InstrumentSurface(
-                    tier: GlassTier.card,
-                    accentColor: instrument.workingAura,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.exerciseDetailSpecEyebrow,
-                                style: InstrumentTheme.microLabel(
-                                  context,
-                                  color: instrument.workingAura,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                current.name,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (current.imageUrl != null &&
-                            current.imageUrl!.trim().isNotEmpty) ...[
-                          Container(height: 1, color: instrument.hairlineBorder),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.exerciseDetailImageEyebrow,
-                                  style: InstrumentTheme.microLabel(context),
-                                ),
-                                const SizedBox(height: 8),
-                                _ExerciseImage(imagePathOrUrl: current.imageUrl!),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (current.gifUrl != null &&
-                            current.gifUrl!.trim().isNotEmpty) ...[
-                          Container(height: 1, color: instrument.hairlineBorder),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.exerciseDetailAnimationEyebrow,
-                                  style: InstrumentTheme.microLabel(context),
-                                ),
-                                const SizedBox(height: 8),
-                                _ExerciseImage(imagePathOrUrl: current.gifUrl!),
-                              ],
-                            ),
-                          ),
-                        ],
-                        Container(height: 1, color: instrument.hairlineBorder),
-                        _SpecLineRow(
-                          label: l10n.muscleGroupHeader,
-                          value: current.muscleGroup ?? '—',
-                        ),
-                        Container(height: 1, color: instrument.hairlineBorder),
-                        _SpecLineRow(
-                          label: l10n.equipmentHeader,
-                          value: current.equipment ?? '—',
-                        ),
-                        Container(height: 1, color: instrument.hairlineBorder),
-                        _SpecLineRow(
-                          label: l10n.movementTypeHeader,
-                          value: current.movementType ?? '—',
-                        ),
-                        Container(height: 1, color: instrument.hairlineBorder),
-                        _SpecLineRow(
-                          label: l10n.regionHeader,
-                          value: current.region ?? '—',
-                        ),
-                        Container(height: 1, color: instrument.hairlineBorder),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _MetaTagsStrip(
-                                label: l10n.targetMusclesHeader,
-                                values:
-                                    current.targetMuscles ?? const <String>[],
-                                accentColor: instrument.workingAura,
-                              ),
-                              const SizedBox(height: 12),
-                              _MetaTagsStrip(
-                                label: l10n.synergistMusclesHeader,
-                                values:
-                                    current.synergistMuscles ??
-                                    const <String>[],
-                                accentColor: instrument.deloadAura,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (parent != null) ...[
-                    const SizedBox(height: 14),
-                    _RelatedExercisesModule(
-                      eyebrow: l10n.parentExerciseEyebrow,
-                      title: l10n.baseMovementTitle,
-                      items: [parent],
-                    ),
-                  ],
-                  if (variants.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _RelatedExercisesModule(
-                      eyebrow: l10n.variantsCountEyebrow(variants.length),
-                      title: l10n.directVariantsTitle,
-                      items: variants,
-                    ),
-                  ],
-                  if (siblings.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _RelatedExercisesModule(
-                      eyebrow: l10n.otherVariantsCountEyebrow(siblings.length),
-                      title: l10n.relatedSiblingsTitle,
-                      items: siblings,
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
+          body: body,
         );
       },
     );
@@ -306,8 +405,10 @@ class _RelatedExercisesModule extends StatelessWidget {
                   : () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) =>
-                              ExerciseDetailScreen(exerciseId: items[i].id!),
+                          builder: (_) => ExerciseDetailScreen(
+                            exerciseId: items[i].id!,
+                            initialExercise: items[i],
+                          ),
                         ),
                       );
                     },

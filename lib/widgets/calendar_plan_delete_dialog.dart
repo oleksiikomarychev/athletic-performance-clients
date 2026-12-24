@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/calendar_plan.dart';
@@ -136,13 +137,13 @@ Future<bool> confirmAndDeleteCalendarPlan(
   // A cache failure must not turn a successful deletion into a retryable error.
   try {
     await apiClient.invalidateCacheGroups([
-      'plans:list',
-      'plans:detail',
-      'plans:variants',
-      'plans:active',
-      'plans:active_workouts',
-      'workouts:list',
-      'workouts:history_all',
+      CacheGroups.plansList,
+      CacheGroups.plansDetail,
+      CacheGroups.plansVariants,
+      CacheGroups.plansActive,
+      CacheGroups.plansActiveWorkouts,
+      CacheGroups.workoutsList,
+      CacheGroups.workoutsHistoryAll,
     ]);
   } catch (_) {}
   return true;

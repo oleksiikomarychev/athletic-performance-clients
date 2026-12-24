@@ -1,5 +1,6 @@
 import 'package:workout_app/models/user_max.dart';
 import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/models/workout.dart';
 import 'package:workout_app/models/calendar_plan.dart';
 import 'package:workout_app/models/calendar_plan_summary.dart';
@@ -90,11 +91,11 @@ class PlanApi {
     ) as List<dynamic>;
 
     await (apiClient ?? _apiClient).invalidateCacheGroups(const [
-      'plans:active',
-      'plans:list',
-      'plans:variants',
-      'workouts:list',
-      'workouts:history_all',
+      CacheGroups.plansActive,
+      CacheGroups.plansList,
+      CacheGroups.plansVariants,
+      CacheGroups.workoutsList,
+      CacheGroups.workoutsHistoryAll,
     ]);
     return data.map((json) => Workout.fromJson(json as Map<String, dynamic>)).toList();
   }
@@ -147,11 +148,11 @@ class PlanApi {
     ) as Map<String, dynamic>;
 
     await _apiClient.invalidateCacheGroups([
-      'plans:list',
-      'plans:variants',
-      'plans:variants:$planId',
-      'plans:detail',
-      'plans:detail:$planId',
+      CacheGroups.plansList,
+      CacheGroups.plansVariants,
+      CacheGroups.planVariants(planId),
+      CacheGroups.plansDetail,
+      CacheGroups.planDetail(planId),
     ]);
     return CalendarPlan.fromJson(data);
   }
@@ -171,10 +172,10 @@ class PlanApi {
     ) as Map<String, dynamic>;
 
     await _apiClient.invalidateCacheGroups([
-      'plans:list',
-      'plans:detail',
-      'plans:detail:$planId',
-      'plans:variants',
+      CacheGroups.plansList,
+      CacheGroups.plansDetail,
+      CacheGroups.planDetail(planId),
+      CacheGroups.plansVariants,
     ]);
     return CalendarPlan.fromJson(data);
   }
@@ -189,9 +190,9 @@ class PlanApi {
     ) as Map<String, dynamic>;
 
     await _apiClient.invalidateCacheGroups([
-      'plans:detail',
-      'plans:detail:$planId',
-      'plans:list',
+      CacheGroups.plansDetail,
+      CacheGroups.planDetail(planId),
+      CacheGroups.plansList,
     ]);
     return CalendarPlan.fromJson(data);
   }

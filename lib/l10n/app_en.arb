@@ -2748,5 +2748,16 @@
   "settingsSignalAir": "AIR",
   "settingsSignalKick": "KICK",
   "settingsSignalGrit": "GRIT",
-  "settingsSignalBright": "BRIGHT"
+  "settingsSignalBright": "BRIGHT",
+  "offlineSnapshotLabel": "Offline snapshot · {time}",
+  "@offlineSnapshotLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineSnapshotNoTime": "Offline snapshot",
+  "offlineSnapshotRetryTooltip": "Retry",
+  "settingsProfileOfflineInline": "Profile unavailable offline"
 }

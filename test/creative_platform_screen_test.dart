@@ -691,7 +691,7 @@ void main() {
           buildApp(
             const SettingsGeneralScreen(),
             overrides: [
-              userProfileProvider.overrideWith((ref) async => profile),
+              userProfileProvider.overrideWith((ref) => Stream.value(profile)),
             ],
           ),
         );

@@ -35,6 +35,26 @@ class _FakeApiClient extends Fake implements ApiClient {
   }) async {
     return null;
   }
+
+  @override
+  Stream<SwrSnapshot<dynamic>> getSWRWithMeta(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    required int ttlSeconds,
+    List<String> groups = const [],
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+    bool pinned = false,
+    Duration timeout = const Duration(seconds: 30),
+  }) => Stream.value(
+    const SwrSnapshot<dynamic>(
+      data: null,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+    ),
+  );
 }
 
 class _FakeAnalyticsService extends AnalyticsService {
@@ -66,6 +86,19 @@ class _FakeExerciseService extends Fake implements ExerciseService {
 
   @override
   Future<List<MuscleInfo>> getMuscles() async => const [];
+
+  @override
+  Stream<SwrSnapshot<List<MuscleInfo>>> getMusclesSWRWithMeta({
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) => Stream.value(
+    const SwrSnapshot<List<MuscleInfo>>(
+      data: <MuscleInfo>[],
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+    ),
+  );
 }
 
 class _StubPaginatedNotifier extends PaginatedExercisesNotifier {
@@ -115,14 +148,39 @@ List<Override> _profileOverrides() {
     ),
   ]);
 
+  final profile = _sampleProfile();
   return [
-    userProfileProvider.overrideWith((ref) async => _sampleProfile()),
-    profileAggregatesProvider.overrideWith((ref) async => UserStats.empty()),
-    profileWorkoutHistoryAnalyticsProvider.overrideWith((ref) async => null),
-    completedSessionsProvider.overrideWith((ref) async => const []),
+    userProfileSWRMetaProvider.overrideWith(
+      (ref) => Stream.value(
+        SwrSnapshot<UserProfile>(
+          data: profile,
+          fromCache: false,
+          isExpired: false,
+          isOfflineFallback: false,
+        ),
+      ),
+    ),
+    userProfileProvider.overrideWith((ref) => Stream.value(profile)),
+    profileAggregatesSWRMetaProvider.overrideWith(
+      (ref) => Stream.value(
+        SwrSnapshot<UserStats>(
+          data: UserStats.empty(),
+          fromCache: false,
+          isExpired: false,
+          isOfflineFallback: false,
+        ),
+      ),
+    ),
+    profileAggregatesProvider.overrideWith(
+      (ref) => Stream.value(UserStats.empty()),
+    ),
+    profileWorkoutHistoryAnalyticsProvider.overrideWith(
+      (ref) => Stream.value(null),
+    ),
+    completedSessionsProvider.overrideWith((ref) => Stream.value(const [])),
     completedSessionsProviderFamily(
       null,
-    ).overrideWith((ref) async => const <WorkoutSession>[]),
+    ).overrideWith((ref) => Stream.value(const <WorkoutSession>[])),
     activeAppliedPlanProvider.overrideWith((ref) => null),
     sl.apiClientProvider.overrideWithValue(fakeApiClient),
     sl.analyticsServiceProvider.overrideWithValue(

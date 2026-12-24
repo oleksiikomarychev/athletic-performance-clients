@@ -11,6 +11,7 @@ import 'package:workout_app/models/user_stats.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/public_user_profile_screen.dart';
 import 'package:workout_app/screens/social/social_feed_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/social_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -262,12 +263,36 @@ void main() {
         _buildFeedApp(
           service,
           extraOverrides: [
+            publicUserProfileSWRMetaProvider('user-2').overrideWith(
+              (ref) => Stream.fromFuture(
+                pendingProfile.future.then(
+                  (p) => SwrSnapshot<UserProfile>(
+                    data: p,
+                    fromCache: false,
+                    isExpired: false,
+                    isOfflineFallback: false,
+                  ),
+                ),
+              ),
+            ),
             publicUserProfileProvider(
               'user-2',
-            ).overrideWith((ref) => pendingProfile.future),
+            ).overrideWith((ref) => Stream.fromFuture(pendingProfile.future)),
+            publicProfileAggregatesSWRMetaProvider('user-2').overrideWith(
+              (ref) => Stream.fromFuture(
+                pendingStats.future.then(
+                  (s) => SwrSnapshot<UserStats>(
+                    data: s,
+                    fromCache: false,
+                    isExpired: false,
+                    isOfflineFallback: false,
+                  ),
+                ),
+              ),
+            ),
             publicProfileAggregatesProvider(
               'user-2',
-            ).overrideWith((ref) => pendingStats.future),
+            ).overrideWith((ref) => Stream.fromFuture(pendingStats.future)),
           ],
         ),
       );

@@ -1,4 +1,5 @@
 import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/base_api_service.dart';
@@ -88,7 +89,10 @@ class WorkoutSessionService extends BaseApiService {
           endpoint,
           context: 'WorkoutSessionService.listSessionsSWR',
           ttlSeconds: ttlSeconds,
-          groups: ['workouts:history', 'workouts:history:$workoutId'],
+          groups: [
+            CacheGroups.workoutsHistory,
+            CacheGroups.workoutsHistoryById(workoutId),
+          ],
         )
         .map((data) {
       if (data is List) {
@@ -132,7 +136,7 @@ class WorkoutSessionService extends BaseApiService {
           endpoint,
           context: 'WorkoutSessionService.listAllSessionsSWR',
           ttlSeconds: ttlSeconds,
-          groups: const ['workouts:history_all'],
+          groups: const [CacheGroups.workoutsHistoryAll],
         )
         .map((data) {
       if (data is List) {

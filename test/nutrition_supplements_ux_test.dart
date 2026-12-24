@@ -45,6 +45,35 @@ class _RecordingNutritionApiClient extends Fake implements ApiClient {
   }
 
   @override
+  Stream<SwrSnapshot<dynamic>> getSWRWithMeta(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    required int ttlSeconds,
+    List<String> groups = const [],
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+    bool pinned = false,
+    Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
+  }) async* {
+    final data = await get(
+      endpoint,
+      queryParams: queryParams,
+      context: context,
+      timeout: timeout,
+    );
+    yield SwrSnapshot<dynamic>(
+      data: data,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+    );
+  }
+
+  @override
+  Future<void> invalidateCacheGroups(Iterable<String> groups) async {}
+
+  @override
   Future<dynamic> post(
     String endpoint,
     dynamic data, {

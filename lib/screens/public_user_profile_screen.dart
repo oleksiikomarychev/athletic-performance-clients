@@ -20,6 +20,7 @@ import 'package:workout_app/widgets/coach_rating_display.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/profile_sections.dart';
 import 'package:workout_app/widgets/review_card.dart';
@@ -36,11 +37,48 @@ class PublicUserProfileScreen extends ConsumerWidget {
     this.initialName,
   });
 
+  User? _currentUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _invalidateAll(WidgetRef ref) {
+    ref.invalidate(publicUserProfileSWRMetaProvider(userId));
+    ref.invalidate(publicProfileAggregatesSWRMetaProvider(userId));
+    ref.invalidate(publicActivePlanProvider(userId));
+    ref.invalidate(authorPublicPlansProvider(userId));
+    ref.invalidate(coachReviewsProvider(userId));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profileAsync = ref.watch(publicUserProfileProvider(userId));
-    final aggregatesAsync = ref.watch(publicProfileAggregatesProvider(userId));
+    final profileMetaAsync = ref.watch(publicUserProfileSWRMetaProvider(userId));
+    final aggregatesMetaAsync =
+        ref.watch(publicProfileAggregatesSWRMetaProvider(userId));
     final env = ref.watch(activeTrainingEnvironmentProvider(null));
+
+    final profileSnap = profileMetaAsync.value;
+    final aggregatesSnap = aggregatesMetaAsync.value;
+    final profileOffline = profileSnap?.isOfflineFallback ?? false;
+    final aggregatesOffline = aggregatesSnap?.isOfflineFallback ?? false;
+    final isOfflineFallback = profileOffline || aggregatesOffline;
+    DateTime? offlineSavedAt;
+    if (profileOffline && aggregatesOffline) {
+      final pSaved = profileSnap?.savedAt;
+      final aSaved = aggregatesSnap?.savedAt;
+      if (pSaved != null && aSaved != null) {
+        offlineSavedAt = pSaved.isBefore(aSaved) ? pSaved : aSaved;
+      } else {
+        offlineSavedAt = pSaved ?? aSaved;
+      }
+    } else if (profileOffline) {
+      offlineSavedAt = profileSnap?.savedAt;
+    } else if (aggregatesOffline) {
+      offlineSavedAt = aggregatesSnap?.savedAt;
+    }
 
     return AssistantChatHost(
       builder: (context, openChat) {
@@ -53,15 +91,13 @@ class PublicUserProfileScreen extends ConsumerWidget {
           ),
           body: InstrumentRefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(publicUserProfileProvider(userId));
-              ref.invalidate(publicProfileAggregatesProvider(userId));
-              ref.invalidate(publicActivePlanProvider(userId));
-              ref.invalidate(authorPublicPlansProvider(userId));
-              ref.invalidate(coachReviewsProvider(userId));
+              _invalidateAll(ref);
               await Future.wait<void>([
-                ref.read(publicUserProfileProvider(userId).future).then((_) {}),
                 ref
-                    .read(publicProfileAggregatesProvider(userId).future)
+                    .read(publicUserProfileSWRMetaProvider(userId).future)
+                    .then((_) {}),
+                ref
+                    .read(publicProfileAggregatesSWRMetaProvider(userId).future)
                     .then((_) {}, onError: (_) {}),
                 ref
                     .read(publicActivePlanProvider(userId).future)
@@ -74,26 +110,32 @@ class PublicUserProfileScreen extends ConsumerWidget {
                     .then((_) {}, onError: (_) {}),
               ]);
             },
-            child: profileAsync.when(
+            child: profileMetaAsync.when(
               skipLoadingOnRefresh: true,
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _buildErrorState(context, ref, error),
-              data: (profile) {
-                final stats = aggregatesAsync.maybeWhen(
-                  data: (value) => value,
+              data: (snapshot) {
+                final profile = snapshot.data;
+                final stats = aggregatesMetaAsync.maybeWhen(
+                  data: (value) => value.data,
                   orElse: () => null,
                 );
                 final trainingHidden =
                     !profile.settings.trainingDataPublic &&
-                    (FirebaseAuth.instance.currentUser?.uid != profile.userId);
+                    (_currentUser()?.uid != profile.userId);
                 return _buildContent(
                   context,
                   ref,
                   profile,
                   stats,
-                  aggregatesLoading: aggregatesAsync.isLoading,
+                  aggregatesLoading: aggregatesMetaAsync.isLoading,
                   trainingHidden: trainingHidden,
+                  isOfflineFallback: isOfflineFallback,
+                  offlineSavedAt: offlineSavedAt,
+                  isOfflineRetrying:
+                      profileMetaAsync.isRefreshing ||
+                      aggregatesMetaAsync.isRefreshing,
                 );
               },
             ),
@@ -133,10 +175,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
               label: AppLocalizations.of(context).retry,
               icon: Icons.refresh,
               variant: InstrumentActionVariant.primary,
-              onPressed: () {
-                ref.invalidate(publicUserProfileProvider(userId));
-                ref.invalidate(publicProfileAggregatesProvider(userId));
-              },
+              onPressed: () => _invalidateAll(ref),
             ),
           ],
         ),
@@ -151,8 +190,11 @@ class PublicUserProfileScreen extends ConsumerWidget {
     UserStats? stats, {
     required bool aggregatesLoading,
     required bool trainingHidden,
+    required bool isOfflineFallback,
+    required DateTime? offlineSavedAt,
+    required bool isOfflineRetrying,
   }) {
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = _currentUser();
     final isSelf = currentUser != null && currentUser.uid == profile.userId;
     final coaching = profile.coaching;
     final canRequestCoaching = !isSelf && coaching != null && coaching.enabled;
@@ -176,6 +218,21 @@ class PublicUserProfileScreen extends ConsumerWidget {
         AmbientScaffoldShell.bottomContentInset(context),
       ),
       children: [
+        if (isOfflineFallback)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OfflineSnapshotPill(
+                  savedAt: offlineSavedAt,
+                  busy: isOfflineRetrying,
+                  onRetry: () => _invalidateAll(ref),
+                  margin: EdgeInsets.only(bottom: dims.sectionGap),
+                ),
+              ),
+            ),
+          ),
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -360,7 +417,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     UserProfile profile,
   ) async {
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = _currentUser();
     if (currentUser == null) return;
     try {
       final messaging = ref.read(sl.messagingServiceProvider);
@@ -460,7 +517,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
   ) {
     final reviewsAsync = ref.watch(coachReviewsProvider(profile.userId));
     final coaching = profile.coaching;
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = _currentUser();
     final isSelf = currentUser != null && currentUser.uid == profile.userId;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -540,7 +597,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     UserProfile profile,
   ) async {
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = _currentUser();
     if (currentUser == null) return;
 
     try {
@@ -592,7 +649,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
               rating: rating,
             );
             ref.invalidate(coachReviewsProvider(profile.userId));
-            ref.invalidate(publicUserProfileProvider(profile.userId));
+            ref.invalidate(publicUserProfileSWRMetaProvider(profile.userId));
           },
         ),
       );

@@ -6178,4 +6178,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSignalBright => 'BRIGHT';
+
+  @override
+  String offlineSnapshotLabel(String time) {
+    return 'Offline snapshot · $time';
+  }
+
+  @override
+  String get offlineSnapshotNoTime => 'Offline snapshot';
+
+  @override
+  String get offlineSnapshotRetryTooltip => 'Retry';
+
+  @override
+  String get settingsProfileOfflineInline => 'Profile unavailable offline';
 }

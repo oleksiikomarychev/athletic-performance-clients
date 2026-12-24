@@ -36,6 +36,20 @@ class _FakeMacroService extends MacroService {
       rule: MacroRule.empty(),
     ),
   ];
+
+  @override
+  Stream<SwrSnapshot<List<PlanMacro>>> listMacrosSWRWithMeta(
+    int calendarPlanId, {
+    int ttlSeconds = 600,
+  }) async* {
+    final macros = await listMacros(calendarPlanId);
+    yield SwrSnapshot<List<PlanMacro>>(
+      data: macros,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+    );
+  }
 }
 
 Widget _wrap320At2x(
@@ -338,7 +352,9 @@ void main() {
           _wrap320At2x(
             const NutritionPlanActive(),
             overrides: [
-              activeAppliedPlanProvider.overrideWith((ref) => null),
+              activeAppliedPlanSWRProvider.overrideWith(
+                (ref) => Stream.value(null),
+              ),
             ],
           ),
         );

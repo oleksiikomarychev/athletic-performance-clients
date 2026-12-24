@@ -1,4 +1,5 @@
 import '../config/api_config.dart';
+import '../config/cache_groups.dart';
 import '../models/user_profile.dart';
 import '../models/user_summary.dart';
 import 'api_client.dart';
@@ -9,18 +10,96 @@ class ProfileService extends BaseApiService {
 
   ProfileService(this.apiClient) : super(apiClient);
 
+  UserProfile _parseProfile(dynamic response) {
+    if (response is Map<String, dynamic>) {
+      return UserProfile.fromJson(response);
+    }
+    if (response is Map) {
+      return UserProfile.fromJson(Map<String, dynamic>.from(response));
+    }
+    throw Exception('Unexpected profile response: $response');
+  }
+
+  Map<String, dynamic>? _parsePublicActivePlan(dynamic response) {
+    if (response is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(response);
+    }
+    if (response is Map) {
+      return Map<String, dynamic>.from(response);
+    }
+    return null;
+  }
+
+  Map<String, String> _authorPublicPlansQuery({
+    required int limit,
+    required int offset,
+  }) => <String, String>{
+    'limit': '$limit',
+    'offset': '$offset',
+  };
+
+  List<AuthorPublicPlanItem> _parseAuthorPublicPlans(dynamic response) {
+    if (response is Map) {
+      final items = response['items'] as List<dynamic>? ?? const [];
+      return items
+          .whereType<Map>()
+          .map(
+            (e) => AuthorPublicPlanItem.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .toList();
+    }
+    return const [];
+  }
+
   Future<UserProfile> fetchProfile() async {
     try {
       final response = await apiClient.get(
         ApiConfig.profileMeEndpoint,
         context: 'ProfileService.fetchProfile',
       );
-      if (response is Map<String, dynamic>) {
-        return UserProfile.fromJson(response);
-      }
-      throw Exception('Unexpected profile response: $response');
+      return _parseProfile(response);
     } catch (e, st) {
       handleError('Failed to fetch profile', e, st);
+    }
+  }
+
+  Stream<SwrSnapshot<UserProfile>> fetchProfileSWRWithMeta({
+    int ttlSeconds = 900,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in apiClient.getSWRWithMeta(
+      ApiConfig.profileMeEndpoint,
+      context: 'ProfileService.fetchProfileSWR',
+      ttlSeconds: ttlSeconds,
+      groups: const [CacheGroups.userProfile],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+      pinned: true,
+    )) {
+      yield SwrSnapshot<UserProfile>(
+        data: _parseProfile(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  Stream<UserProfile> fetchProfileSWR({
+    int ttlSeconds = 900,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in fetchProfileSWRWithMeta(
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 
@@ -30,12 +109,52 @@ class ProfileService extends BaseApiService {
         ApiConfig.profileByIdEndpoint(userId),
         context: 'ProfileService.fetchProfileById',
       );
-      if (response is Map<String, dynamic>) {
-        return UserProfile.fromJson(response);
-      }
-      throw Exception('Unexpected profile response: $response');
+      return _parseProfile(response);
     } catch (e, st) {
       handleError('Failed to fetch profile by id', e, st);
+    }
+  }
+
+  Stream<SwrSnapshot<UserProfile>> fetchProfileByIdSWRWithMeta(
+    String userId, {
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in apiClient.getSWRWithMeta(
+      ApiConfig.profileByIdEndpoint(userId),
+      context: 'ProfileService.fetchProfileByIdSWR',
+      ttlSeconds: ttlSeconds,
+      groups: [CacheGroups.publicProfile(userId)],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+      pinned: false,
+    )) {
+      yield SwrSnapshot<UserProfile>(
+        data: _parseProfile(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  Stream<UserProfile> fetchProfileByIdSWR(
+    String userId, {
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in fetchProfileByIdSWRWithMeta(
+      userId,
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 
@@ -63,7 +182,13 @@ class ProfileService extends BaseApiService {
         context: 'ProfileService.updateCoachingProfile',
       );
       if (response is Map<String, dynamic>) {
-        return UserProfile.fromJson(response);
+        final profile = UserProfile.fromJson(response);
+        await apiClient.invalidateCacheGroups([
+          CacheGroups.userProfile,
+          if (profile.userId.isNotEmpty)
+            CacheGroups.publicProfile(profile.userId),
+        ]);
+        return profile;
       }
       throw Exception('Unexpected coaching profile update response: $response');
     } catch (e, st) {
@@ -112,7 +237,13 @@ class ProfileService extends BaseApiService {
         context: 'ProfileService.updateProfile',
       );
       if (response is Map<String, dynamic>) {
-        return UserProfile.fromJson(response);
+        final profile = UserProfile.fromJson(response);
+        await apiClient.invalidateCacheGroups([
+          CacheGroups.userProfile,
+          if (profile.userId.isNotEmpty)
+            CacheGroups.publicProfile(profile.userId),
+        ]);
+        return profile;
       }
       throw Exception('Unexpected profile update response: $response');
     } catch (e, st) {
@@ -145,7 +276,9 @@ class ProfileService extends BaseApiService {
         context: 'ProfileService.updateSettings',
       );
       if (response is Map<String, dynamic>) {
-        return UserSettings.fromJson(response);
+        final settings = UserSettings.fromJson(response);
+        await apiClient.invalidateCacheGroups(const [CacheGroups.userProfile]);
+        return settings;
       }
       throw Exception('Unexpected settings update response: $response');
     } catch (e, st) {
@@ -159,15 +292,80 @@ class ProfileService extends BaseApiService {
         ApiConfig.publicActivePlanEndpoint(userId),
         context: 'ProfileService.fetchPublicActivePlan',
       );
-      if (response is Map<String, dynamic>) {
-        return Map<String, dynamic>.from(response);
-      }
-      return null;
+      return _parsePublicActivePlan(response);
     } on ApiException catch (e) {
       if (e.statusCode == 403 || e.statusCode == 404) {
         return null;
       }
       rethrow;
+    }
+  }
+
+  Stream<SwrSnapshot<Map<String, dynamic>?>> fetchPublicActivePlanSWRWithMeta(
+    String userId, {
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    try {
+      await for (final snapshot in apiClient.getSWRWithMeta(
+        ApiConfig.publicActivePlanEndpoint(userId),
+        context: 'ProfileService.fetchPublicActivePlanSWR',
+        ttlSeconds: ttlSeconds,
+        groups: [CacheGroups.publicProfile(userId)],
+        emitExpired: emitExpired,
+        skipNetworkIfFresh: skipNetworkIfFresh,
+        pinned: false,
+      )) {
+        final err = snapshot.lastError;
+        if (snapshot.isOfflineFallback &&
+            err is ApiException &&
+            (err.statusCode == 403 || err.statusCode == 404)) {
+          yield const SwrSnapshot<Map<String, dynamic>?>(
+            data: null,
+            fromCache: false,
+            isExpired: false,
+            isOfflineFallback: false,
+          );
+          continue;
+        }
+        yield SwrSnapshot<Map<String, dynamic>?>(
+          data: _parsePublicActivePlan(snapshot.data),
+          fromCache: snapshot.fromCache,
+          isExpired: snapshot.isExpired,
+          isOfflineFallback: snapshot.isOfflineFallback,
+          savedAt: snapshot.savedAt,
+          lastError: snapshot.lastError,
+        );
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 403 || e.statusCode == 404) {
+        yield const SwrSnapshot<Map<String, dynamic>?>(
+          data: null,
+          fromCache: false,
+          isExpired: false,
+          isOfflineFallback: false,
+        );
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  Stream<Map<String, dynamic>?> fetchPublicActivePlanSWR(
+    String userId, {
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in fetchPublicActivePlanSWRWithMeta(
+      userId,
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 
@@ -205,22 +403,91 @@ class ProfileService extends BaseApiService {
     try {
       final response = await apiClient.get(
         ApiConfig.authorPublicPlansEndpoint(authorUserId),
-        queryParams: {'limit': '$limit', 'offset': '$offset'},
+        queryParams: _authorPublicPlansQuery(limit: limit, offset: offset),
         context: 'ProfileService.fetchAuthorPublicPlans',
       );
-      if (response is Map<String, dynamic>) {
-        final items = response['items'] as List<dynamic>? ?? const [];
-        return items
-            .whereType<Map<String, dynamic>>()
-            .map(AuthorPublicPlanItem.fromJson)
-            .toList();
-      }
-      return const [];
+      return _parseAuthorPublicPlans(response);
     } on ApiException catch (e) {
       if (e.statusCode == 404) {
         return const [];
       }
       rethrow;
+    }
+  }
+
+  Stream<SwrSnapshot<List<AuthorPublicPlanItem>>>
+  fetchAuthorPublicPlansSWRWithMeta(
+    String authorUserId, {
+    int limit = 20,
+    int offset = 0,
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    try {
+      await for (final snapshot in apiClient.getSWRWithMeta(
+        ApiConfig.authorPublicPlansEndpoint(authorUserId),
+        queryParams: _authorPublicPlansQuery(limit: limit, offset: offset),
+        context: 'ProfileService.fetchAuthorPublicPlansSWR',
+        ttlSeconds: ttlSeconds,
+        groups: [CacheGroups.publicProfile(authorUserId)],
+        emitExpired: emitExpired,
+        skipNetworkIfFresh: skipNetworkIfFresh,
+        pinned: false,
+      )) {
+        final err = snapshot.lastError;
+        if (snapshot.isOfflineFallback &&
+            err is ApiException &&
+            err.statusCode == 404) {
+          yield const SwrSnapshot<List<AuthorPublicPlanItem>>(
+            data: [],
+            fromCache: false,
+            isExpired: false,
+            isOfflineFallback: false,
+          );
+          continue;
+        }
+        yield SwrSnapshot<List<AuthorPublicPlanItem>>(
+          data: _parseAuthorPublicPlans(snapshot.data),
+          fromCache: snapshot.fromCache,
+          isExpired: snapshot.isExpired,
+          isOfflineFallback: snapshot.isOfflineFallback,
+          savedAt: snapshot.savedAt,
+          lastError: snapshot.lastError,
+        );
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        yield const SwrSnapshot<List<AuthorPublicPlanItem>>(
+          data: [],
+          fromCache: false,
+          isExpired: false,
+          isOfflineFallback: false,
+        );
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  Stream<List<AuthorPublicPlanItem>> fetchAuthorPublicPlansSWR(
+    String authorUserId, {
+    int limit = 20,
+    int offset = 0,
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in fetchAuthorPublicPlansSWRWithMeta(
+      authorUserId,
+      limit: limit,
+      offset: offset,
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 

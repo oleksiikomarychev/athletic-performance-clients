@@ -22,6 +22,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
 
@@ -43,7 +44,7 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
       if (_trackedOpen || !mounted) return;
       _trackedOpen = true;
       final profileAsync = ref.read(userProfileProvider);
-      final profile = profileAsync.value;
+      final profile = profileAsync.valueOrNull;
       await UserAnalyticsService.instance.trackScreenOpen(
         'settings_general',
         properties: {
@@ -97,705 +98,830 @@ class _SettingsGeneralScreenState extends ConsumerState<SettingsGeneralScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final profileAsync = ref.watch(userProfileProvider);
+    final profileMetaAsync = ref.watch(userProfileSWRMetaProvider);
+    final profile = profileAsync.valueOrNull;
+    final offlineSnapshot =
+        profileMetaAsync.valueOrNull?.isOfflineFallback == true
+            ? profileMetaAsync.valueOrNull
+            : null;
     final themeMode = ref.watch(appThemeModeProvider);
     final density = ref.watch(appUiDensityProvider);
     final sectionPrefs = ref.watch(profileScreenSectionsProvider);
     final languageCode = ref.watch(appLocaleProvider)?.languageCode;
 
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
 
     final topInset = AmbientScaffoldShell.topContentInset(context);
     final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
 
+    final timezone = profile?.settings.timezone ?? '';
+    final coaching = profile?.coaching;
+    final coachingEnabled = coaching?.enabled ?? false;
+    final eligibleForCoaching = profile?.coachingEligibility?.eligible ?? false;
+
+    void retryProfile() {
+      ref.invalidate(userProfileSWRMetaProvider);
+      ref.invalidate(userProfileProvider);
+    }
+
+    Future<void> setLanguage(String? code) async {
+      final ctrl = ref.read(appLocaleProvider.notifier);
+      if (code == null) {
+        await ctrl.setSystemLocale();
+      } else {
+        await ctrl.setLocaleCode(code);
+      }
+      if (profile == null) return;
+      try {
+        final svc = ref.read(sl.profileServiceProvider);
+        await svc.updateSettings(locale: code);
+        retryProfile();
+      } catch (_) {
+        _showStatusSnack(
+          l10n.settingsProfileOfflineInline,
+          accentColor: instrument.moderateEffortColor,
+        );
+      }
+    }
+
+    Future<void> setCoachingEnabled(bool value) async {
+      if (profile == null) return;
+      await UserAnalyticsService.instance.trackUserAction(
+        'coaching_status_change',
+        properties: {
+          'action': value ? 'enable' : 'disable',
+          'previous_status': coachingEnabled ? 'enabled' : 'disabled',
+          'new_status': value ? 'enabled' : 'disabled',
+          'screen': 'settings_general',
+        },
+      );
+
+      try {
+        final svc = ref.read(sl.profileServiceProvider);
+        await svc.updateCoachingProfile(enabled: value);
+        await UserAnalyticsService.instance.setUserProperties({
+          'is_coach_enabled': value,
+        });
+        retryProfile();
+        _showStatusSnack(
+          value ? l10n.settingsCoachingEnabled : l10n.coachingDisabled,
+        );
+      } catch (e) {
+        _showStatusSnack(
+          l10n.settingsFailedUpdateCoaching(e.toString()),
+          accentColor: instrument.peakEffortColor,
+        );
+      }
+    }
+
+    Future<void> showCoachingSettingsDialog() async {
+      final currentProfile = profile;
+      if (currentProfile == null) return;
+      await UserAnalyticsService.instance.trackUserAction(
+        'coaching_settings_open',
+        properties: {
+          'screen': 'settings_general',
+          'action': 'open_settings_dialog',
+          'coaching_enabled': coachingEnabled,
+        },
+      );
+
+      if (!context.mounted) return;
+      final formKey = GlobalKey<_CoachingSettingsDialogFormState>();
+      final draft = await showInstrumentDialog<_CoachingDraft>(
+        context: context,
+        eyebrow: l10n.settingsCoachProfileEyebrow,
+        title: l10n.coachingSettingsButton,
+        content: _CoachingSettingsDialogForm(
+          key: formKey,
+          initialEnabled: coaching?.enabled ?? false,
+          initialTagline: coaching?.tagline ?? '',
+          initialDescription: coaching?.description ?? '',
+          initialSpecializations: coaching?.specializations ?? const [],
+          initialLanguages: coaching?.languages ?? const [],
+          initialRateText: coaching?.ratePlan?.amountMinor != null
+              ? (coaching!.ratePlan!.amountMinor! / 100).toStringAsFixed(0)
+              : '',
+        ),
+        actionsBuilder: (ctx) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(null),
+          ),
+          InstrumentActionButton(
+            label: l10n.save,
+            variant: InstrumentActionVariant.primary,
+            onPressed: () => Navigator.of(ctx).pop(
+              formKey.currentState?.buildDraft(),
+            ),
+          ),
+        ],
+      );
+
+      if (draft == null) return;
+
+      int? parseAmount(String text) {
+        if (text.trim().isEmpty) return null;
+        final value = double.tryParse(text.trim());
+        if (value == null) return null;
+        return (value * 100).round();
+      }
+
+      final svc = ref.read(sl.profileServiceProvider);
+
+      try {
+        await UserAnalyticsService.instance.trackUserAction(
+          'coaching_profile_update',
+          properties: {
+            'screen': 'settings_general',
+            'action': 'save_coaching_settings',
+            'enabled': draft.enabled,
+            'has_tagline': draft.tagline.isNotEmpty,
+            'has_description': draft.description.isNotEmpty,
+            'has_specializations': draft.specializations.isNotEmpty,
+            'has_languages': draft.languages.isNotEmpty,
+            'has_rate_plan': draft.rateAmountText.isNotEmpty,
+          },
+        );
+
+        await svc.updateCoachingProfile(
+          enabled: draft.enabled,
+          tagline: draft.tagline,
+          description: draft.description,
+          specializations: draft.specializations,
+          languages: draft.languages,
+          ratePlan: draft.rateAmountText.isNotEmpty
+              ? CoachingRatePlan(
+                  amountMinor: parseAmount(draft.rateAmountText),
+                )
+              : null,
+        );
+        retryProfile();
+
+        final currentCoaching = currentProfile.coaching;
+        final wasPreviouslyEnabled = currentCoaching?.enabled ?? false;
+        final hasCompleteProfile = draft.tagline.isNotEmpty &&
+            draft.description.isNotEmpty &&
+            draft.specializations.isNotEmpty;
+
+        if (!wasPreviouslyEnabled && draft.enabled && hasCompleteProfile) {
+          await UserAnalyticsService.instance.trackCoachProfilePublished(
+            properties: {
+              'has_tagline': draft.tagline.isNotEmpty,
+              'has_description': draft.description.isNotEmpty,
+              'has_specializations': draft.specializations.isNotEmpty,
+              'has_languages': draft.languages.isNotEmpty,
+              'has_rate_plan': draft.rateAmountText.isNotEmpty,
+              'profile_completion_score': _calculateProfileCompletionScore(
+                draft.tagline,
+                draft.description,
+                draft.specializations,
+                draft.languages,
+                draft.rateAmountText.isNotEmpty ? 'per_month' : null,
+              ),
+            },
+          );
+        }
+        await UserAnalyticsService.instance.setUserProperties({
+          'is_coach_enabled': draft.enabled,
+        });
+
+        _showStatusSnack(l10n.settingsCoachingProfileUpdated);
+      } catch (e) {
+        final message = e is ApiException
+            ? e.message
+            : l10n.settingsFailedUpdateCoachingProfile(e.toString());
+        _showStatusSnack(
+          message,
+          accentColor: instrument.peakEffortColor,
+        );
+      }
+    }
+
+    Future<void> setTimezone(String? value) async {
+      if (profile == null) return;
+      try {
+        final svc = ref.read(sl.profileServiceProvider);
+        final trimmed = (value ?? '').trim();
+        await svc.updateSettings(
+          timezone: trimmed.isEmpty ? null : trimmed,
+        );
+        retryProfile();
+      } catch (_) {
+        _showStatusSnack(
+          l10n.settingsProfileOfflineInline,
+          accentColor: instrument.moderateEffortColor,
+        );
+      }
+    }
+
+    Future<void> setPublicProfile(bool value) async {
+      if (profile == null) return;
+      try {
+        final svc = ref.read(sl.profileServiceProvider);
+        await svc.updateProfile(isPublic: value);
+        retryProfile();
+      } catch (_) {
+        _showStatusSnack(
+          l10n.settingsProfileOfflineInline,
+          accentColor: instrument.moderateEffortColor,
+        );
+      }
+    }
+
+    Future<void> setTrainingDataPublic(bool value) async {
+      if (profile == null) return;
+      try {
+        final svc = ref.read(sl.profileServiceProvider);
+        await svc.updateSettings(trainingDataPublic: value);
+        retryProfile();
+      } catch (e) {
+        _showStatusSnack(
+          l10n.settingsFailedUpdateTrainingVisibility(e.toString()),
+          accentColor: instrument.peakEffortColor,
+        );
+      }
+    }
+
+    String languageSubtitle() {
+      if (languageCode == null) return l10n.languageSystem;
+      switch (languageCode) {
+        case 'en':
+          return l10n.languageEnglish;
+        case 'uk':
+          return l10n.languageUkrainian;
+        default:
+          return languageCode;
+      }
+    }
+
+    String themeSubtitle() {
+      switch (themeMode) {
+        case ThemeMode.system:
+          return 'System';
+        case ThemeMode.light:
+          return 'Light';
+        case ThemeMode.dark:
+          return 'Dark';
+      }
+    }
+
+    Future<void> pickThemeMode() async {
+      final selected = await showInstrumentBottomSheet<ThemeMode>(
+        context: context,
+        eyebrow: l10n.appearanceEyebrow,
+        title: l10n.settingsThemeMode,
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SheetOptionRow(
+              label: l10n.settingsThemeSystem,
+              selected: themeMode == ThemeMode.system,
+              onTap: () => Navigator.of(ctx).pop(ThemeMode.system),
+            ),
+            _SheetHairline(),
+            _SheetOptionRow(
+              label: l10n.settingsThemeLight,
+              selected: themeMode == ThemeMode.light,
+              onTap: () => Navigator.of(ctx).pop(ThemeMode.light),
+            ),
+            _SheetHairline(),
+            _SheetOptionRow(
+              label: l10n.settingsThemeDark,
+              selected: themeMode == ThemeMode.dark,
+              onTap: () => Navigator.of(ctx).pop(ThemeMode.dark),
+            ),
+          ],
+        ),
+      );
+      if (selected == null) return;
+      await ref.read(appThemeModeProvider.notifier).setThemeMode(selected);
+    }
+
+    Future<void> pickDensity() async {
+      final selected = await showInstrumentBottomSheet<UiDensity>(
+        context: context,
+        eyebrow: l10n.layoutScaleEyebrow,
+        title: l10n.settingsInterfaceSize,
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SheetOptionRow(
+              label: l10n.settingsDensityCompact,
+              subtitle: l10n.settingsDensityCompactSubtitle,
+              selected: density == UiDensity.compact,
+              onTap: () => Navigator.of(ctx).pop(UiDensity.compact),
+            ),
+            _SheetHairline(),
+            _SheetOptionRow(
+              label: l10n.settingsDensityComfortable,
+              subtitle: l10n.settingsDensityComfortableSubtitle,
+              selected: density == UiDensity.comfortable,
+              onTap: () => Navigator.of(ctx).pop(UiDensity.comfortable),
+            ),
+          ],
+        ),
+      );
+      if (selected != null) {
+        await ref.read(appUiDensityProvider.notifier).setDensity(selected);
+      }
+    }
+
+    Future<void> pickLanguage() async {
+      final selected = await showInstrumentBottomSheet<({String? code})>(
+        context: context,
+        eyebrow: l10n.settingsLocalizationEyebrow,
+        title: l10n.language,
+        builder: (ctx) {
+          final current = languageCode;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _SheetOptionRow(
+                label: l10n.languageSystem,
+                selected: current == null,
+                onTap: () => Navigator.of(ctx).pop((code: null)),
+              ),
+              _SheetHairline(),
+              _SheetOptionRow(
+                label: l10n.languageEnglish,
+                selected: current == 'en',
+                onTap: () => Navigator.of(ctx).pop((code: 'en')),
+              ),
+              _SheetHairline(),
+              _SheetOptionRow(
+                label: l10n.languageUkrainian,
+                selected: current == 'uk',
+                onTap: () => Navigator.of(ctx).pop((code: 'uk')),
+              ),
+            ],
+          );
+        },
+      );
+      if (selected == null || selected.code == languageCode) return;
+      await setLanguage(selected.code);
+    }
+
+    Future<void> editTimezone() async {
+      if (profile == null) return;
+      final formKey = GlobalKey<_TimezoneDialogFormState>();
+      final result = await showInstrumentDialog<String?>(
+        context: context,
+        eyebrow: l10n.settingsRegionClockEyebrow,
+        title: l10n.timezone,
+        content: _TimezoneDialogForm(
+          key: formKey,
+          initialTimezone: timezone,
+        ),
+        actionsBuilder: (ctx) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(null),
+          ),
+          InstrumentActionButton(
+            label: l10n.save,
+            variant: InstrumentActionVariant.primary,
+            onPressed: () => Navigator.of(ctx).pop(formKey.currentState?.value),
+          ),
+        ],
+      );
+      if (result == null) return;
+      await setTimezone(result);
+    }
+
+    Future<void> signOut() async {
+      final ok = await showInstrumentDialog<bool>(
+        context: context,
+        eyebrow: l10n.sessionAccessEyebrow,
+        title: l10n.signOutAction,
+        message: l10n.signOutConfirmBody,
+        actionsBuilder: (ctx) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          InstrumentActionButton(
+            label: l10n.signOutAction,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      );
+      if (ok != true) return;
+      await AuthService().signOut();
+    }
+
+    Future<void> deleteAccount() async {
+      final ok = await showInstrumentDialog<bool>(
+        context: context,
+        eyebrow: l10n.irreversibleActionEyebrow,
+        title: l10n.settingsDeleteAccountTitle,
+        message: l10n.deleteAccountConfirmMessage,
+        accentColor: instrument.peakEffortColor,
+        actionsBuilder: (ctx) => [
+          InstrumentActionButton(
+            label: l10n.cancel,
+            variant: InstrumentActionVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          InstrumentActionButton(
+            label: l10n.delete,
+            variant: InstrumentActionVariant.destructive,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      );
+      if (ok != true) return;
+
+      try {
+        final svc = ref.read(sl.accountServiceProvider);
+        await svc.purgeAccount();
+        await AuthService().signOut();
+        _showStatusSnack(l10n.settingsAccountDeletionScheduled);
+      } catch (e) {
+        _showStatusSnack(
+          l10n.settingsFailedDeleteAccount(e.toString()),
+          accentColor: instrument.peakEffortColor,
+        );
+      }
+    }
+
+    Widget? profileStatusWidget;
+    if (profile != null) {
+      if (offlineSnapshot != null) {
+        profileStatusWidget = Align(
+          alignment: Alignment.centerLeft,
+          child: OfflineSnapshotPill(
+            savedAt: offlineSnapshot.savedAt,
+            busy: profileMetaAsync.isRefreshing,
+            onRetry: retryProfile,
+          ),
+        );
+      }
+    } else if (profileAsync.hasError || profileMetaAsync.hasError) {
+      profileStatusWidget = _ProfileOfflineNotice(
+        busy: profileAsync.isRefreshing || profileMetaAsync.isRefreshing,
+        onRetry: retryProfile,
+      );
+    } else if (profileAsync.isLoading) {
+      profileStatusWidget = const _ProfileLoadingInline();
+    }
+
     return AmbientScaffoldShell(
       appBar: PrimaryAppBar.detail(title: l10n.settingsGeneralTitle),
       body: ResponsiveContainer(
         maxWidth: Breakpoints.maxContentWidthNarrow,
-        child: profileAsync.when(
-          loading: () => Padding(
-            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
-            child: Center(
-              child: CircularProgressIndicator(
-                color: instrument.workingAura,
-                strokeWidth: 2.5,
-              ),
-            ),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            topInset + 8,
+            16,
+            bottomInset + 24,
           ),
-          error: (e, _) => Padding(
-            padding: EdgeInsets.fromLTRB(16, topInset + 16, 16, bottomInset + 24),
-            child: Center(
-              child: InstrumentSurface(
-                tier: GlassTier.card,
-                padding: const EdgeInsets.all(18),
-                accentColor: instrument.peakEffortColor,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.profileLoadErrorEyebrow,
-                      style: InstrumentTheme.microLabel(
-                        context,
-                        color: instrument.peakEffortColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.failedToLoadProfile('$e'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    InstrumentActionButton(
-                      label: l10n.retry,
-                      icon: Icons.refresh_rounded,
-                      variant: InstrumentActionVariant.secondary,
-                      onPressed: () => ref.invalidate(userProfileProvider),
-                    ),
-                  ],
+          children: [
+            CanvasPillStrip(
+              padding: EdgeInsets.zero,
+              items: [
+                CanvasPillItem(
+                  label: l10n.settingsThemeSystem,
+                  icon: Icons.brightness_auto_outlined,
+                  selected: themeMode == ThemeMode.system,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.system),
                 ),
-              ),
-            ),
-          ),
-          data: (profile) {
-            final timezone = profile.settings.timezone ?? '';
-            final coaching = profile.coaching;
-            final coachingEnabled = coaching?.enabled ?? false;
-            final eligibleForCoaching =
-                profile.coachingEligibility?.eligible ?? false;
-
-            Future<void> setLanguage(String? code) async {
-              final ctrl = ref.read(appLocaleProvider.notifier);
-              final svc = ref.read(sl.profileServiceProvider);
-              if (code == null) {
-                await ctrl.setSystemLocale();
-                await svc.updateSettings(locale: null);
-              } else {
-                await ctrl.setLocaleCode(code);
-                await svc.updateSettings(locale: code);
-              }
-              ref.invalidate(userProfileProvider);
-            }
-
-            Future<void> setCoachingEnabled(bool value) async {
-              await UserAnalyticsService.instance.trackUserAction(
-                'coaching_status_change',
-                properties: {
-                  'action': value ? 'enable' : 'disable',
-                  'previous_status': coachingEnabled ? 'enabled' : 'disabled',
-                  'new_status': value ? 'enabled' : 'disabled',
-                  'screen': 'settings_general',
-                },
-              );
-
-              try {
-                final svc = ref.read(sl.profileServiceProvider);
-                await svc.updateCoachingProfile(enabled: value);
-                await UserAnalyticsService.instance.setUserProperties({
-                  'is_coach_enabled': value,
-                });
-                ref.invalidate(userProfileProvider);
-                _showStatusSnack(
-                  value ? l10n.settingsCoachingEnabled : l10n.coachingDisabled,
-                );
-              } catch (e) {
-                _showStatusSnack(
-                  l10n.settingsFailedUpdateCoaching(e.toString()),
-                  accentColor: instrument.peakEffortColor,
-                );
-              }
-            }
-
-            Future<void> showCoachingSettingsDialog() async {
-              await UserAnalyticsService.instance.trackUserAction(
-                'coaching_settings_open',
-                properties: {
-                  'screen': 'settings_general',
-                  'action': 'open_settings_dialog',
-                  'coaching_enabled': coachingEnabled,
-                },
-              );
-
-              if (!context.mounted) return;
-              final formKey = GlobalKey<_CoachingSettingsDialogFormState>();
-              final draft = await showInstrumentDialog<_CoachingDraft>(
-                context: context,
-                eyebrow: l10n.settingsCoachProfileEyebrow,
-                title: l10n.coachingSettingsButton,
-                content: _CoachingSettingsDialogForm(
-                  key: formKey,
-                  initialEnabled: coaching?.enabled ?? false,
-                  initialTagline: coaching?.tagline ?? '',
-                  initialDescription: coaching?.description ?? '',
-                  initialSpecializations: coaching?.specializations ?? const [],
-                  initialLanguages: coaching?.languages ?? const [],
-                  initialRateText: coaching?.ratePlan?.amountMinor != null
-                      ? (coaching!.ratePlan!.amountMinor! / 100)
-                          .toStringAsFixed(0)
-                      : '',
+                CanvasPillItem(
+                  label: l10n.settingsThemeLight,
+                  icon: Icons.light_mode_outlined,
+                  selected: themeMode == ThemeMode.light,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.light),
                 ),
-                actionsBuilder: (ctx) => [
-                  InstrumentActionButton(
-                    label: l10n.cancel,
-                    variant: InstrumentActionVariant.secondary,
-                    onPressed: () => Navigator.of(ctx).pop(null),
-                  ),
-                  InstrumentActionButton(
-                    label: l10n.save,
-                    variant: InstrumentActionVariant.primary,
-                    onPressed: () => Navigator.of(ctx).pop(
-                      formKey.currentState?.buildDraft(),
-                    ),
-                  ),
-                ],
-              );
-
-              if (draft == null) return;
-
-              int? parseAmount(String text) {
-                if (text.trim().isEmpty) return null;
-                final value = double.tryParse(text.trim());
-                if (value == null) return null;
-                return (value * 100).round();
-              }
-
-              final svc = ref.read(sl.profileServiceProvider);
-
-              try {
-                await UserAnalyticsService.instance.trackUserAction(
-                  'coaching_profile_update',
-                  properties: {
-                    'screen': 'settings_general',
-                    'action': 'save_coaching_settings',
-                    'enabled': draft.enabled,
-                    'has_tagline': draft.tagline.isNotEmpty,
-                    'has_description': draft.description.isNotEmpty,
-                    'has_specializations': draft.specializations.isNotEmpty,
-                    'has_languages': draft.languages.isNotEmpty,
-                    'has_rate_plan': draft.rateAmountText.isNotEmpty,
-                  },
-                );
-
-                await svc.updateCoachingProfile(
-                  enabled: draft.enabled,
-                  tagline: draft.tagline,
-                  description: draft.description,
-                  specializations: draft.specializations,
-                  languages: draft.languages,
-                  ratePlan: draft.rateAmountText.isNotEmpty
-                      ? CoachingRatePlan(
-                          amountMinor: parseAmount(draft.rateAmountText),
-                        )
-                      : null,
-                );
-                ref.invalidate(userProfileProvider);
-
-                final currentCoaching = profile.coaching;
-                final wasPreviouslyEnabled = currentCoaching?.enabled ?? false;
-                final hasCompleteProfile = draft.tagline.isNotEmpty &&
-                    draft.description.isNotEmpty &&
-                    draft.specializations.isNotEmpty;
-
-                if (!wasPreviouslyEnabled &&
-                    draft.enabled &&
-                    hasCompleteProfile) {
-                  await UserAnalyticsService.instance.trackCoachProfilePublished(
-                    properties: {
-                      'has_tagline': draft.tagline.isNotEmpty,
-                      'has_description': draft.description.isNotEmpty,
-                      'has_specializations': draft.specializations.isNotEmpty,
-                      'has_languages': draft.languages.isNotEmpty,
-                      'has_rate_plan': draft.rateAmountText.isNotEmpty,
-                      'profile_completion_score':
-                          _calculateProfileCompletionScore(
-                        draft.tagline,
-                        draft.description,
-                        draft.specializations,
-                        draft.languages,
-                        draft.rateAmountText.isNotEmpty ? 'per_month' : null,
-                      ),
-                    },
-                  );
-                }
-                await UserAnalyticsService.instance.setUserProperties({
-                  'is_coach_enabled': draft.enabled,
-                });
-
-                _showStatusSnack(l10n.settingsCoachingProfileUpdated);
-              } catch (e) {
-                final message = e is ApiException
-                    ? e.message
-                    : l10n.settingsFailedUpdateCoachingProfile(e.toString());
-                _showStatusSnack(
-                  message,
-                  accentColor: instrument.peakEffortColor,
-                );
-              }
-            }
-
-            Future<void> setTimezone(String? value) async {
-              final svc = ref.read(sl.profileServiceProvider);
-              final trimmed = (value ?? '').trim();
-              await svc.updateSettings(
-                timezone: trimmed.isEmpty ? null : trimmed,
-              );
-              ref.invalidate(userProfileProvider);
-            }
-
-            Future<void> setPublicProfile(bool value) async {
-              final svc = ref.read(sl.profileServiceProvider);
-              await svc.updateProfile(isPublic: value);
-              ref.invalidate(userProfileProvider);
-            }
-
-            Future<void> setTrainingDataPublic(bool value) async {
-              try {
-                final svc = ref.read(sl.profileServiceProvider);
-                await svc.updateSettings(trainingDataPublic: value);
-                ref.invalidate(userProfileProvider);
-              } catch (e) {
-                _showStatusSnack(
-                  l10n.settingsFailedUpdateTrainingVisibility(e.toString()),
-                  accentColor: instrument.peakEffortColor,
-                );
-              }
-            }
-
-            String languageSubtitle() {
-              if (languageCode == null) return l10n.languageSystem;
-              switch (languageCode) {
-                case 'en':
-                  return l10n.languageEnglish;
-                case 'uk':
-                  return l10n.languageUkrainian;
-                default:
-                  return languageCode;
-              }
-            }
-
-            String themeSubtitle() {
-              switch (themeMode) {
-                case ThemeMode.system:
-                  return 'System';
-                case ThemeMode.light:
-                  return 'Light';
-                case ThemeMode.dark:
-                  return 'Dark';
-              }
-            }
-
-            Future<void> pickThemeMode() async {
-              final selected = await showInstrumentBottomSheet<ThemeMode>(
-                context: context,
-                eyebrow: l10n.appearanceEyebrow,
-                title: l10n.settingsThemeMode,
-                builder: (ctx) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SheetOptionRow(
-                      label: l10n.settingsThemeSystem,
-                      selected: themeMode == ThemeMode.system,
-                      onTap: () => Navigator.of(ctx).pop(ThemeMode.system),
-                    ),
-                    _SheetHairline(),
-                    _SheetOptionRow(
-                      label: l10n.settingsThemeLight,
-                      selected: themeMode == ThemeMode.light,
-                      onTap: () => Navigator.of(ctx).pop(ThemeMode.light),
-                    ),
-                    _SheetHairline(),
-                    _SheetOptionRow(
-                      label: l10n.settingsThemeDark,
-                      selected: themeMode == ThemeMode.dark,
-                      onTap: () => Navigator.of(ctx).pop(ThemeMode.dark),
-                    ),
-                  ],
-                ),
-              );
-              if (selected == null) return;
-              await ref.read(appThemeModeProvider.notifier).setThemeMode(
-                    selected,
-                  );
-            }
-
-            Future<void> pickDensity() async {
-              final selected = await showInstrumentBottomSheet<UiDensity>(
-                context: context,
-                eyebrow: l10n.layoutScaleEyebrow,
-                title: l10n.settingsInterfaceSize,
-                builder: (ctx) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SheetOptionRow(
-                      label: l10n.settingsDensityCompact,
-                      subtitle: l10n.settingsDensityCompactSubtitle,
-                      selected: density == UiDensity.compact,
-                      onTap: () => Navigator.of(ctx).pop(UiDensity.compact),
-                    ),
-                    _SheetHairline(),
-                    _SheetOptionRow(
-                      label: l10n.settingsDensityComfortable,
-                      subtitle: l10n.settingsDensityComfortableSubtitle,
-                      selected: density == UiDensity.comfortable,
-                      onTap: () => Navigator.of(ctx).pop(UiDensity.comfortable),
-                    ),
-                  ],
-                ),
-              );
-              if (selected != null) {
-                await ref.read(appUiDensityProvider.notifier).setDensity(
-                      selected,
-                    );
-              }
-            }
-
-            Future<void> pickLanguage() async {
-              final selected =
-                  await showInstrumentBottomSheet<({String? code})>(
-                context: context,
-                eyebrow: l10n.settingsLocalizationEyebrow,
-                title: l10n.language,
-                builder: (ctx) {
-                  final current = languageCode;
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _SheetOptionRow(
-                        label: l10n.languageSystem,
-                        selected: current == null,
-                        onTap: () => Navigator.of(ctx).pop((code: null)),
-                      ),
-                      _SheetHairline(),
-                      _SheetOptionRow(
-                        label: l10n.languageEnglish,
-                        selected: current == 'en',
-                        onTap: () => Navigator.of(ctx).pop((code: 'en')),
-                      ),
-                      _SheetHairline(),
-                      _SheetOptionRow(
-                        label: l10n.languageUkrainian,
-                        selected: current == 'uk',
-                        onTap: () => Navigator.of(ctx).pop((code: 'uk')),
-                      ),
-                    ],
-                  );
-                },
-              );
-              if (selected == null || selected.code == languageCode) return;
-              await setLanguage(selected.code);
-            }
-
-            Future<void> editTimezone() async {
-              final formKey = GlobalKey<_TimezoneDialogFormState>();
-              final result = await showInstrumentDialog<String?>(
-                context: context,
-                eyebrow: l10n.settingsRegionClockEyebrow,
-                title: l10n.timezone,
-                content: _TimezoneDialogForm(
-                  key: formKey,
-                  initialTimezone: timezone,
-                ),
-                actionsBuilder: (ctx) => [
-                  InstrumentActionButton(
-                    label: l10n.cancel,
-                    variant: InstrumentActionVariant.secondary,
-                    onPressed: () => Navigator.of(ctx).pop(null),
-                  ),
-                  InstrumentActionButton(
-                    label: l10n.save,
-                    variant: InstrumentActionVariant.primary,
-                    onPressed: () => Navigator.of(ctx).pop(
-                      formKey.currentState?.value,
-                    ),
-                  ),
-                ],
-              );
-              if (result == null) return;
-              await setTimezone(result);
-            }
-
-            Future<void> signOut() async {
-              final ok = await showInstrumentDialog<bool>(
-                context: context,
-                eyebrow: l10n.sessionAccessEyebrow,
-                title: l10n.signOutAction,
-                message: l10n.signOutConfirmBody,
-                actionsBuilder: (ctx) => [
-                  InstrumentActionButton(
-                    label: l10n.cancel,
-                    variant: InstrumentActionVariant.secondary,
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                  ),
-                  InstrumentActionButton(
-                    label: l10n.signOutAction,
-                    variant: InstrumentActionVariant.secondary,
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                  ),
-                ],
-              );
-              if (ok != true) return;
-              await AuthService().signOut();
-            }
-
-            Future<void> deleteAccount() async {
-              final ok = await showInstrumentDialog<bool>(
-                context: context,
-                eyebrow: l10n.irreversibleActionEyebrow,
-                title: l10n.settingsDeleteAccountTitle,
-                message: l10n.deleteAccountConfirmMessage,
-                accentColor: instrument.peakEffortColor,
-                actionsBuilder: (ctx) => [
-                  InstrumentActionButton(
-                    label: l10n.cancel,
-                    variant: InstrumentActionVariant.secondary,
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                  ),
-                  InstrumentActionButton(
-                    label: l10n.delete,
-                    variant: InstrumentActionVariant.destructive,
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                  ),
-                ],
-              );
-              if (ok != true) return;
-
-              try {
-                final svc = ref.read(sl.accountServiceProvider);
-                await svc.purgeAccount();
-                await AuthService().signOut();
-                _showStatusSnack(l10n.settingsAccountDeletionScheduled);
-              } catch (e) {
-                _showStatusSnack(
-                  l10n.settingsFailedDeleteAccount(e.toString()),
-                  accentColor: instrument.peakEffortColor,
-                );
-              }
-            }
-
-            return ListView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                topInset + 8,
-                16,
-                bottomInset + 24,
-              ),
-              children: [
-                CanvasPillStrip(
-                  padding: EdgeInsets.zero,
-                  items: [
-                    CanvasPillItem(
-                      label: l10n.settingsThemeSystem,
-                      icon: Icons.brightness_auto_outlined,
-                      selected: themeMode == ThemeMode.system,
-                      onTap: () => ref
-                          .read(appThemeModeProvider.notifier)
-                          .setThemeMode(ThemeMode.system),
-                    ),
-                    CanvasPillItem(
-                      label: l10n.settingsThemeLight,
-                      icon: Icons.light_mode_outlined,
-                      selected: themeMode == ThemeMode.light,
-                      onTap: () => ref
-                          .read(appThemeModeProvider.notifier)
-                          .setThemeMode(ThemeMode.light),
-                    ),
-                    CanvasPillItem(
-                      label: l10n.settingsThemeDark,
-                      icon: Icons.dark_mode_outlined,
-                      selected: themeMode == ThemeMode.dark,
-                      onTap: () => ref
-                          .read(appThemeModeProvider.notifier)
-                          .setThemeMode(ThemeMode.dark),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _GeneralModuleCard(
-                  eyebrow: l10n.appearanceAndLocaleEyebrow,
-                  title: l10n.settingsInterfaceConfig,
-                  children: [
-                    _GeneralNavRow(
-                      title: l10n.settingsTheme,
-                      subtitle: themeSubtitle(),
-                      onTap: pickThemeMode,
-                    ),
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: l10n.settingsInterfaceSize,
-                      subtitle: density == UiDensity.compact
-                          ? l10n.settingsDensityCompact
-                          : l10n.settingsDensityComfortable,
-                      onTap: pickDensity,
-                    ),
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: l10n.language,
-                      subtitle: languageSubtitle(),
-                      onTap: pickLanguage,
-                    ),
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: l10n.timezone,
-                      subtitle: timezone.isEmpty ? l10n.notSetLabel : timezone,
-                      onTap: editTimezone,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _GeneralModuleCard(
-                  eyebrow: l10n.profileTelemetryEyebrow,
-                  title: l10n.visibilityAndCharts,
-                  children: [
-                    _GeneralToggleRow(
-                      title: l10n.publicProfile,
-                      value: profile.isPublic,
-                      onChanged: (v) => setPublicProfile(v),
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsPublicTrainingDataTitle,
-                      value: profile.settings.trainingDataPublic,
-                      onChanged: (v) => setTrainingDataPublic(v),
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsShowActivityChart,
-                      value: sectionPrefs.showActivityChart,
-                      onChanged: (v) => ref
-                          .read(profileScreenSectionsProvider.notifier)
-                          .setShowActivityChart(v),
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsShowWorkoutHistory,
-                      value: sectionPrefs.showWorkoutHistory,
-                      onChanged: (v) => ref
-                          .read(profileScreenSectionsProvider.notifier)
-                          .setShowWorkoutHistory(v),
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsShowWorkoutAnalytics,
-                      value: sectionPrefs.showWorkoutAnalytics,
-                      onChanged: (v) => ref
-                          .read(profileScreenSectionsProvider.notifier)
-                          .setShowWorkoutAnalytics(v),
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsShowAllTime,
-                      value: sectionPrefs.workoutAnalyticsShowAllTime,
-                      onChanged: sectionPrefs.showWorkoutAnalytics
-                          ? (v) => ref
-                              .read(profileScreenSectionsProvider.notifier)
-                              .setWorkoutAnalyticsShowAllTime(v)
-                          : null,
-                    ),
-                    _SheetHairline(),
-                    _GeneralToggleRow(
-                      title: l10n.settingsUseHorizontalScroll,
-                      value: sectionPrefs.workoutAnalyticsUseHorizontalScroll,
-                      onChanged: sectionPrefs.showWorkoutAnalytics
-                          ? (v) => ref
-                              .read(profileScreenSectionsProvider.notifier)
-                              .setWorkoutAnalyticsUseHorizontalScroll(v)
-                          : null,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _GeneralModuleCard(
-                  eyebrow: l10n.coachingAndPayoutsEyebrow,
-                  title: l10n.settingsTrainerControls,
-                  children: [
-                    _GeneralToggleRow(
-                      title: l10n.settingsEnableCoaching,
-                      value: coachingEnabled,
-                      onChanged: eligibleForCoaching
-                          ? (v) => setCoachingEnabled(v)
-                          : null,
-                    ),
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: l10n.coachingSettingsButton,
-                      subtitle: eligibleForCoaching
-                          ? null
-                          : l10n.notAvailableForAccount,
-                      onTap: (coachingEnabled || eligibleForCoaching)
-                          ? showCoachingSettingsDialog
-                          : null,
-                    ),
-                    if (coachingEnabled &&
-                        (coaching?.shareUrl?.isNotEmpty ?? false)) ...[
-                      _SheetHairline(),
-                      _GeneralNavRow(
-                        title: 'Copy coach profile link',
-                        subtitle: coaching!.shareUrl,
-                        trailing: const Icon(Icons.copy_rounded, size: 18),
-                        onTap: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: coaching.shareUrl!),
-                          );
-                          InstrumentHaptics.instance.copiedToClipboard();
-                          await UserAnalyticsService.instance
-                              .trackCoachShareLinkCopied(
-                            shareUrl: coaching.shareUrl!,
-                          );
-                          if (context.mounted) {
-                            _showStatusSnack(
-                              'Coach profile link copied to clipboard',
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: 'Subscription & Plans (CoachPro / AI)',
-                      subtitle: 'Manage your CoachPro or AISubscribe plan',
-                      trailing: const Icon(
-                        Icons.workspace_premium_outlined,
-                        size: 20,
-                      ),
-                      onTap: () => PaywallScreen.show(
-                        context,
-                        initialTier: coachingEnabled
-                            ? PaywallTier.coachPro
-                            : PaywallTier.aiSubscribe,
-                        trigger: 'settings',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _GeneralModuleCard(
-                  eyebrow: l10n.accountZoneEyebrow,
-                  title: l10n.sessionAndDataTitle,
-                  children: [
-                    _GeneralNavRow(
-                      title: l10n.signOutAction,
-                      onTap: signOut,
-                    ),
-                    _SheetHairline(),
-                    _GeneralNavRow(
-                      title: l10n.settingsDeleteAccountTitle,
-                      titleColor: instrument.peakEffortColor,
-                      trailing: Icon(
-                        Icons.delete_outline_rounded,
-                        color: instrument.peakEffortColor,
-                        size: 20,
-                      ),
-                      onTap: deleteAccount,
-                    ),
-                  ],
+                CanvasPillItem(
+                  label: l10n.settingsThemeDark,
+                  icon: Icons.dark_mode_outlined,
+                  selected: themeMode == ThemeMode.dark,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.dark),
                 ),
               ],
-            );
-          },
+            ),
+            if (profileStatusWidget != null) ...[
+              const SizedBox(height: 14),
+              profileStatusWidget,
+            ],
+            const SizedBox(height: 14),
+            _GeneralModuleCard(
+              eyebrow: l10n.appearanceAndLocaleEyebrow,
+              title: l10n.settingsInterfaceConfig,
+              children: [
+                _GeneralNavRow(
+                  title: l10n.settingsTheme,
+                  subtitle: themeSubtitle(),
+                  onTap: pickThemeMode,
+                ),
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: l10n.settingsInterfaceSize,
+                  subtitle: density == UiDensity.compact
+                      ? l10n.settingsDensityCompact
+                      : l10n.settingsDensityComfortable,
+                  onTap: pickDensity,
+                ),
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: l10n.language,
+                  subtitle: languageSubtitle(),
+                  onTap: pickLanguage,
+                ),
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: l10n.timezone,
+                  subtitle: profile != null
+                      ? (timezone.isEmpty ? l10n.notSetLabel : timezone)
+                      : (profileAsync.hasError || profileMetaAsync.hasError
+                          ? '—'
+                          : l10n.loadingEllipsis),
+                  onTap: profile != null ? editTimezone : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _GeneralModuleCard(
+              eyebrow: l10n.profileTelemetryEyebrow,
+              title: l10n.visibilityAndCharts,
+              children: [
+                _GeneralToggleRow(
+                  title: l10n.publicProfile,
+                  value: profile?.isPublic ?? false,
+                  onChanged: profile != null ? setPublicProfile : null,
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsPublicTrainingDataTitle,
+                  value: profile?.settings.trainingDataPublic ?? false,
+                  onChanged: profile != null ? setTrainingDataPublic : null,
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsShowActivityChart,
+                  value: sectionPrefs.showActivityChart,
+                  onChanged: (v) => ref
+                      .read(profileScreenSectionsProvider.notifier)
+                      .setShowActivityChart(v),
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsShowWorkoutHistory,
+                  value: sectionPrefs.showWorkoutHistory,
+                  onChanged: (v) => ref
+                      .read(profileScreenSectionsProvider.notifier)
+                      .setShowWorkoutHistory(v),
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsShowWorkoutAnalytics,
+                  value: sectionPrefs.showWorkoutAnalytics,
+                  onChanged: (v) => ref
+                      .read(profileScreenSectionsProvider.notifier)
+                      .setShowWorkoutAnalytics(v),
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsShowAllTime,
+                  value: sectionPrefs.workoutAnalyticsShowAllTime,
+                  onChanged: sectionPrefs.showWorkoutAnalytics
+                      ? (v) => ref
+                          .read(profileScreenSectionsProvider.notifier)
+                          .setWorkoutAnalyticsShowAllTime(v)
+                      : null,
+                ),
+                _SheetHairline(),
+                _GeneralToggleRow(
+                  title: l10n.settingsUseHorizontalScroll,
+                  value: sectionPrefs.workoutAnalyticsUseHorizontalScroll,
+                  onChanged: sectionPrefs.showWorkoutAnalytics
+                      ? (v) => ref
+                          .read(profileScreenSectionsProvider.notifier)
+                          .setWorkoutAnalyticsUseHorizontalScroll(v)
+                      : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _GeneralModuleCard(
+              eyebrow: l10n.coachingAndPayoutsEyebrow,
+              title: l10n.settingsTrainerControls,
+              children: [
+                _GeneralToggleRow(
+                  title: l10n.settingsEnableCoaching,
+                  value: coachingEnabled,
+                  onChanged: (profile != null && eligibleForCoaching)
+                      ? setCoachingEnabled
+                      : null,
+                ),
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: l10n.coachingSettingsButton,
+                  subtitle: profile != null
+                      ? (eligibleForCoaching
+                          ? null
+                          : l10n.notAvailableForAccount)
+                      : (profileAsync.hasError || profileMetaAsync.hasError
+                          ? '—'
+                          : l10n.loadingEllipsis),
+                  onTap: (profile != null &&
+                          (coachingEnabled || eligibleForCoaching))
+                      ? showCoachingSettingsDialog
+                      : null,
+                ),
+                if (coachingEnabled &&
+                    (coaching?.shareUrl?.isNotEmpty ?? false)) ...[
+                  _SheetHairline(),
+                  _GeneralNavRow(
+                    title: 'Copy coach profile link',
+                    subtitle: coaching!.shareUrl,
+                    trailing: const Icon(Icons.copy_rounded, size: 18),
+                    onTap: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: coaching.shareUrl!),
+                      );
+                      InstrumentHaptics.instance.copiedToClipboard();
+                      await UserAnalyticsService.instance
+                          .trackCoachShareLinkCopied(
+                        shareUrl: coaching.shareUrl!,
+                      );
+                      if (context.mounted) {
+                        _showStatusSnack(
+                          'Coach profile link copied to clipboard',
+                        );
+                      }
+                    },
+                  ),
+                ],
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: 'Subscription & Plans (CoachPro / AI)',
+                  subtitle: 'Manage your CoachPro or AISubscribe plan',
+                  trailing: const Icon(
+                    Icons.workspace_premium_outlined,
+                    size: 20,
+                  ),
+                  onTap: () => PaywallScreen.show(
+                    context,
+                    initialTier: coachingEnabled
+                        ? PaywallTier.coachPro
+                        : PaywallTier.aiSubscribe,
+                    trigger: 'settings',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _GeneralModuleCard(
+              eyebrow: l10n.accountZoneEyebrow,
+              title: l10n.sessionAndDataTitle,
+              children: [
+                _GeneralNavRow(
+                  title: l10n.signOutAction,
+                  onTap: signOut,
+                ),
+                _SheetHairline(),
+                _GeneralNavRow(
+                  title: l10n.settingsDeleteAccountTitle,
+                  titleColor: instrument.peakEffortColor,
+                  trailing: Icon(
+                    Icons.delete_outline_rounded,
+                    color: instrument.peakEffortColor,
+                    size: 20,
+                  ),
+                  onTap: deleteAccount,
+                ),
+              ],
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileOfflineNotice extends StatelessWidget {
+  final VoidCallback onRetry;
+  final bool busy;
+
+  const _ProfileOfflineNotice({
+    required this.onRetry,
+    this.busy = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final accent = instrument.moderateEffortColor;
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      accentColor: accent,
+      enableBlur: false,
+      enableTilt: false,
+      padding: const EdgeInsets.only(left: 16, right: 6, top: 8, bottom: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_rounded,
+            size: 18,
+            color: accent,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              l10n.settingsProfileOfflineInline,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+              softWrap: true,
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: busy ? null : onRetry,
+            tooltip: l10n.offlineSnapshotRetryTooltip,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: const EdgeInsets.all(12),
+            visualDensity: VisualDensity.standard,
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.padded,
+              minimumSize: const Size(48, 48),
+              disabledForegroundColor: accent,
+            ),
+            color: accent,
+            icon: busy
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accent,
+                      value: disableAnimations ? 0.72 : null,
+                    ),
+                  )
+                : const Icon(Icons.refresh_rounded, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileLoadingInline extends StatelessWidget {
+  const _ProfileLoadingInline();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      enableBlur: false,
+      enableTilt: false,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: instrument.workingAura,
+              value: disableAnimations ? 0.5 : null,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              l10n.loadingEllipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+              softWrap: true,
+            ),
+          ),
+        ],
       ),
     );
   }

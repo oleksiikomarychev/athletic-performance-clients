@@ -10,6 +10,8 @@ class PaginatedExercisesState {
   final int? error;
   final int limit;
   final int offset;
+  final bool isOfflineFallback;
+  final DateTime? savedAt;
 
   const PaginatedExercisesState({
     this.exercises = const [],
@@ -18,6 +20,8 @@ class PaginatedExercisesState {
     this.error,
     this.limit = 50,
     this.offset = 0,
+    this.isOfflineFallback = false,
+    this.savedAt,
   });
 
   PaginatedExercisesState copyWith({
@@ -25,22 +29,29 @@ class PaginatedExercisesState {
     bool? isLoading,
     bool? hasMore,
     int? error,
+    bool clearError = false,
     int? limit,
     int? offset,
+    bool? isOfflineFallback,
+    DateTime? savedAt,
+    bool clearSavedAt = false,
   }) {
     return PaginatedExercisesState(
       exercises: exercises ?? this.exercises,
       isLoading: isLoading ?? this.isLoading,
       hasMore: hasMore ?? this.hasMore,
-      error: error ?? this.error,
+      error: clearError ? null : (error ?? this.error),
       limit: limit ?? this.limit,
       offset: offset ?? this.offset,
+      isOfflineFallback: isOfflineFallback ?? this.isOfflineFallback,
+      savedAt: clearSavedAt ? null : (savedAt ?? this.savedAt),
     );
   }
 }
 
 class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> {
   final ExerciseService _service;
+  int _requestToken = 0;
 
   PaginatedExercisesNotifier(this._service) : super(const PaginatedExercisesState());
 
@@ -51,27 +62,79 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
   }) async {
     if (state.isLoading || !state.hasMore) return;
 
-    state = state.copyWith(isLoading: true, error: null);
+    final token = ++_requestToken;
+    final limit = state.limit;
+    final offset = state.offset;
+    final hasSearch = search != null && search.trim().isNotEmpty;
+
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      isOfflineFallback: offset == 0 ? false : state.isOfflineFallback,
+      clearSavedAt: offset == 0,
+    );
+
+    if (offset == 0 && !hasSearch) {
+      bool receivedAny = false;
+      try {
+        await for (final snapshot in _service.getExerciseDefinitionsSWRWithMeta(
+          limit: limit,
+          offset: 0,
+          muscleGroups: muscleGroups,
+          equipment: equipment,
+        )) {
+          if (!mounted || token != _requestToken) return;
+          receivedAny = true;
+          final page = snapshot.data;
+          final hasMore = page.length >= limit;
+          state = state.copyWith(
+            exercises: page,
+            isLoading: false,
+            hasMore: hasMore,
+            offset: page.length,
+            isOfflineFallback: snapshot.isOfflineFallback,
+            savedAt: snapshot.savedAt,
+            clearSavedAt: snapshot.savedAt == null,
+            clearError: true,
+          );
+        }
+        if (!mounted || token != _requestToken) return;
+        if (!receivedAny) {
+          state = state.copyWith(isLoading: false);
+        }
+      } catch (e) {
+        if (!mounted || token != _requestToken) return;
+        state = state.copyWith(
+          isLoading: false,
+          error: e.hashCode,
+        );
+      }
+      return;
+    }
 
     try {
       final newExercises = await _service.getExerciseDefinitions(
-        limit: state.limit,
-        offset: state.offset,
+        limit: limit,
+        offset: offset,
         search: search,
         muscleGroups: muscleGroups,
         equipment: equipment,
       );
 
-      final hasMore = newExercises.length >= state.limit;
+      if (!mounted || token != _requestToken) return;
+      final hasMore = newExercises.length >= limit;
       final allExercises = [...state.exercises, ...newExercises];
 
       state = state.copyWith(
         exercises: allExercises,
         isLoading: false,
         hasMore: hasMore,
-        offset: state.offset + newExercises.length,
+        offset: offset + newExercises.length,
+        isOfflineFallback: false,
+        clearError: true,
       );
     } catch (e) {
+      if (!mounted || token != _requestToken) return;
       state = state.copyWith(
         isLoading: false,
         error: e.hashCode,
@@ -84,6 +147,7 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
     List<String>? muscleGroups,
     List<String>? equipment,
   }) async {
+    ++_requestToken;
     state = const PaginatedExercisesState();
 
     await loadMore(
@@ -94,6 +158,7 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
   }
 
   void clear() {
+    ++_requestToken;
     state = const PaginatedExercisesState();
   }
 }
