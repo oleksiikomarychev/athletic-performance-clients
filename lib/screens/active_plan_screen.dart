@@ -197,8 +197,21 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
               ref.invalidate(activeAppliedPlanSWRProvider);
               ref.invalidate(activePlanAnalyticsProvider);
               ref.invalidate(activePlanWorkoutsProvider);
+              await Future.wait<void>([
+                ref
+                    .read(activeAppliedPlanSWRProvider.future)
+                    .then<void>((_) {}, onError: (_) {}),
+                ref
+                    .read(activePlanAnalyticsProvider.future)
+                    .then<void>((_) {}, onError: (_) {}),
+                ref
+                    .read(activePlanWorkoutsProvider.future)
+                    .then<void>((_) {}, onError: (_) {}),
+              ]);
             },
             child: planAsync.when(
+              skipLoadingOnRefresh: true,
+              skipLoadingOnReload: true,
               loading: () => const LoadingIndicator(),
               error: (error, stack) => Padding(
                 padding: EdgeInsets.only(
@@ -363,22 +376,30 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                   }
                 }
 
-                return SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.only(
-                    top: AmbientScaffoldShell.topContentInset(context),
-                    bottom: AmbientScaffoldShell.bottomContentInset(context),
-                  ),
-                  child: ResponsiveContainer(
-                    maxWidth: Breakpoints.maxContentWidthWide,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final module in interfaceConfig.visibleModules)
-                          buildModule(module),
-                      ],
+                return CustomScrollView(
+                  physics: InstrumentRefreshIndicator.scrollPhysics,
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.only(
+                        top: AmbientScaffoldShell.topContentInset(context),
+                        bottom: AmbientScaffoldShell.bottomContentInset(
+                          context,
+                        ),
+                      ),
+                      sliver: SliverList.list(
+                        children: [
+                          for (final module in interfaceConfig.visibleModules)
+                            ResponsiveContainer(
+                              maxWidth: Breakpoints.maxContentWidthWide,
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: buildModule(module),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 );
               },
             ),

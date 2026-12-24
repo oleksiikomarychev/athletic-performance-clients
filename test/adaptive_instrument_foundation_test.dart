@@ -235,14 +235,14 @@ void main() {
         TrainingEnvironmentState.cnsStorm,
       );
 
-      // Entering liveExecution fades out the shared aura without destroying its morph state; popping restores it.
+      // Entering liveExecution intentionally keeps the shared morphing aura visible; popping preserves it.
       await tester.tap(find.text('Go Live'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       final opacityWidgetAfterLive = tester.widget<AnimatedOpacity>(
         find.byKey(const ValueKey<String>('drifting_ambient_aura_opacity')),
       );
-      expect(opacityWidgetAfterLive.opacity, 0.0);
+      expect(opacityWidgetAfterLive.opacity, 1.0);
 
       Navigator.of(tester.element(find.text('Live Execution'))).pop();
       await tester.pump();

@@ -15,6 +15,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -86,6 +87,8 @@ class CoachAthletesScreen extends ConsumerWidget {
             ],
           ),
           body: asyncData.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) => Center(
               child: Padding(
@@ -145,15 +148,17 @@ class CoachAthletesScreen extends ConsumerWidget {
                   .length;
               final hasThresholds = minSessions > 0 || minAdherence > 0;
 
-              return RefreshIndicator(
+              return InstrumentRefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(coachAthletesAnalyticsProvider);
-                  await ref.read(coachAthletesAnalyticsProvider.future);
+                  try {
+                    await ref.read(coachAthletesAnalyticsProvider.future);
+                  } catch (_) {}
                 },
                 child: ResponsiveContainer(
                   maxWidth: Breakpoints.maxContentWidthWide,
                   child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                    physics: InstrumentRefreshIndicator.scrollPhysics,
                     padding: EdgeInsets.fromLTRB(
                       0,
                       AmbientScaffoldShell.topContentInset(context),

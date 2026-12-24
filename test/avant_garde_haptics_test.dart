@@ -185,22 +185,183 @@ void main() {
   });
 
   group('InstrumentRefreshIndicator', () {
-    testWidgets('fires tension ticks once per threshold and snap on refresh', (
+    test('refreshTensionTick uses convex deadzone curve and 38ms throttle', () {
+      final emitted = <String>[];
+      for (final p in InstrumentRefreshIndicator.tensionThresholds) {
+        InstrumentHaptics.instance.refreshTensionTick(p);
+        emitted.add(backend.log.last);
+        // Advance past the 38ms coalescing window.
+        now = now.add(const Duration(milliseconds: 45));
+      }
+      expect(emitted, [
+        'transient:0.18:0.30',
+        'transient:0.19:0.31',
+        'transient:0.21:0.34',
+        'transient:0.24:0.39',
+        'transient:0.28:0.46',
+        'transient:0.34:0.55',
+        'transient:0.40:0.66',
+      ]);
+
+      // Inside 38ms window -> throttled.
+      backend.log.clear();
+      InstrumentHaptics.instance.refreshTensionTick(0.40);
+      now = now.add(const Duration(milliseconds: 20));
+      InstrumentHaptics.instance.refreshTensionTick(0.835);
+      expect(backend.log.length, 1);
+    });
+
+    test('refreshLatched, refreshUnlatched, and softened refreshTriggered', () {
+      InstrumentHaptics.instance.refreshLatched();
+      InstrumentHaptics.instance.refreshUnlatched();
+      InstrumentHaptics.instance.refreshTriggered();
+      InstrumentHaptics.instance.refreshSettled();
+      expect(backend.log, [
+        'transient:0.72:0.90',
+        'transient:0.16:0.25',
+        'impact:medium:0.50',
+        'transient:0.18:0.25',
+      ]);
+    });
+
+    testWidgets(
+      'full pull emits 7 ticks + latch + softened trigger + settle (10 total) and stays silent inside 0.12 deadzone',
+      (tester) async {
+        Future<void> dispatchPull(double pixels) async {
+          final metrics = FixedScrollMetrics(
+            minScrollExtent: 0.0,
+            maxScrollExtent: 500.0,
+            pixels: pixels,
+            viewportDimension: 600.0, // triggerDistance = 600 * 0.25 / 1.5 = 100.0
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          );
+          final ctx = tester.element(find.byType(ListView));
+          ScrollUpdateNotification(
+            metrics: metrics,
+            context: ctx,
+            scrollDelta: -1.0,
+            dragDetails: DragUpdateDetails(
+              globalPosition: Offset(0, -pixels),
+            ),
+          ).dispatch(ctx);
+          await tester.pump();
+        }
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: InstrumentRefreshIndicator(
+                onRefresh: () async {},
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  children: const [SizedBox(height: 900, child: Text('Item'))],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // Inside 0.12 deadzone (triggerDistance = 100px -> -10px = 0.10) -> silent.
+        await dispatchPull(-10.0);
+        expect(backend.log, isEmpty);
+
+        // Traverse all 7 thresholds one by one with >= 45ms spacing.
+        for (final p in InstrumentRefreshIndicator.tensionThresholds) {
+          await dispatchPull(-(p * 100.0));
+          now = now.add(const Duration(milliseconds: 45));
+        }
+        expect(backend.log.length, 7);
+
+        // Cross 100% -> unthrottled hard-stop latch click (8th impulse).
+        await dispatchPull(-100.0);
+        expect(backend.log.length, 8);
+        expect(backend.log.last, 'transient:0.72:0.90');
+
+        // Repeatedly staying past 100% does not re-fire latch.
+        await dispatchPull(-110.0);
+        expect(backend.log.length, 8);
+
+        // Retreat below 0.85 without refreshing -> single quiet unlatch pulse.
+        await dispatchPull(-80.0);
+        expect(backend.log.length, 9);
+        expect(backend.log.last, 'transient:0.16:0.25');
+        await dispatchPull(-75.0);
+        expect(backend.log.length, 9);
+
+        // Re-latch and verify fast jump emits only highest crossed tick + latch.
+        backend.log.clear();
+        await dispatchPull(-105.0);
+        expect(backend.log, [
+          'transient:0.40:0.66', // coalesced highest crossed (tick 7: 0.835)
+          'transient:0.72:0.90', // latch always fires unthrottled
+        ]);
+      },
+    );
+
+    testWidgets(
+      'release triggers softened impact + settle and suppresses unlatch during refresh',
+      (tester) async {
+        var refreshed = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: InstrumentRefreshIndicator(
+                onRefresh: () async {
+                  refreshed = true;
+                  await Future<void>.delayed(const Duration(milliseconds: 20));
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  children: const [SizedBox(height: 900, child: Text('Item'))],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(const Offset(200, 120));
+        // Pull slowly past latch (~100+ px on default 600px test viewport).
+        for (var i = 0; i < 12; i++) {
+          now = now.add(const Duration(milliseconds: 50));
+          await gesture.moveBy(const Offset(0, 35));
+          await tester.pump();
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(refreshed, isTrue);
+        expect(backend.log, contains('transient:0.72:0.90'));
+        expect(backend.log, contains('impact:medium:0.50'));
+        expect(backend.log.last, 'transient:0.18:0.25');
+        expect(backend.log, isNot(contains('transient:0.16:0.25')));
+      },
+    );
+
+    testWidgets('subtle and reducedMotion keep only reduced trigger pulse', (
       tester,
     ) async {
-      var refreshed = false;
+      InstrumentHaptics.instance.debugConfigure(
+        backend: backend,
+        clock: () => now,
+        mode: AppHapticsMode.subtle,
+        reducedMotion: false,
+      );
+
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: InstrumentRefreshIndicator(
-              onRefresh: () async {
-                refreshed = true;
-              },
+              onRefresh: () async {},
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
-                children: const [SizedBox(height: 600, child: Text('Item'))],
+                children: const [SizedBox(height: 900, child: Text('Item'))],
               ),
             ),
           ),
@@ -208,23 +369,15 @@ void main() {
       );
 
       final gesture = await tester.startGesture(const Offset(200, 120));
-      await gesture.moveBy(const Offset(0, 180));
-      await tester.pump();
-
-      final tensionTicks = backend.log
-          .where((entry) => entry.startsWith('transient:'))
-          .toList();
-      expect(tensionTicks.length, greaterThanOrEqualTo(1));
-
+      for (var i = 0; i < 12; i++) {
+        now = now.add(const Duration(milliseconds: 50));
+        await gesture.moveBy(const Offset(0, 35));
+        await tester.pump();
+      }
       await gesture.up();
       await tester.pumpAndSettle();
 
-      if (refreshed) {
-        expect(
-          backend.log.any((e) => e.startsWith('impact:rigid:')),
-          isTrue,
-        );
-      }
+      expect(backend.log, ['impact:light:0.22']);
     });
   });
 }

@@ -20,6 +20,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -104,6 +105,8 @@ class _CoachAthletePlanScreenState
             ],
           ),
           body: planAsync.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, _) => Center(
               child: Padding(
@@ -128,16 +131,27 @@ class _CoachAthletePlanScreenState
                   ),
                 );
               }
-              return RefreshIndicator(
+              return InstrumentRefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(coachActivePlanProvider(widget.athleteId));
                   ref.invalidate(
                     coachActivePlanWorkoutsProvider(widget.athleteId),
                   );
-                  await Future.delayed(const Duration(milliseconds: 200));
+                  await Future.wait<void>([
+                    ref
+                        .read(coachActivePlanProvider(widget.athleteId).future)
+                        .then<void>((_) {}, onError: (_, __) {}),
+                    ref
+                        .read(
+                          coachActivePlanWorkoutsProvider(
+                            widget.athleteId,
+                          ).future,
+                        )
+                        .then<void>((_) {}, onError: (_, __) {}),
+                  ]);
                 },
                 child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: InstrumentRefreshIndicator.scrollPhysics,
                   padding: EdgeInsets.fromLTRB(
                     0,
                     AmbientScaffoldShell.topContentInset(context),
@@ -167,6 +181,8 @@ class _CoachAthletePlanScreenState
   ) {
     final dims = UiDimensions.of(context);
     return analyticsAsync.when(
+      skipLoadingOnRefresh: true,
+      skipLoadingOnReload: true,
       loading: () => Padding(
         padding: EdgeInsets.symmetric(horizontal: dims.pagePadding),
         child: InstrumentSurface(
@@ -737,6 +753,8 @@ class _CoachAthletePlanScreenState
           ),
           const SizedBox(height: 8),
           workoutsAsync.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(
               child: Padding(
                 padding: EdgeInsets.all(16),

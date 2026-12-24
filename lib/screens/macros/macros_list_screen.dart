@@ -12,6 +12,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
@@ -29,6 +30,7 @@ class MacrosListScreen extends ConsumerStatefulWidget {
 
 class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
   _MacroFilter _filter = _MacroFilter.all;
+  bool _isRefreshing = false;
 
   Future<void> _openPreview() async {
     final active = await ref.read(activeAppliedPlanSWRProvider.future);
@@ -144,12 +146,23 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             color: instrument.workingAura,
-            onRefresh: () async => notifier.load(),
-            child: state.loading
+            onRefresh: () async {
+              if (mounted) {
+                setState(() => _isRefreshing = true);
+              }
+              try {
+                await notifier.load();
+              } finally {
+                if (mounted) {
+                  setState(() => _isRefreshing = false);
+                }
+              }
+            },
+            child: state.loading && state.items.isEmpty && !_isRefreshing
                 ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                    physics: InstrumentRefreshIndicator.scrollPhysics,
                     padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
                     children: const [
                       SizedBox(height: 160),
@@ -158,7 +171,7 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                   )
                 : state.items.isEmpty
                     ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
+                        physics: InstrumentRefreshIndicator.scrollPhysics,
                         padding: EdgeInsets.fromLTRB(
                           16,
                           topInset + 24,
@@ -179,7 +192,7 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                         ],
                       )
                     : ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
+                        physics: InstrumentRefreshIndicator.scrollPhysics,
                         padding: EdgeInsets.fromLTRB(
                           16,
                           topInset + 8,

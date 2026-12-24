@@ -589,7 +589,7 @@ class SocialFeedScreen extends ConsumerWidget {
                 child: ResponsiveContainer(
                   maxWidth: Breakpoints.maxContentWidthNarrow,
                   child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                    physics: InstrumentRefreshIndicator.scrollPhysics,
                     padding: EdgeInsets.fromLTRB(
                       0,
                       AmbientScaffoldShell.topContentInset(context),

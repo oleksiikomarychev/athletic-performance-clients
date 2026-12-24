@@ -189,14 +189,22 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
+        final scrollableFinder = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.text('TRAINING HUB'),
+          150,
+          scrollable: scrollableFinder,
+        );
+        await tester.pumpAndSettle();
         expect(find.text('TRAINING HUB'), findsOneWidget);
         expect(find.text('Tools & History'), findsOneWidget);
 
         for (final (keyName, _) in destinations) {
           final rowFinder = find.byKey(ValueKey(keyName));
-          await Scrollable.ensureVisible(
-            tester.element(rowFinder),
-            alignment: 0.5,
+          await tester.scrollUntilVisible(
+            rowFinder,
+            150,
+            scrollable: scrollableFinder,
           );
           await tester.pumpAndSettle();
 
@@ -228,6 +236,11 @@ void main() {
           await tester.pumpAndSettle();
 
           final rowFinder = find.byKey(ValueKey(keyName));
+          await tester.scrollUntilVisible(
+            rowFinder,
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
           await Scrollable.ensureVisible(
             tester.element(rowFinder),
             alignment: 0.5,

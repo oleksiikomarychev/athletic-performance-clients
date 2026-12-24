@@ -14,6 +14,7 @@ import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/scroll_depth_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -330,10 +331,10 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: RefreshIndicator(
+                  child: InstrumentRefreshIndicator(
                     edgeOffset: expandedHeaderHeight,
                     onRefresh: controller.refresh,
-                    child: catalog.loading
+                    child: catalog.loading && catalog.page.items.isEmpty
                         ? Padding(
                             padding: EdgeInsets.only(
                               top: expandedHeaderHeight,
@@ -344,7 +345,7 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                         : catalog.error != null && catalog.page.items.isEmpty
                         ? ListView(
                             controller: _scrollController,
-                            physics: const AlwaysScrollableScrollPhysics(),
+                            physics: InstrumentRefreshIndicator.scrollPhysics,
                             padding: EdgeInsets.fromLTRB(
                               dimensions.pagePadding,
                               expandedHeaderHeight,
@@ -373,7 +374,7 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                           )
                         : ListView.separated(
                             controller: _scrollController,
-                            physics: const AlwaysScrollableScrollPhysics(),
+                            physics: InstrumentRefreshIndicator.scrollPhysics,
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: EdgeInsets.fromLTRB(
@@ -711,7 +712,7 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
 
     return ListView.separated(
       controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: InstrumentRefreshIndicator.scrollPhysics,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         dimensions.pagePadding,

@@ -17,6 +17,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/coach_rating_display.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -97,11 +98,17 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
                 ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: () async {
+              final activeFilters = _filters.copyWith(coach: _filterCoaches);
               ref.invalidate(filteredUsersProvider);
+              await ref
+                  .read(filteredUsersProvider(activeFilters).future)
+                  .then<void>((_) {}, onError: (_) {});
             },
             child: usersAsync.when(
+              skipLoadingOnRefresh: true,
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(
                 child: Padding(
@@ -181,7 +188,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
     final coachCount = users.where((u) => u.coachingEnabled == true).length;
 
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: InstrumentRefreshIndicator.scrollPhysics,
       padding: EdgeInsets.fromLTRB(
         0,
         AmbientScaffoldShell.topContentInset(context),

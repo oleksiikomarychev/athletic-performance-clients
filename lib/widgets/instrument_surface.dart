@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
@@ -79,6 +80,7 @@ class InstrumentSurface extends StatelessWidget {
   final bool topBorderOnly;
   final BackdropKey? backdropKey;
   final bool enableBlur;
+  final bool enableTilt;
 
   const InstrumentSurface({
     super.key,
@@ -99,6 +101,7 @@ class InstrumentSurface extends StatelessWidget {
     this.topBorderOnly = false,
     this.backdropKey,
     this.enableBlur = true,
+    this.enableTilt = true,
   });
 
   @override
@@ -209,6 +212,7 @@ class InstrumentSurface extends StatelessWidget {
 
     final bool isNested = ParallaxSurfaceScope.maybeOf(context) != null;
     final bool useTouchTiltScope =
+        enableTilt &&
         !isNested &&
         !reducedMotion &&
         tier != GlassTier.chrome &&
@@ -362,7 +366,7 @@ class InstrumentSurface extends StatelessWidget {
           ? ClipOval(child: surface)
           : ClipRRect(borderRadius: borderRadius, child: surface);
 
-      if (isNested || reducedMotion || tiltListenable == null) {
+      if (!enableTilt || isNested || reducedMotion || tiltListenable == null) {
         return clipped;
       }
 
@@ -715,6 +719,8 @@ class _SkeuomorphicTiltScopeState extends State<_SkeuomorphicTiltScope>
   );
   Offset _touchTilt = Offset.zero;
   Offset _releaseStart = Offset.zero;
+  Offset? _pointerDownPosition;
+  bool _scrollCancelled = false;
   bool _cornerDetentFired = false;
 
   @override
@@ -735,7 +741,43 @@ class _SkeuomorphicTiltScopeState extends State<_SkeuomorphicTiltScope>
     super.dispose();
   }
 
-  void _handlePointerUpdate(PointerEvent event) {
+  void _springTouchTiltToZero() {
+    if (_touchTilt == Offset.zero) return;
+    _releaseStart = _touchTilt;
+    final simulation = SpringSimulation(
+      InstrumentMotion.tactile,
+      0.0,
+      1.0,
+      0.0,
+    );
+    _springController.animateWith(simulation);
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _pointerDownPosition = event.position;
+    _scrollCancelled = false;
+    _applyTouchTilt(event);
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (_scrollCancelled) return;
+    final down = _pointerDownPosition;
+    if (down != null) {
+      final delta = event.position - down;
+      // Release 3D touch tilt once a vertical scroll/pull-to-refresh gesture
+      // takes over so cards glide cleanly without jittering or re-compositing
+      // BackdropFilter mid-drag.
+      if (delta.dy.abs() > kTouchSlop && delta.dy.abs() > delta.dx.abs() * 1.25) {
+        _scrollCancelled = true;
+        _cornerDetentFired = false;
+        _springTouchTiltToZero();
+        return;
+      }
+    }
+    _applyTouchTilt(event);
+  }
+
+  void _applyTouchTilt(PointerEvent event) {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return;
     final size = renderObject.size;
@@ -759,19 +801,16 @@ class _SkeuomorphicTiltScopeState extends State<_SkeuomorphicTiltScope>
   }
 
   void _handlePointerRelease(PointerEvent _) {
-    if (_cornerDetentFired) {
+    _pointerDownPosition = null;
+    final wasScrollCancelled = _scrollCancelled;
+    _scrollCancelled = false;
+    if (!wasScrollCancelled && _cornerDetentFired) {
       _cornerDetentFired = false;
       InstrumentHaptics.instance.cardCornerDetent(pressed: false);
+    } else {
+      _cornerDetentFired = false;
     }
-    if (_touchTilt == Offset.zero) return;
-    _releaseStart = _touchTilt;
-    final simulation = SpringSimulation(
-      InstrumentMotion.tactile,
-      0.0,
-      1.0,
-      0.0,
-    );
-    _springController.animateWith(simulation);
+    _springTouchTiltToZero();
   }
 
   void _handleSpringTick() {
@@ -808,8 +847,8 @@ class _SkeuomorphicTiltScopeState extends State<_SkeuomorphicTiltScope>
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: _handlePointerUpdate,
-      onPointerMove: _handlePointerUpdate,
+      onPointerDown: _handlePointerDown,
+      onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerRelease,
       onPointerCancel: _handlePointerRelease,
       child: widget.builder(context, _combinedTilt),

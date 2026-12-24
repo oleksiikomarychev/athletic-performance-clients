@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -285,6 +286,7 @@ class InstrumentHaptics {
       'assets/haptics/personal_record.ahap';
 
   static const Duration defaultScrubThrottle = Duration(milliseconds: 40);
+  static const Duration defaultRefreshTickThrottle = Duration(milliseconds: 38);
   static const Duration defaultAutoDeriveThrottle = Duration(milliseconds: 80);
   static const double _subtleIntensityScale = 0.55;
 
@@ -1080,21 +1082,60 @@ class InstrumentHaptics {
     }
   }
 
-  /// Progressive bow-tension tick during pull-to-refresh overscroll.
+  /// Progressive convex bow-tension tick during pull-to-refresh overscroll
+  /// across the active `[0.12, 1.00]` band (`u = (p - 0.12) / 0.88`, `e = u^1.45`).
+  /// Coalesced via a `38 ms` throttle window so fast drags do not buzz.
   /// Suppressed in `subtle`, `off`, and `reducedMotion`.
   void refreshTensionTick(double progress) {
     if (!_allowExpressive) return;
-    final p = progress.clamp(0.0, 1.0);
+    if (_shouldThrottle('refresh_tension', defaultRefreshTickThrottle)) return;
+    final u = ((progress - 0.12) / 0.88).clamp(0.0, 1.0);
+    final e = math.pow(u, 1.45).toDouble();
     _fire(
       _backend.transient(
-        intensity: 0.18 + 0.22 * p,
-        sharpness: 0.35 + 0.40 * p,
+        intensity: 0.18 + 0.30 * e,
+        sharpness: 0.30 + 0.48 * e,
         fallback: const HapticFallback.selection(),
       ),
     );
   }
 
-  /// Crisp latch snap when pull-to-refresh triggers.
+  /// Crisp hard-stop latch click when pull-to-refresh reaches `100%` arm
+  /// distance while the user is still pulling. Never throttled.
+  /// Suppressed in `subtle`, `off`, and `reducedMotion`.
+  void refreshLatched() {
+    if (!_allowExpressive) return;
+    _fire(
+      _backend.transient(
+        intensity: 0.72,
+        sharpness: 0.90,
+        fallback: const HapticFallback.impact(
+          style: HapticImpactStyle.rigid,
+          intensity: 0.72,
+        ),
+      ),
+    );
+  }
+
+  /// Quiet unlatch pulse when the user retreats below `0.85` after latching
+  /// without releasing into a refresh.
+  /// Suppressed in `subtle`, `off`, and `reducedMotion`.
+  void refreshUnlatched() {
+    if (!_allowExpressive) return;
+    _fire(
+      _backend.transient(
+        intensity: 0.16,
+        sharpness: 0.25,
+        fallback: const HapticFallback.impact(
+          style: HapticImpactStyle.soft,
+          intensity: 0.18,
+        ),
+      ),
+    );
+  }
+
+  /// Softened trigger confirmation when pull-to-refresh releases and starts
+  /// reloading (paired with the sharper in-drag [refreshLatched] click).
   void refreshTriggered() {
     if (!_allows(HapticEventCategory.utility)) return;
     if (_mode == AppHapticsMode.subtle || _reducedMotion) {
@@ -1106,7 +1147,7 @@ class InstrumentHaptics {
       );
       return;
     }
-    _fire(_backend.impact(style: HapticImpactStyle.rigid, intensity: 0.65));
+    _fire(_backend.impact(style: HapticImpactStyle.medium, intensity: 0.50));
   }
 
   /// Gentle exhale settle when pull-to-refresh finishes.

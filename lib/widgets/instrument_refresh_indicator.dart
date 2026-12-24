@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 
-/// Drop-in replacement for [RefreshIndicator] that adds progressive
-/// bow-tension ticks during pull (`35%`, `65%`, `90%`), a crisp latch snap
-/// on trigger, and a gentle exhale when refresh completes.
+/// Drop-in replacement for [RefreshIndicator] that emits a viewport-scaled
+/// 10-impulse tactile sequence: `7` progressively stretched tension ticks
+/// after a `0.12` deadzone (`[0.120..0.835]`), `1` crisp hard-stop latch
+/// click at `100%` while pulling, `1` softened trigger cue on release, and
+/// `1` gentle exhale when refresh completes (plus a quiet unlatch pulse if
+/// the user retreats below `0.85` after latching without refreshing).
 ///
 /// Uses a non-interfering [NotificationListener] returning `false` so scroll
 /// physics and gesture arenas behave identically to standard [RefreshIndicator].
@@ -27,6 +30,39 @@ class InstrumentRefreshIndicator extends StatefulWidget {
     this.notificationPredicate = defaultScrollNotificationPredicate,
   });
 
+  /// Canonical scroll physics for every pull-to-refresh screen so iOS bounce
+  /// and overscroll haptics behave identically across the app.
+  static const ScrollPhysics scrollPhysics = BouncingScrollPhysics(
+    parent: AlwaysScrollableScrollPhysics(),
+  );
+
+  /// Deadzone-offset progressive stretch thresholds (`p_i = 0.12 + 0.88 * ((i - 1) / 7)^1.35`).
+  @visibleForTesting
+  static const List<double> tensionThresholds = <double>[
+    0.120,
+    0.184,
+    0.282,
+    0.400,
+    0.533,
+    0.679,
+    0.835,
+  ];
+
+  @visibleForTesting
+  static const double latchThreshold = 1.00;
+
+  @visibleForTesting
+  static const double unlatchThreshold = 0.85;
+
+  @visibleForTesting
+  static const double fallbackTriggerDistance = 96.0;
+
+  @visibleForTesting
+  static double resolveTriggerDistance(ScrollMetrics metrics) {
+    final viewport = metrics.viewportDimension;
+    return viewport > 0 ? (viewport * 0.25 / 1.5) : fallbackTriggerDistance;
+  }
+
   @override
   State<InstrumentRefreshIndicator> createState() =>
       _InstrumentRefreshIndicatorState();
@@ -34,27 +70,43 @@ class InstrumentRefreshIndicator extends StatefulWidget {
 
 class _InstrumentRefreshIndicatorState
     extends State<InstrumentRefreshIndicator> {
-  static const List<double> _thresholds = <double>[0.35, 0.65, 0.90];
-  static const double _triggerDistance = 96.0;
-
   double _accumulatedOverscroll = 0.0;
   int _firedThresholdCount = 0;
+  bool _isLatched = false;
+  bool _isRefreshing = false;
+
+  int _countThresholdsAtOrBelow(double progress) {
+    var count = 0;
+    while (count < InstrumentRefreshIndicator.tensionThresholds.length &&
+        progress >= InstrumentRefreshIndicator.tensionThresholds[count]) {
+      count += 1;
+    }
+    return count;
+  }
 
   bool _handleScrollNotification(ScrollNotification notification) {
     if (!widget.notificationPredicate(notification)) return false;
+    if (_isRefreshing) return false;
+
+    final triggerDistance = InstrumentRefreshIndicator.resolveTriggerDistance(
+      notification.metrics,
+    );
 
     double? progress;
+    var isUserDragging = false;
     if (notification is ScrollUpdateNotification) {
+      isUserDragging = notification.dragDetails != null;
       final metrics = notification.metrics;
       if (metrics.pixels < metrics.minScrollExtent) {
-        progress = (metrics.minScrollExtent - metrics.pixels) / _triggerDistance;
-      } else if (metrics.pixels >= metrics.minScrollExtent) {
+        progress = (metrics.minScrollExtent - metrics.pixels) / triggerDistance;
+      } else {
         _resetIfNeeded();
       }
     } else if (notification is OverscrollNotification) {
+      isUserDragging = notification.dragDetails != null;
       if (notification.overscroll < 0) {
         _accumulatedOverscroll += -notification.overscroll;
-        progress = _accumulatedOverscroll / _triggerDistance;
+        progress = _accumulatedOverscroll / triggerDistance;
       } else {
         _resetIfNeeded();
       }
@@ -63,16 +115,35 @@ class _InstrumentRefreshIndicatorState
     }
 
     if (progress != null) {
-      final clamped = progress.clamp(0.0, 1.0);
+      final clamped = progress.clamp(0.0, 1.2);
       if (clamped <= 0.05) {
         _resetIfNeeded();
+      } else if (_isLatched &&
+          clamped < InstrumentRefreshIndicator.unlatchThreshold) {
+        _isLatched = false;
+        _firedThresholdCount = _countThresholdsAtOrBelow(clamped);
+        if (isUserDragging) {
+          InstrumentHaptics.instance.refreshUnlatched();
+        }
       } else {
-        while (_firedThresholdCount < _thresholds.length &&
-            clamped >= _thresholds[_firedThresholdCount]) {
-          InstrumentHaptics.instance.refreshTensionTick(
-            _thresholds[_firedThresholdCount],
-          );
+        var highestCrossed = -1;
+        while (_firedThresholdCount <
+                InstrumentRefreshIndicator.tensionThresholds.length &&
+            clamped >=
+                InstrumentRefreshIndicator
+                    .tensionThresholds[_firedThresholdCount]) {
+          highestCrossed = _firedThresholdCount;
           _firedThresholdCount += 1;
+        }
+        if (highestCrossed >= 0) {
+          InstrumentHaptics.instance.refreshTensionTick(
+            InstrumentRefreshIndicator.tensionThresholds[highestCrossed],
+          );
+        }
+        if (clamped >= InstrumentRefreshIndicator.latchThreshold &&
+            !_isLatched) {
+          _isLatched = true;
+          InstrumentHaptics.instance.refreshLatched();
         }
       }
     }
@@ -82,14 +153,17 @@ class _InstrumentRefreshIndicatorState
   void _resetIfNeeded() {
     _accumulatedOverscroll = 0.0;
     _firedThresholdCount = 0;
+    _isLatched = false;
   }
 
   Future<void> _handleRefresh() async {
+    _isRefreshing = true;
     _resetIfNeeded();
     InstrumentHaptics.instance.refreshTriggered();
     try {
       await widget.onRefresh();
     } finally {
+      _isRefreshing = false;
       InstrumentHaptics.instance.refreshSettled();
     }
   }

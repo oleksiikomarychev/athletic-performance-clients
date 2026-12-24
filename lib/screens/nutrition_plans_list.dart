@@ -7,6 +7,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -32,11 +33,13 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
     _loadSessions();
   }
 
-  Future<void> _loadSessions() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  Future<void> _loadSessions({bool showSpinner = true}) async {
+    if (showSpinner && mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
       final sessions = await NutritionApi.getAllSessions();
@@ -44,6 +47,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
         setState(() {
           _sessions = sessions;
           _isLoading = false;
+          _errorMessage = null;
         });
       }
     } catch (e) {
@@ -57,7 +61,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
   }
 
   Future<void> _refreshSessions() async {
-    await _loadSessions();
+    await _loadSessions(showSpinner: false);
   }
 
   Future<void> _createSession() async {
@@ -91,7 +95,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: _refreshSessions,
             child: _buildBody(context, l10n),
           ),
@@ -104,14 +108,14 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
     final topInset = AmbientScaffoldShell.topContentInset(context);
     final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
 
-    if (_isLoading) {
+    if (_isLoading && _sessions.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
         child: const LoadingIndicator(),
       );
     }
 
-    if (_errorMessage != null) {
+    if (_errorMessage != null && _sessions.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
         child: ErrorMessage(
@@ -123,7 +127,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
 
     if (_sessions.isEmpty) {
       return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: InstrumentRefreshIndicator.scrollPhysics,
         padding: EdgeInsets.fromLTRB(16, topInset + 24, 16, bottomInset + 24),
         children: [
           EmptyState(
@@ -141,7 +145,7 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
     }
 
     return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: InstrumentRefreshIndicator.scrollPhysics,
       padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, bottomInset + 24),
       itemCount: _sessions.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
