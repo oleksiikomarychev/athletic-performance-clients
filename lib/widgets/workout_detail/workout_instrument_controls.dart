@@ -535,16 +535,7 @@ class SetTableColumnHeaders extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SizedBox(
-            width: 48,
-            child: Text(
-              'DONE',
-              style: labelStyle,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          const SizedBox(width: 48),
           SizedBox(
             width: 22,
             child: Text(
@@ -588,7 +579,16 @@ class SetTableColumnHeaders extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 48),
+          SizedBox(
+            width: 48,
+            child: Text(
+              'DONE',
+              style: labelStyle,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );
@@ -678,11 +678,16 @@ class SetCapsuleRow extends StatelessWidget {
                 SizedBox(
                   width: 48,
                   height: 48,
-                  child: Checkbox(
-                    value: isCompleted,
-                    activeColor: instrument.successColor,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    onChanged: canToggle ? (_) => onToggleCompletion?.call() : null,
+                  child: IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    color: scheme.onSurfaceVariant,
+                    onPressed: isBusy ? null : onDelete,
+                    padding: EdgeInsets.zero,
+                    tooltip: AppLocalizations.of(context).deleteSetTooltip,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
                   ),
                 ),
                 SizedBox(
@@ -750,16 +755,11 @@ class SetCapsuleRow extends StatelessWidget {
                 SizedBox(
                   width: 48,
                   height: 48,
-                  child: IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    color: scheme.onSurfaceVariant,
-                    onPressed: isBusy ? null : onDelete,
-                    padding: EdgeInsets.zero,
-                    tooltip: AppLocalizations.of(context).deleteSetTooltip,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                    ),
+                  child: Checkbox(
+                    value: isCompleted,
+                    activeColor: instrument.successColor,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onChanged: canToggle ? (_) => onToggleCompletion?.call() : null,
                   ),
                 ),
               ],
