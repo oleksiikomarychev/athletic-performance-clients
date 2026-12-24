@@ -7,12 +7,14 @@ import 'package:workout_app/config/theme/app_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/providers/app_acoustic_aura_provider.dart';
+import 'package:workout_app/providers/app_surface_mode_provider.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/settings/settings_creative_platform_screen.dart';
 import 'package:workout_app/screens/settings/settings_general_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/services/instrument_audio.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
 
 class _RecordingScrollHapticsBackend implements InstrumentHapticsBackend {
   final List<String> calls = <String>[];
@@ -81,10 +83,12 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     InstrumentAudio.instance.resetForTest();
+    InstrumentSurfaceStyle.instance.setMode(AppSurfaceMode.glass);
   });
 
   tearDown(() {
     InstrumentAudio.instance.resetForTest();
+    InstrumentSurfaceStyle.instance.setMode(AppSurfaceMode.glass);
   });
 
   Widget buildApp(
@@ -163,6 +167,124 @@ void main() {
         expect(find.text('Haptics'), findsOneWidget);
         expect(find.text('Motion Parallax'), findsOneWidget);
         expect(find.text('Acoustic Aura'), findsOneWidget);
+        expect(find.text('Surface Style'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Surface Style defaults to Glass, opens GlassTier.modal picker, updates provider/singleton, persists, and keeps modal glass while Ghost is active',
+      (WidgetTester tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            appAcousticAuraModeProvider.overrideWith(
+              (_) => AppAcousticAuraModeController(
+                initialMode: AppAcousticAuraMode.off,
+              ),
+            ),
+            appSurfaceModeProvider.overrideWith(
+              (_) => AppSurfaceModeController(
+                initialMode: AppSurfaceMode.glass,
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: false),
+                child: child!,
+              ),
+              home: const SettingsCreativePlatformScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(container.read(appSurfaceModeProvider), AppSurfaceMode.glass);
+        expect(
+          InstrumentSurfaceStyle.instance.currentMode,
+          AppSurfaceMode.glass,
+        );
+
+        final surfaceStyleTitle = find.text('Surface Style');
+        expect(surfaceStyleTitle, findsOneWidget);
+        expect(find.text('Glass'), findsOneWidget);
+
+        final rowInkWell = find
+            .ancestor(of: surfaceStyleTitle, matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(rowInkWell).height, greaterThanOrEqualTo(48.0));
+
+        // Open picker sheet -> verify GlassTier.modal backing and all 4 options.
+        await tester.tap(surfaceStyleTitle);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final modalSurfaceFinder = find.byWidgetPredicate(
+          (w) => w is InstrumentSurface && w.tier == GlassTier.modal,
+        );
+        expect(modalSurfaceFinder, findsOneWidget);
+        expect(find.text('Veil'), findsOneWidget);
+        expect(find.text('Ghost'), findsOneWidget);
+        expect(find.text('Reactive Ghost'), findsOneWidget);
+
+        // Select Ghost -> updates provider, singleton, and persists to SharedPreferences.
+        await tester.tap(find.text('Ghost'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(container.read(appSurfaceModeProvider), AppSurfaceMode.ghost);
+        expect(
+          InstrumentSurfaceStyle.instance.currentMode,
+          AppSurfaceMode.ghost,
+        );
+        final stored = await SharedPreferences.getInstance();
+        expect(stored.getString('app_surface_mode'), 'ghost');
+
+        // Re-open picker while Ghost is active -> modal keeps full glass backing.
+        await tester.tap(surfaceStyleTitle);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(modalSurfaceFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: modalSurfaceFinder,
+            matching: find.byKey(const ValueKey('_instrument_surface_fill')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: modalSurfaceFinder,
+            matching: find.byKey(const ValueKey('_instrument_surface_sheen')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: modalSurfaceFinder,
+            matching: find.byKey(const ValueKey('_instrument_surface_blur')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: modalSurfaceFinder,
+            matching: find.byWidgetPredicate(
+              (w) => w is CustomPaint && w.foregroundPainter != null,
+            ),
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -485,6 +607,7 @@ void main() {
           await tester.pumpWidget(
             buildApp(
               const SettingsCreativePlatformScreen(),
+              scopeKey: ValueKey('overflow-$mode'),
               textScale: 2.0,
               overrides: [
                 appAcousticAuraModeProvider.overrideWith(
@@ -504,6 +627,30 @@ void main() {
             tester.takeException(),
             isNull,
             reason: 'Layout overflow in mode=$mode',
+          );
+
+          // Verify Surface Style row meets 48dp minimum and does not overflow.
+          await tester.scrollUntilVisible(
+            find.text('Surface Style'),
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          final surfaceStyleRow = find
+              .ancestor(
+                of: find.text('Surface Style'),
+                matching: find.byType(InkWell),
+              )
+              .first;
+          expect(
+            tester.getSize(surfaceStyleRow).height,
+            greaterThanOrEqualTo(48.0),
+            reason: 'Surface Style row below 48dp in mode=$mode',
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Layout overflow at Surface Style in mode=$mode',
           );
 
           // Scroll all the way down to ensure Frosted-Glass Scroll and bottom monitor rows render cleanly.

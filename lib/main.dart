@@ -9,6 +9,7 @@ import 'package:provider/provider.dart' as pv;
 import 'package:workout_app/providers/app_acoustic_aura_provider.dart';
 import 'package:workout_app/providers/app_haptics_mode_provider.dart';
 import 'package:workout_app/providers/app_parallax_mode_provider.dart';
+import 'package:workout_app/providers/app_surface_mode_provider.dart';
 import 'package:workout_app/services/instrument_audio.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/instrument_parallax.dart';
@@ -77,12 +78,14 @@ Future<void> main() async {
   final initialParallaxMode = await AppParallaxModeController.loadInitialMode();
   final initialAcousticAuraMode =
       await AppAcousticAuraModeController.loadInitialMode();
+  final initialSurfaceMode = await AppSurfaceModeController.loadInitialMode();
   final initialCreativePlatformPrefs =
       await CreativePlatformPrefsController.loadInitial();
   // Eagerly apply persisted sensory settings before runApp because Riverpod
   // StateNotifierProviders stay lazy until a settings screen watches them.
   InstrumentHaptics.instance.setMode(initialHapticsMode);
   InstrumentParallax.instance.setMode(initialParallaxMode);
+  InstrumentSurfaceStyle.instance.setMode(initialSurfaceMode);
   InstrumentAudio.instance.syncCreativePrefs(
     colorShiftEnabled: initialCreativePlatformPrefs.audioColorShiftEnabled,
     rimGlowEnabled: initialCreativePlatformPrefs.audioRimGlowEnabled,
@@ -111,6 +114,9 @@ Future<void> main() async {
           (ref) => AppAcousticAuraModeController(
             initialMode: initialAcousticAuraMode,
           ),
+        ),
+        appSurfaceModeProvider.overrideWith(
+          (ref) => AppSurfaceModeController(initialMode: initialSurfaceMode),
         ),
         creativePlatformPrefsProvider.overrideWith(
           (ref) => CreativePlatformPrefsController(

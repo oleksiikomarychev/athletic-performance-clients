@@ -6,6 +6,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/app_acoustic_aura_provider.dart';
 import 'package:workout_app/providers/app_haptics_mode_provider.dart';
 import 'package:workout_app/providers/app_parallax_mode_provider.dart';
+import 'package:workout_app/providers/app_surface_mode_provider.dart';
 import 'package:workout_app/services/instrument_audio.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/instrument_parallax.dart';
@@ -24,6 +25,7 @@ class SettingsCreativePlatformScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final hapticsMode = ref.watch(appHapticsModeProvider);
     final parallaxMode = ref.watch(appParallaxModeProvider);
+    final surfaceMode = ref.watch(appSurfaceModeProvider);
     final acousticAuraMode = ref.watch(appAcousticAuraModeProvider);
     final creativePrefs = ref.watch(creativePlatformPrefsProvider);
     final theme = Theme.of(context);
@@ -131,6 +133,66 @@ class SettingsCreativePlatformScreen extends ConsumerWidget {
       if (selected == null) return;
       await ref.read(appParallaxModeProvider.notifier).setMode(selected);
       InstrumentHaptics.instance.parallaxModePreviewed(selected.name);
+    }
+
+    String surfaceModeSubtitle() {
+      switch (surfaceMode) {
+        case AppSurfaceMode.glass:
+          return l10n.settingsSurfaceGlass;
+        case AppSurfaceMode.veil:
+          return l10n.settingsSurfaceVeil;
+        case AppSurfaceMode.ghost:
+          return l10n.settingsSurfaceGhost;
+        case AppSurfaceMode.reactiveGhost:
+          return l10n.settingsSurfaceReactiveGhost;
+      }
+    }
+
+    Future<void> pickSurfaceMode() async {
+      final selected = await showInstrumentBottomSheet<AppSurfaceMode>(
+        context: context,
+        eyebrow: l10n.settingsSurfaceStyleEyebrow,
+        title: l10n.settingsSurfaceStyleTitle,
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SheetOptionRow(
+              label: l10n.settingsSurfaceGlass,
+              subtitle: l10n.settingsSurfaceGlassSubtitle,
+              selected: surfaceMode == AppSurfaceMode.glass,
+              emitHaptic: false,
+              onTap: () => Navigator.of(ctx).pop(AppSurfaceMode.glass),
+            ),
+            const _Hairline(),
+            _SheetOptionRow(
+              label: l10n.settingsSurfaceVeil,
+              subtitle: l10n.settingsSurfaceVeilSubtitle,
+              selected: surfaceMode == AppSurfaceMode.veil,
+              emitHaptic: false,
+              onTap: () => Navigator.of(ctx).pop(AppSurfaceMode.veil),
+            ),
+            const _Hairline(),
+            _SheetOptionRow(
+              label: l10n.settingsSurfaceGhost,
+              subtitle: l10n.settingsSurfaceGhostSubtitle,
+              selected: surfaceMode == AppSurfaceMode.ghost,
+              emitHaptic: false,
+              onTap: () => Navigator.of(ctx).pop(AppSurfaceMode.ghost),
+            ),
+            const _Hairline(),
+            _SheetOptionRow(
+              label: l10n.settingsSurfaceReactiveGhost,
+              subtitle: l10n.settingsSurfaceReactiveGhostSubtitle,
+              selected: surfaceMode == AppSurfaceMode.reactiveGhost,
+              emitHaptic: false,
+              onTap: () => Navigator.of(ctx).pop(AppSurfaceMode.reactiveGhost),
+            ),
+          ],
+        ),
+      );
+      if (selected == null) return;
+      await ref.read(appSurfaceModeProvider.notifier).setMode(selected);
+      InstrumentHaptics.instance.pillTap();
     }
 
     String acousticAuraSubtitle() {
@@ -243,6 +305,12 @@ class SettingsCreativePlatformScreen extends ConsumerWidget {
                   title: l10n.settingsAcousticAuraTitle,
                   subtitle: acousticAuraSubtitle(),
                   onTap: pickAcousticAuraMode,
+                ),
+                const _Hairline(),
+                _CreativeNavRow(
+                  title: l10n.settingsSurfaceStyleTitle,
+                  subtitle: surfaceModeSubtitle(),
+                  onTap: pickSurfaceMode,
                 ),
               ],
             ),
