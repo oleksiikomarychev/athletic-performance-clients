@@ -19,6 +19,13 @@ void main() {
     ),
   );
 
+  Finder rimAbsentCheck(Finder root) => find.descendant(
+    of: root,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.foregroundPainter == null,
+    ),
+  );
+
   Finder shadowBoxInside(Finder root) => find.descendant(
     of: root,
     matching: find.byWidgetPredicate((widget) {
@@ -114,7 +121,7 @@ void main() {
     );
 
     testWidgets(
-      'veil uses ultra-thin borderless tint without blur, tilt, or shadow and keeps onTap',
+      'veil uses ultra-thin borderless tint without blur or shadow while keeping 3D parallax and onTap',
       (tester) async {
         InstrumentSurfaceStyle.instance.setMode(AppSurfaceMode.veil);
         InstrumentParallax.instance.setMode(AppParallaxMode.instrument);
@@ -184,7 +191,7 @@ void main() {
             findsNothing,
           );
           expect(rimInside(root), findsNothing);
-          expect(nonIdentityTransformInside(root), findsNothing);
+          expect(nonIdentityTransformInside(root), findsOneWidget);
           expect(shadowBoxInside(root), findsNothing);
         }
 
@@ -286,7 +293,7 @@ void main() {
     );
 
     testWidgets(
-      'chrome and modal remain full glass in both ghost and reactiveGhost',
+      'chrome obeys ghost and reactiveGhost while modal remains protected full glass',
       (tester) async {
         const chromeKey = ValueKey('chrome');
         const modalKey = ValueKey('modal');
@@ -323,30 +330,114 @@ void main() {
           );
           await tester.pump();
 
-          for (final key in [chromeKey, modalKey]) {
-            final root = find.byKey(key);
-            expect(
-              find.descendant(of: root, matching: find.byKey(fillKey)),
-              findsOneWidget,
-              reason: 'fill missing on $key in $mode',
-            );
-            expect(
-              find.descendant(of: root, matching: find.byKey(sheenKey)),
-              findsOneWidget,
-              reason: 'sheen missing on $key in $mode',
-            );
-            expect(
-              find.descendant(of: root, matching: find.byKey(blurKey)),
-              findsOneWidget,
-              reason: 'blur missing on $key in $mode',
-            );
-            expect(
-              rimInside(root),
-              findsOneWidget,
-              reason: 'rim missing on $key in $mode',
-            );
-          }
+          // Chrome obeys ghost / reactiveGhost at rest.
+          final chromeRoot = find.byKey(chromeKey);
+          expect(
+            find.descendant(of: chromeRoot, matching: find.byKey(fillKey)),
+            findsNothing,
+            reason: 'fill should be hidden on chrome in $mode',
+          );
+          expect(
+            find.descendant(of: chromeRoot, matching: find.byKey(sheenKey)),
+            findsNothing,
+            reason: 'sheen should be hidden on chrome in $mode',
+          );
+          expect(
+            find.descendant(of: chromeRoot, matching: find.byKey(blurKey)),
+            findsNothing,
+            reason: 'blur should be hidden on chrome in $mode',
+          );
+          expect(
+            rimInside(chromeRoot),
+            findsNothing,
+            reason: 'rim foregroundPainter should be null on chrome in $mode',
+          );
+          expect(
+            rimAbsentCheck(chromeRoot),
+            findsOneWidget,
+            reason:
+                'CustomPaint stays mounted with null foregroundPainter on chrome in $mode',
+          );
+
+          // Modal remains protected full glass.
+          final modalRoot = find.byKey(modalKey);
+          expect(
+            find.descendant(of: modalRoot, matching: find.byKey(fillKey)),
+            findsOneWidget,
+            reason: 'fill missing on modal in $mode',
+          );
+          expect(
+            find.descendant(of: modalRoot, matching: find.byKey(sheenKey)),
+            findsOneWidget,
+            reason: 'sheen missing on modal in $mode',
+          );
+          expect(
+            find.descendant(of: modalRoot, matching: find.byKey(blurKey)),
+            findsOneWidget,
+            reason: 'blur missing on modal in $mode',
+          );
+          expect(
+            rimInside(modalRoot),
+            findsOneWidget,
+            reason: 'rim missing on modal in $mode',
+          );
         }
+      },
+    );
+
+    testWidgets(
+      'very first tap on InstrumentSurface.onTap and nested InkWell fires immediately in reactiveGhost',
+      (tester) async {
+        InstrumentSurfaceStyle.instance.setMode(AppSurfaceMode.reactiveGhost);
+        var surfaceTaps = 0;
+        var nestedInkWellTaps = 0;
+        const surfaceKey = ValueKey('first_tap_surface');
+        const nestedKey = ValueKey('first_tap_nested');
+
+        await tester.pumpWidget(
+          wrapApp(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InstrumentSurface(
+                  key: surfaceKey,
+                  tier: GlassTier.card,
+                  width: 240,
+                  height: 72,
+                  padding: const EdgeInsets.all(16),
+                  onTap: () => surfaceTaps++,
+                  child: const Text('Direct Surface Tap'),
+                ),
+                const SizedBox(height: 12),
+                InstrumentSurface(
+                  key: nestedKey,
+                  tier: GlassTier.card,
+                  width: 240,
+                  height: 72,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => nestedInkWellTaps++,
+                      child: const Center(child: Text('Nested InkWell Tap')),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            disableAnimations: false,
+          ),
+        );
+        await tester.pump();
+
+        // Tap immediately on the very first interaction without any warmup tap.
+        await tester.tap(find.text('Direct Surface Tap'));
+        await tester.pump();
+        expect(surfaceTaps, 1);
+
+        await tester.tap(find.text('Nested InkWell Tap'));
+        await tester.pump();
+        expect(nestedInkWellTaps, 1);
+        expect(tester.takeException(), isNull);
       },
     );
 

@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
+import 'package:workout_app/providers/app_surface_mode_provider.dart';
 import 'package:workout_app/services/instrument_audio.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/instrument_parallax.dart';
@@ -313,6 +314,52 @@ class SeamlessWidgetPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
+/// Native iOS/macOS Cupertino push/pop transition wrapper (preserving edge-swipe
+/// back gestures) that snaps directly to [child] when reduced motion is active
+/// and cross-fades transparent routes so outgoing and incoming text never collide
+/// over the shared [GlobalAmbientStage].
+class ReducedMotionCupertinoPageTransitionsBuilder
+    extends PageTransitionsBuilder {
+  const ReducedMotionCupertinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (InstrumentMotion.isReducedMotion(context)) {
+      return child;
+    }
+    final enterFade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.18, 0.85, curve: Curves.easeInOut),
+    );
+    final exitFade = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: const Interval(0.0, 0.42, curve: Curves.easeOut),
+      ),
+    );
+    final fadedChild = FadeTransition(
+      opacity: exitFade,
+      child: FadeTransition(
+        opacity: enterFade,
+        child: child,
+      ),
+    );
+    return const CupertinoPageTransitionsBuilder().buildTransitions<T>(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      fadedChild,
+    );
+  }
+}
+
 /// Layer 0 continuous obsidian canvas and top physiological radial aura shell.
 ///
 /// Wraps [Scaffold] with `extendBody: true` and `extendBodyBehindAppBar: true`
@@ -371,7 +418,7 @@ class AmbientScaffoldShell extends StatefulWidget {
   /// Recommended bottom padding for scroll views floating behind [CustomBottomNavBar].
   static double bottomContentInset(BuildContext context, {double extra = 16}) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
-    return safeBottom + 86 + extra;
+    return safeBottom + 56 + extra;
   }
 
   @override
@@ -489,32 +536,46 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
                 fit: StackFit.expand,
                 children: [
                   widget.body,
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: safeTop + 34,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        key: const ValueKey<String>('ambient_top_feather_scrim'),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              featherColor.withValues(
-                                alpha: isDark ? 0.88 : 0.82,
+                  ValueListenableBuilder<AppSurfaceMode>(
+                    valueListenable: InstrumentSurfaceStyle.instance.mode,
+                    builder: (context, surfaceMode, _) {
+                      final isGhost =
+                          surfaceMode == AppSurfaceMode.ghost ||
+                          surfaceMode == AppSurfaceMode.reactiveGhost;
+                      final scrimHeight =
+                          isGhost ? safeTop + 46 : safeTop + 34;
+                      final topAlpha = isGhost
+                          ? (isDark ? 0.94 : 0.90)
+                          : (isDark ? 0.88 : 0.82);
+                      final midAlpha = isGhost
+                          ? (isDark ? 0.56 : 0.48)
+                          : (isDark ? 0.42 : 0.36);
+                      return Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: scrimHeight,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            key: const ValueKey<String>(
+                              'ambient_top_feather_scrim',
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  featherColor.withValues(alpha: topAlpha),
+                                  featherColor.withValues(alpha: midAlpha),
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.55, 1.0],
                               ),
-                              featherColor.withValues(
-                                alpha: isDark ? 0.42 : 0.36,
-                              ),
-                              Colors.transparent,
-                            ],
-                            stops: const [0.0, 0.55, 1.0],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ],
               )
@@ -755,12 +816,17 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
 
   static const double _topOverflow = 190.0;
   static const double _bottomOverflow = 190.0;
+  static const double _lowerOverflow = 130.0;
+  static const double _lowerTopOverflow = 120.0;
 
   @override
   Widget build(BuildContext context) {
     final viewportHeight = MediaQuery.sizeOf(context).height;
     final halfSpanHeight = (viewportHeight * 0.54).clamp(320.0, 760.0);
     final layerHeight = _topOverflow + halfSpanHeight + _bottomOverflow;
+    final lowerSpanHeight = (viewportHeight * 0.32).clamp(200.0, 440.0);
+    final lowerLayerHeight =
+        _lowerOverflow + lowerSpanHeight + _lowerTopOverflow;
 
     final painter = _PlasmaAuraPainter(
       morphAnimation: _throttledMorph,
@@ -776,6 +842,23 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
       topOverflow: _topOverflow,
     );
 
+    final lowerPainter = _PlasmaAuraPainter(
+      morphAnimation: _throttledMorph,
+      spinPhase: _spinNotifier,
+      acousticFeatures: InstrumentAudio.instance.features,
+      colorAnimation: _colorController,
+      parallaxTilt: InstrumentParallax.instance.tilt,
+      repaint: _repaintListenable,
+      scratch: _scratch,
+      isDark: widget.isDark,
+      reducedMotion: widget.reducedMotion,
+      viewportHeight: viewportHeight,
+      topOverflow: _lowerOverflow,
+      isLower: true,
+      alphaScale: 0.60,
+      phaseOffset: 0.42,
+    );
+
     final plasmaCanvas = RepaintBoundary(
       child: CustomPaint(
         key: const ValueKey<String>('drifting_ambient_aura'),
@@ -784,35 +867,54 @@ class _DriftingAmbientAuraState extends State<_DriftingAmbientAura>
       ),
     );
 
-    if (widget.reducedMotion) {
-      return Positioned(
-        top: -_topOverflow,
-        left: -240,
-        right: -240,
-        height: layerHeight,
-        child: IgnorePointer(
-          child: AnimatedOpacity(
-            key: const ValueKey<String>('drifting_ambient_aura_opacity'),
-            opacity: widget.suppressed ? 0.0 : 1.0,
-            duration: Duration.zero,
-            child: plasmaCanvas,
-          ),
-        ),
-      );
-    }
+    final lowerPlasmaCanvas = RepaintBoundary(
+      child: CustomPaint(
+        key: const ValueKey<String>('drifting_lower_ambient_aura'),
+        painter: lowerPainter,
+        size: Size.infinite,
+      ),
+    );
 
-    return Positioned(
+    final opacityDuration = widget.reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 320);
+
+    final topPositioned = Positioned(
       top: -_topOverflow,
       left: -240,
       right: -240,
       height: layerHeight,
+      child: AnimatedOpacity(
+        key: const ValueKey<String>('drifting_ambient_aura_opacity'),
+        opacity: widget.suppressed ? 0.0 : 1.0,
+        duration: opacityDuration,
+        curve: Curves.easeOutCubic,
+        child: plasmaCanvas,
+      ),
+    );
+
+    final lowerPositioned = Positioned(
+      bottom: -_lowerOverflow,
+      left: -200,
+      right: -200,
+      height: lowerLayerHeight,
+      child: AnimatedOpacity(
+        key: const ValueKey<String>('drifting_lower_ambient_aura_opacity'),
+        opacity: widget.suppressed ? 0.0 : 1.0,
+        duration: opacityDuration,
+        curve: Curves.easeOutCubic,
+        child: lowerPlasmaCanvas,
+      ),
+    );
+
+    return Positioned.fill(
       child: IgnorePointer(
-        child: AnimatedOpacity(
-          key: const ValueKey<String>('drifting_ambient_aura_opacity'),
-          opacity: widget.suppressed ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-          child: plasmaCanvas,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            topPositioned,
+            lowerPositioned,
+          ],
         ),
       ),
     );
@@ -922,6 +1024,9 @@ class _PlasmaAuraPainter extends CustomPainter {
   final bool reducedMotion;
   final double viewportHeight;
   final double topOverflow;
+  final bool isLower;
+  final double alphaScale;
+  final double phaseOffset;
 
   _PlasmaAuraPainter({
     required this.morphAnimation,
@@ -935,6 +1040,9 @@ class _PlasmaAuraPainter extends CustomPainter {
     required this.reducedMotion,
     required this.viewportHeight,
     required this.topOverflow,
+    this.isLower = false,
+    this.alphaScale = 1.0,
+    this.phaseOffset = 0.0,
   }) : super(repaint: repaint);
 
   static const int _controlPointCount = 12;
@@ -998,6 +1106,10 @@ class _PlasmaAuraPainter extends CustomPainter {
   /// stars across 3 parallax tiers) anchored around the plasma dome.
   static final List<_PlasmaStarSpec> _stars = _generateStars();
 
+  /// Deterministic 9-star secondary celestial field (0.45–0.65x radius scale)
+  /// anchored around the lower ambient plasma dome.
+  static final List<_PlasmaStarSpec> _lowerStars = _generateLowerStars();
+
   /// Pre-baked unit-radius (r = 1.0) star paths for each star spec so
   /// [_paintStars] never allocates a [Path] per star per frame.
   static final List<Path> _unitStarPaths = List<Path>.generate(
@@ -1010,6 +1122,98 @@ class _PlasmaAuraPainter extends CustomPainter {
     },
     growable: false,
   );
+
+  /// Pre-baked unit-radius (r = 1.0) star paths for the lower dome starfield.
+  static final List<Path> _unitLowerStarPaths = List<Path>.generate(
+    _lowerStars.length,
+    (i) {
+      final spec = _lowerStars[i];
+      return spec.points == 4
+          ? _buildFourPointStarPath(1.0, spec.innerRatio)
+          : _buildFivePointStarPath(1.0, spec.innerRatio);
+    },
+    growable: false,
+  );
+
+  static List<_PlasmaStarSpec> _generateLowerStars() {
+    final rng = math.Random(20261224);
+    const total = 9;
+    const goldenConjugate = 0.61803398875;
+
+    return List<_PlasmaStarSpec>.generate(total, (i) {
+      final int tier;
+      if (i < 2) {
+        tier = 2;
+      } else if (i < 6) {
+        tier = 1;
+      } else {
+        tier = 0;
+      }
+
+      final points = tier == 2 ? 4 : (i % 3 == 0 ? 5 : 4);
+      final lane = ((i + 0.5) / total) * 2.0 - 1.0;
+      final baseXNorm = (lane * 1.15 + (rng.nextDouble() - 0.5) * 0.34)
+          .clamp(-1.25, 1.25);
+      final baseYNorm = 0.03 + rng.nextDouble() * 0.23;
+
+      final speedScale = tier == 2 ? 0.95 : (tier == 1 ? 0.78 : 0.56);
+      final slideX = (rng.nextDouble() * 2.0 - 1.0) * 32.0 * speedScale;
+      final slideY = (-16.0 + rng.nextDouble() * 28.0) * speedScale;
+      final wobbleX = (4.5 + rng.nextDouble() * 7.5) * speedScale;
+      final wobbleY = (4.0 + rng.nextDouble() * 6.5) * speedScale;
+
+      final radiusScale = 0.45 + rng.nextDouble() * 0.20;
+      final baseRadius = switch (tier) {
+        2 => 9.2 + rng.nextDouble() * 2.0,
+        1 => 5.6 + rng.nextDouble() * 2.6,
+        _ => 3.5 + rng.nextDouble() * 1.4,
+      };
+      final radius = baseRadius * radiusScale;
+      final innerRatio = points == 4
+          ? (0.06 + rng.nextDouble() * 0.06)
+          : (0.37 + rng.nextDouble() * 0.05);
+
+      final cycles = switch (tier) {
+        2 => (i.isEven ? 2 : 1),
+        1 => (i % 3 == 0 ? 3 : 2),
+        _ => (i.isEven ? 2 : 1),
+      };
+      final phaseOffset = (i * goldenConjugate + rng.nextDouble() * 0.14) % 1.0;
+
+      final baseAngle = rng.nextDouble() * 2 * math.pi;
+      final spinRadians = (0.55 + rng.nextDouble() * 0.80) * math.pi;
+      final spinDirection = i.isEven ? -1.0 : 1.0;
+      final twinkleFreq = tier == 2 ? 2 : (1 + (i % 3));
+
+      final baseAlpha = switch (tier) {
+        2 => 0.68,
+        1 => 0.48 + rng.nextDouble() * 0.10,
+        _ => 0.32 + rng.nextDouble() * 0.08,
+      };
+
+      return _PlasmaStarSpec(
+        points: points,
+        tier: tier,
+        baseXNorm: baseXNorm,
+        baseYNorm: baseYNorm,
+        slideX: slideX,
+        slideY: slideY,
+        wobbleX: wobbleX,
+        wobbleY: wobbleY,
+        radius: radius,
+        innerRatio: innerRatio,
+        cycles: cycles,
+        phaseOffset: phaseOffset,
+        baseAngle: baseAngle,
+        spinRadians: spinRadians,
+        spinDirection: spinDirection,
+        twinkleFreq: twinkleFreq,
+        useSecondaryColor: i.isEven,
+        hasHalo: tier == 2,
+        baseAlpha: baseAlpha,
+      );
+    }, growable: false);
+  }
 
   static List<_PlasmaStarSpec> _generateStars() {
     final rng = math.Random(20261210);
@@ -1144,6 +1348,7 @@ class _PlasmaAuraPainter extends CustomPainter {
 
   void _paintStars({
     required Canvas canvas,
+    required double canvasHeight,
     required double cx,
     required double cy,
     required double domeCx,
@@ -1168,6 +1373,8 @@ class _PlasmaAuraPainter extends CustomPainter {
     required double spinPhaseValue,
     required AcousticFeatures feat,
   }) {
+    final stars = isLower ? _lowerStars : _stars;
+    final unitPaths = isLower ? _unitLowerStarPaths : _unitStarPaths;
     final flowShiftX = (coronaCenterX - domeCx) * 0.16;
     final flowShiftY = (coronaCenterY - domeCy) * 0.16;
     final starPaint = scratch.starPaint
@@ -1176,12 +1383,14 @@ class _PlasmaAuraPainter extends CustomPainter {
     final haloPaint = scratch.haloPaint..maskFilter = null;
     final twoColors = scratch.twoColorScratch;
 
-    for (var i = 0; i < _stars.length; i++) {
-      final spec = _stars[i];
+    for (var i = 0; i < stars.length; i++) {
+      final spec = stars[i];
       // In reducedMotion, render only a calm static subset of stars.
       if (reducedMotion && (spec.tier == 0 || i.isOdd)) continue;
 
-      final baseStarY = topOverflow + spec.baseYNorm * viewportHeight;
+      final baseStarY = isLower
+          ? canvasHeight - topOverflow - spec.baseYNorm * viewportHeight
+          : topOverflow + spec.baseYNorm * viewportHeight;
 
       final double u;
       final double lifeFade;
@@ -1270,8 +1479,13 @@ class _PlasmaAuraPainter extends CustomPainter {
 
       final themeScale = isDark ? (1.0 + stormMix * 0.16) : 0.44;
       final alpha =
-          (spec.baseAlpha * lifeFade * twinkle * fieldIntensity * themeScale)
-              .clamp(0.0, isDark ? 0.78 : 0.34);
+          (spec.baseAlpha *
+                  lifeFade *
+                  twinkle *
+                  fieldIntensity *
+                  themeScale *
+                  alphaScale)
+              .clamp(0.0, (isDark ? 0.78 : 0.34) * alphaScale);
       if (alpha <= 0.015) continue;
 
       final tintBase = spec.useSecondaryColor
@@ -1313,7 +1527,7 @@ class _PlasmaAuraPainter extends CustomPainter {
       canvas.translate(posX, posY);
       canvas.rotate(rotation);
       canvas.scale(drawRadius);
-      canvas.drawPath(_unitStarPaths[i], starPaint);
+      canvas.drawPath(unitPaths[i], starPaint);
       canvas.restore();
     }
   }
@@ -1477,25 +1691,45 @@ class _PlasmaAuraPainter extends CustomPainter {
     final gritJitterY = reducedMotion
         ? 0.0
         : math.cos(spinPhaseValue * 13.0) * 4.0 * growlGrit;
-    final t = reducedMotion ? 0.0 : morphAnimation.value * 2 * math.pi;
+    final effectiveMorph = isLower
+        ? (morphAnimation.value + phaseOffset) % 1.0
+        : morphAnimation.value;
+    final t = reducedMotion
+        ? (isLower ? phaseOffset * 2 * math.pi : 0.0)
+        : effectiveMorph * 2 * math.pi;
     final cosT = math.cos(t);
     final sinT = math.sin(t);
     final effectiveTilt = _resolveEffectiveTilt();
     final cx = size.width * 0.5;
-    final cy = topOverflow + viewportHeight * 0.22;
+    final cy = isLower
+        ? size.height - topOverflow - viewportHeight * 0.10
+        : topOverflow + viewportHeight * 0.22;
     final domeCx = cx + effectiveTilt.dx * -12.0 + gritJitterX;
     final domeCy = cy + effectiveTilt.dy * -12.0 + gritJitterY;
-    final baseSpan = math.min(size.width * 0.28, 225.0);
-    final coronaRy = (viewportHeight * 0.21).clamp(112.0, 230.0) * swellScale;
-    final tendrilRy = (viewportHeight * 0.18).clamp(96.0, 200.0) * swellScale;
+    final spanScale = isLower ? 0.72 : 1.0;
+    final verticalSign = isLower ? -1.0 : 1.0;
+    final baseSpan = math.min(size.width * 0.28, 225.0) * spanScale;
+    final coronaRy =
+        (viewportHeight * (isLower ? 0.135 : 0.21))
+            .clamp(isLower ? 76.0 : 112.0, isLower ? 150.0 : 230.0) *
+        swellScale;
+    final tendrilRy =
+        (viewportHeight * (isLower ? 0.115 : 0.18))
+            .clamp(isLower ? 64.0 : 96.0, isLower ? 128.0 : 200.0) *
+        swellScale;
     final coreRy =
-        (viewportHeight * 0.13).clamp(72.0, 150.0) * combinedCoreScale;
+        (viewportHeight * (isLower ? 0.085 : 0.13))
+            .clamp(isLower ? 48.0 : 72.0, isLower ? 98.0 : 150.0) *
+        combinedCoreScale;
     final fiveColors = scratch.fiveColorScratch;
 
     // 1. Outer plasma corona: broad, slow-undulating field with soft radial falloff
     // (replaces offscreen MaskFilter.blur for zero-allocation single-pass rasterization).
-    final coronaCenterX = domeCx + sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0;
-    final coronaCenterY = domeCy + math.cos(t + 0.5) * (viewportHeight * 0.028);
+    final coronaCenterX =
+        domeCx + (sinT * 68.0 + math.sin(2 * t + 0.7) * 18.0) * spanScale;
+    final coronaCenterY =
+        domeCy +
+        verticalSign * math.cos(t + 0.5) * (viewportHeight * 0.028 * spanScale);
     final coronaPath = _buildMorphingBlobPath(
       centerX: coronaCenterX,
       centerY: coronaCenterY,
@@ -1522,10 +1756,18 @@ class _PlasmaAuraPainter extends CustomPainter {
       coronaRect.left + coronaHalfW + cosT * 0.08 * coronaHalfW,
       coronaRect.top + coronaHalfH + sinT * 0.08 * coronaHalfH,
     );
-    fiveColors[0] = auraColor.withValues(alpha: isDark ? 0.36 : 0.26);
-    fiveColors[1] = outerAccent.withValues(alpha: isDark ? 0.27 : 0.19);
-    fiveColors[2] = outerAccent.withValues(alpha: isDark ? 0.14 : 0.09);
-    fiveColors[3] = outerAccent.withValues(alpha: isDark ? 0.04 : 0.025);
+    fiveColors[0] = auraColor.withValues(
+      alpha: (isDark ? 0.36 : 0.26) * alphaScale,
+    );
+    fiveColors[1] = outerAccent.withValues(
+      alpha: (isDark ? 0.27 : 0.19) * alphaScale,
+    );
+    fiveColors[2] = outerAccent.withValues(
+      alpha: (isDark ? 0.14 : 0.09) * alphaScale,
+    );
+    fiveColors[3] = outerAccent.withValues(
+      alpha: (isDark ? 0.04 : 0.025) * alphaScale,
+    );
     fiveColors[4] = Colors.transparent;
     scratch.coronaPaint
       ..blendMode = BlendMode.srcOver
@@ -1539,11 +1781,12 @@ class _PlasmaAuraPainter extends CustomPainter {
 
     // 2. Counter-flowing plasma tendril: creates asymmetric bi-chromatic folds.
     final tendrilCenterX =
-        domeCx + math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0;
+        domeCx + (math.cos(t + 1.1) * 86.0 - math.sin(2 * t) * 22.0) * spanScale;
     final tendrilCenterY =
         domeCy +
-        (viewportHeight * 0.03) +
-        math.sin(2 * t + 0.9) * (viewportHeight * 0.034);
+        verticalSign *
+            ((viewportHeight * 0.03 * spanScale) +
+                math.sin(2 * t + 0.9) * (viewportHeight * 0.034 * spanScale));
     final tendrilPath = _buildMorphingBlobPath(
       centerX: tendrilCenterX,
       centerY: tendrilCenterY,
@@ -1570,10 +1813,18 @@ class _PlasmaAuraPainter extends CustomPainter {
       tendrilRect.left + tendrilHalfW - sinT * 0.08 * tendrilHalfW,
       tendrilRect.top + tendrilHalfH + cosT * 0.08 * tendrilHalfH,
     );
-    fiveColors[0] = secondaryColor.withValues(alpha: isDark ? 0.32 : 0.22);
-    fiveColors[1] = auraColor.withValues(alpha: isDark ? 0.23 : 0.15);
-    fiveColors[2] = auraColor.withValues(alpha: isDark ? 0.11 : 0.07);
-    fiveColors[3] = auraColor.withValues(alpha: isDark ? 0.03 : 0.02);
+    fiveColors[0] = secondaryColor.withValues(
+      alpha: (isDark ? 0.32 : 0.22) * alphaScale,
+    );
+    fiveColors[1] = auraColor.withValues(
+      alpha: (isDark ? 0.23 : 0.15) * alphaScale,
+    );
+    fiveColors[2] = auraColor.withValues(
+      alpha: (isDark ? 0.11 : 0.07) * alphaScale,
+    );
+    fiveColors[3] = auraColor.withValues(
+      alpha: (isDark ? 0.03 : 0.02) * alphaScale,
+    );
     fiveColors[4] = Colors.transparent;
     scratch.tendrilPaint
       ..blendMode = BlendMode.srcOver
@@ -1588,6 +1839,7 @@ class _PlasmaAuraPainter extends CustomPainter {
     if (reducedMotion) {
       _paintStars(
         canvas: canvas,
+        canvasHeight: size.height,
         cx: cx,
         cy: cy,
         domeCx: domeCx,
@@ -1616,11 +1868,12 @@ class _PlasmaAuraPainter extends CustomPainter {
     }
 
     // 3. Hot plasma filament core: energetic pinched ribbon with additive glow.
-    final coreCenterX = domeCx + math.sin(2 * t + 0.8) * 58.0;
+    final coreCenterX = domeCx + math.sin(2 * t + 0.8) * 58.0 * spanScale;
     final coreCenterY =
-        domeCy -
-        (viewportHeight * 0.025) +
-        math.cos(t * 2 + 1.4) * (viewportHeight * 0.026);
+        domeCy +
+        verticalSign *
+            (-(viewportHeight * 0.025 * spanScale) +
+                math.cos(t * 2 + 1.4) * (viewportHeight * 0.026 * spanScale));
     final corePath = _buildMorphingBlobPath(
       centerX: coreCenterX,
       centerY: coreCenterY,
@@ -1649,10 +1902,18 @@ class _PlasmaAuraPainter extends CustomPainter {
       coreRect.left + coreHalfW + sinT * 0.10 * coreHalfW,
       coreRect.top + coreHalfH + math.cos(2 * t) * 0.10 * coreHalfH,
     );
-    fiveColors[0] = hotCoreColor.withValues(alpha: isDark ? 0.28 : 0.17);
-    fiveColors[1] = auraColor.withValues(alpha: isDark ? 0.20 : 0.12);
-    fiveColors[2] = secondaryColor.withValues(alpha: isDark ? 0.09 : 0.05);
-    fiveColors[3] = secondaryColor.withValues(alpha: isDark ? 0.025 : 0.015);
+    fiveColors[0] = hotCoreColor.withValues(
+      alpha: (isDark ? 0.28 : 0.17) * alphaScale,
+    );
+    fiveColors[1] = auraColor.withValues(
+      alpha: (isDark ? 0.20 : 0.12) * alphaScale,
+    );
+    fiveColors[2] = secondaryColor.withValues(
+      alpha: (isDark ? 0.09 : 0.05) * alphaScale,
+    );
+    fiveColors[3] = secondaryColor.withValues(
+      alpha: (isDark ? 0.025 : 0.015) * alphaScale,
+    );
     fiveColors[4] = Colors.transparent;
     scratch.corePaint
       ..blendMode = isDark ? BlendMode.plus : BlendMode.srcOver
@@ -1667,6 +1928,7 @@ class _PlasmaAuraPainter extends CustomPainter {
     // 4. Dynamic 4- and 5-point stars riding the live plasma field.
     _paintStars(
       canvas: canvas,
+      canvasHeight: size.height,
       cx: cx,
       cy: cy,
       domeCx: domeCx,
@@ -1676,7 +1938,7 @@ class _PlasmaAuraPainter extends CustomPainter {
       coronaRy: coronaRy,
       tendrilRy: tendrilRy,
       coreRy: coreRy,
-      morphProgress: morphAnimation.value,
+      morphProgress: effectiveMorph,
       coronaCenterX: coronaCenterX,
       coronaCenterY: coronaCenterY,
       tendrilCenterX: tendrilCenterX,
@@ -1704,6 +1966,9 @@ class _PlasmaAuraPainter extends CustomPainter {
       oldDelegate.parallaxTilt != parallaxTilt ||
       oldDelegate.viewportHeight != viewportHeight ||
       oldDelegate.topOverflow != topOverflow ||
+      oldDelegate.isLower != isLower ||
+      oldDelegate.alphaScale != alphaScale ||
+      oldDelegate.phaseOffset != phaseOffset ||
       !identical(oldDelegate.scratch, scratch);
 }
 

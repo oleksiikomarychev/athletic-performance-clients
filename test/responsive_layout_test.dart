@@ -118,9 +118,14 @@ void main() {
     final normalHeight = tester.getSize(find.byType(CustomBottomNavBar)).height;
     await tester.pumpWidget(app(2));
     await tester.pumpAndSettle();
-    final largeTextHeight = tester.getSize(find.byType(CustomBottomNavBar)).height;
+    final twoXHeight = tester.getSize(find.byType(CustomBottomNavBar)).height;
+    await tester.pumpWidget(app(3));
+    await tester.pumpAndSettle();
+    final threeXHeight = tester.getSize(find.byType(CustomBottomNavBar)).height;
 
-    expect(largeTextHeight, greaterThan(normalHeight));
+    expect(normalHeight, greaterThanOrEqualTo(48));
+    expect(twoXHeight, greaterThanOrEqualTo(normalHeight));
+    expect(threeXHeight, greaterThan(twoXHeight));
     expect(tester.takeException(), isNull);
   });
 

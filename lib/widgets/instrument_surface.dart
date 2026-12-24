@@ -115,7 +115,7 @@ class InstrumentSurface extends StatelessWidget {
     final envState = AmbientScaffoldShell.currentEnvironmentOf(context)?.state;
     final isLiveExecution = envState == TrainingEnvironmentState.liveExecution;
 
-    final bool isAffectedTier = tier == GlassTier.card || tier == GlassTier.hero;
+    final bool isAffectedTier = tier != GlassTier.modal;
 
     final double baseBlur = switch (tier) {
       GlassTier.chrome => instrument.chromeBlurSigma,
@@ -245,7 +245,7 @@ class InstrumentSurface extends StatelessWidget {
               : null;
           sheenAlpha = 0.015;
           resolvedBorderWidth = 0.0;
-          allowTilt = false;
+          allowTilt = enableTilt && !isNested && !reducedMotion;
         case AppSurfaceMode.ghost:
           effectiveBlur = 0.0;
           fillAlpha = 0.0;
@@ -253,7 +253,7 @@ class InstrumentSurface extends StatelessWidget {
           customGradient = null;
           sheenAlpha = 0.0;
           resolvedBorderWidth = 0.0;
-          allowTilt = false;
+          allowTilt = enableTilt && !isNested && !reducedMotion;
         case AppSurfaceMode.reactiveGhost:
           effectiveBlur = 0.0;
           final double targetAlpha = (0.24 * reveal).clamp(0.0, 1.0);
@@ -272,7 +272,7 @@ class InstrumentSurface extends StatelessWidget {
               : null;
           sheenAlpha = 0.032 * reveal;
           resolvedBorderWidth = 0.75 * reveal;
-          allowTilt = false;
+          allowTilt = enableTilt && !isNested && !reducedMotion;
       }
 
       final Gradient effectiveFillGradient =
@@ -331,115 +331,125 @@ class InstrumentSurface extends StatelessWidget {
           child: Stack(
             fit: StackFit.passthrough,
             children: [
-              if (effectiveBlur > 0)
-                Positioned.fill(
-                  key: const ValueKey('_instrument_surface_blur'),
-                  child: backdropKey != null
-                      ? BackdropFilter(
-                          backdropGroupKey: backdropKey,
-                          filter: ImageFilter.blur(
-                            sigmaX: effectiveBlur,
-                            sigmaY: effectiveBlur,
+              effectiveBlur > 0
+                  ? Positioned.fill(
+                      key: const ValueKey('_instrument_surface_blur'),
+                      child: backdropKey != null
+                          ? BackdropFilter(
+                              backdropGroupKey: backdropKey,
+                              filter: ImageFilter.blur(
+                                sigmaX: effectiveBlur,
+                                sigmaY: effectiveBlur,
+                              ),
+                              child: const SizedBox.expand(),
+                            )
+                          : BackdropFilter.grouped(
+                              filter: ImageFilter.blur(
+                                sigmaX: effectiveBlur,
+                                sigmaY: effectiveBlur,
+                              ),
+                              child: const SizedBox.expand(),
+                            ),
+                    )
+                  : const SizedBox.shrink(),
+              showFill
+                  ? Positioned.fill(
+                      key: const ValueKey('_instrument_surface_fill'),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: isCircular
+                                ? BoxShape.circle
+                                : BoxShape.rectangle,
+                            borderRadius: isCircular ? null : borderRadius,
+                            color: fillColor != null && customGradient == null
+                                ? resolvedFill
+                                : null,
+                            gradient: fillColor != null && customGradient == null
+                                ? null
+                                : effectiveFillGradient,
                           ),
-                          child: const SizedBox.expand(),
-                        )
-                      : BackdropFilter.grouped(
-                          filter: ImageFilter.blur(
-                            sigmaX: effectiveBlur,
-                            sigmaY: effectiveBlur,
-                          ),
-                          child: const SizedBox.expand(),
                         ),
-                ),
-              if (showFill)
-                Positioned.fill(
-                  key: const ValueKey('_instrument_surface_fill'),
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: isCircular
-                            ? BoxShape.circle
-                            : BoxShape.rectangle,
-                        borderRadius: isCircular ? null : borderRadius,
-                        color: fillColor != null && customGradient == null
-                            ? resolvedFill
-                            : null,
-                        gradient: fillColor != null && customGradient == null
-                            ? null
-                            : effectiveFillGradient,
                       ),
-                    ),
-                  ),
-                ),
-              if (sheenLayer != null) sheenLayer,
-              if (!isNested && tiltListenable != null)
-                ParallaxSurfaceScope(tilt: tiltListenable, child: content)
-              else
-                content,
+                    )
+                  : const SizedBox.shrink(),
+              sheenLayer ?? const SizedBox.shrink(),
+              KeyedSubtree(
+                key: const ValueKey('_instrument_surface_content'),
+                child: (!isNested && tiltListenable != null)
+                    ? ParallaxSurfaceScope(tilt: tiltListenable, child: content)
+                    : content,
+              ),
             ],
           ),
         );
 
-        if (showRim) {
-          final ValueListenable<AcousticFeatures>? audioListenable =
-              (!isNested && !reducedMotion)
-              ? InstrumentAudio.instance.features
-              : null;
-          if (isNested || tiltListenable == null) {
-            surface = CustomPaint(
-              foregroundPainter: _GlassRimPainter(
-                borderRadius: borderRadius,
-                isCircular: isCircular,
-                topColor: topHighlight,
-                bottomColor: bottomShadow,
-                strokeWidth: resolvedBorderWidth,
-                topBorderOnly: topBorderOnly,
-                accentColor: accentColor,
-                audioFeatures: audioListenable,
-              ),
-              child: surface,
-            );
-          } else {
-            surface = ValueListenableBuilder<Offset>(
-              valueListenable: tiltListenable,
-              child: surface,
-              builder: (context, tilt, staticChild) {
-                final effectiveTilt =
-                    !reducedMotion && InstrumentParallax.instance.isEffectActive
-                    ? tilt
-                    : Offset.zero;
-                final Alignment rimBegin;
-                final Alignment rimEnd;
-                if (effectiveTilt == Offset.zero) {
-                  rimBegin = Alignment.topLeft;
-                  rimEnd = Alignment.bottomRight;
-                } else {
-                  final angle =
-                      -math.pi * 0.75 +
-                      (effectiveTilt.dx - effectiveTilt.dy) * 0.35;
-                  final dx = math.cos(angle) * math.sqrt2;
-                  final dy = math.sin(angle) * math.sqrt2;
-                  rimBegin = Alignment(dx, dy);
-                  rimEnd = Alignment(-dx, -dy);
-                }
-                return CustomPaint(
-                  foregroundPainter: _GlassRimPainter(
+        final ValueListenable<AcousticFeatures>? audioListenable =
+            (showRim && !isNested && !reducedMotion)
+            ? InstrumentAudio.instance.features
+            : null;
+        if (isNested || tiltListenable == null) {
+          surface = CustomPaint(
+            foregroundPainter: showRim
+                ? _GlassRimPainter(
                     borderRadius: borderRadius,
                     isCircular: isCircular,
                     topColor: topHighlight,
                     bottomColor: bottomShadow,
                     strokeWidth: resolvedBorderWidth,
                     topBorderOnly: topBorderOnly,
-                    gradientBegin: rimBegin,
-                    gradientEnd: rimEnd,
                     accentColor: accentColor,
                     audioFeatures: audioListenable,
-                  ),
+                  )
+                : null,
+            child: surface,
+          );
+        } else {
+          surface = ValueListenableBuilder<Offset>(
+            valueListenable: tiltListenable,
+            child: surface,
+            builder: (context, tilt, staticChild) {
+              if (!showRim) {
+                return CustomPaint(
+                  foregroundPainter: null,
                   child: staticChild,
                 );
-              },
-            );
-          }
+              }
+              final effectiveTilt =
+                  !reducedMotion && InstrumentParallax.instance.isEffectActive
+                  ? tilt
+                  : Offset.zero;
+              final Alignment rimBegin;
+              final Alignment rimEnd;
+              if (effectiveTilt == Offset.zero) {
+                rimBegin = Alignment.topLeft;
+                rimEnd = Alignment.bottomRight;
+              } else {
+                final angle =
+                    -math.pi * 0.75 +
+                    (effectiveTilt.dx - effectiveTilt.dy) * 0.35;
+                final dx = math.cos(angle) * math.sqrt2;
+                final dy = math.sin(angle) * math.sqrt2;
+                rimBegin = Alignment(dx, dy);
+                rimEnd = Alignment(-dx, -dy);
+              }
+              return CustomPaint(
+                foregroundPainter: _GlassRimPainter(
+                  borderRadius: borderRadius,
+                  isCircular: isCircular,
+                  topColor: topHighlight,
+                  bottomColor: bottomShadow,
+                  strokeWidth: resolvedBorderWidth,
+                  topBorderOnly: topBorderOnly,
+                  gradientBegin: rimBegin,
+                  gradientEnd: rimEnd,
+                  accentColor: accentColor,
+                  audioFeatures: audioListenable,
+                ),
+                child: staticChild,
+              );
+            },
+          );
         }
 
         final Widget clipped = isCircular
@@ -469,7 +479,12 @@ class InstrumentSurface extends StatelessWidget {
             }
 
             final bool isCard = tier == GlassTier.card;
-            final bool showShadow = !isCard || tilt != Offset.zero;
+            // Suppress floating dark rectangle shadows behind borderless/invisible
+            // modes (`veil`, `ghost`, and resting `reactiveGhost`).
+            final bool hasVisibleSurface =
+                isGlass ? fillAlpha > 0.001 : (surfaceMode == AppSurfaceMode.reactiveGhost && fillAlpha > 0.05);
+            final bool showShadow =
+                hasVisibleSurface && (!isCard || tilt != Offset.zero);
             final double maxAngle = isCard ? 0.040 : 0.085;
             final double maxTranslate = isCard ? 1.5 : 4.0;
             final double shadowOffsetScale = isCard ? 6.0 : 10.0;
@@ -756,6 +771,9 @@ class _RenderWorldSpaceSheen extends RenderBox {
     } catch (_) {
       globalOrigin = Offset.zero;
     }
+    if (!globalOrigin.dx.isFinite || !globalOrigin.dy.isFinite) {
+      globalOrigin = Offset.zero;
+    }
 
     final vw = _viewportSize.width > 0 ? _viewportSize.width : size.width;
     final vh = _viewportSize.height > 0 ? _viewportSize.height : size.height;
@@ -765,13 +783,13 @@ class _RenderWorldSpaceSheen extends RenderBox {
       tilt: tilt,
     );
     final radius = math.max(vw, vh) * 0.72;
+    final alignX = ((offset.dx + localLight.dx) / size.width) * 2.0 - 1.0;
+    final alignY = ((offset.dy + localLight.dy) / size.height) * 2.0 - 1.0;
+    if (!alignX.isFinite || !alignY.isFinite || !radius.isFinite) return;
 
     final paint = Paint()
       ..shader = RadialGradient(
-        center: Alignment(
-          ((offset.dx + localLight.dx) / size.width) * 2.0 - 1.0,
-          ((offset.dy + localLight.dy) / size.height) * 2.0 - 1.0,
-        ),
+        center: Alignment(alignX, alignY),
         radius: radius / math.max(size.shortestSide * 0.5, 1.0),
         colors: [
           _coreColor,

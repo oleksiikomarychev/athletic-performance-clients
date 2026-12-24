@@ -1023,13 +1023,28 @@ void main() {
           expect(borderedBoxes, isEmpty);
         }
 
-        // AppBar and NavBar chrome surfaces apply BackdropFilter without border strokes.
+        // AppBar chrome surfaces apply BackdropFilter without border strokes;
+        // CustomBottomNavBar is intentionally minimal text + hairline indicator.
         expect(
           find.descendant(
             of: find.byType(CustomBottomNavBar),
             matching: find.byType(BackdropFilter),
           ),
-          findsOneWidget,
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(CustomBottomNavBar),
+            matching: find.byType(InstrumentSurface),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(CustomBottomNavBar),
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
         );
         expect(
           find.descendant(
@@ -1112,21 +1127,44 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
 
-        final navWorkoutsIcon = tester.widget<Icon>(
+        expect(
           find.descendant(
             of: find.byType(CustomBottomNavBar),
-            matching: find.byIcon(Icons.fitness_center),
+            matching: find.byType(Icon),
           ),
+          findsNothing,
         );
-        expect(navWorkoutsIcon.color, InstrumentTheme.light.workingAura);
 
-        final navPlansIcon = tester.widget<Icon>(
-          find.descendant(
-            of: find.byType(CustomBottomNavBar),
-            matching: find.byIcon(Icons.calendar_today),
+        final navWorkoutsStyle = tester.widget<AnimatedDefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.descendant(
+                  of: find.byType(CustomBottomNavBar),
+                  matching: find.text('Workouts'),
+                ),
+                matching: find.byType(AnimatedDefaultTextStyle),
+              )
+              .first,
+        );
+        expect(navWorkoutsStyle.style.color, InstrumentTheme.light.workingAura);
+
+        final navPlansStyle = tester.widget<AnimatedDefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.descendant(
+                  of: find.byType(CustomBottomNavBar),
+                  matching: find.text('Plans'),
+                ),
+                matching: find.byType(AnimatedDefaultTextStyle),
+              )
+              .first,
+        );
+        expect(
+          navPlansStyle.style.color,
+          InstrumentTheme.light.chromeMutedForegroundColor.withValues(
+            alpha: 0.72,
           ),
         );
-        expect(navPlansIcon.color, InstrumentTheme.light.chromeMutedForegroundColor);
 
         final headerTitle = tester.widget<Text>(find.text('Workouts').first);
         expect(headerTitle.style?.color, InstrumentTheme.light.chromeForegroundColor);

@@ -197,8 +197,8 @@ class AppTheme {
           : null,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.iOS: SeamlessWidgetPageTransitionsBuilder(),
-          TargetPlatform.macOS: SeamlessWidgetPageTransitionsBuilder(),
+          TargetPlatform.iOS: ReducedMotionCupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: ReducedMotionCupertinoPageTransitionsBuilder(),
           TargetPlatform.android: SeamlessWidgetPageTransitionsBuilder(),
           TargetPlatform.linux: SeamlessWidgetPageTransitionsBuilder(),
           TargetPlatform.windows: SeamlessWidgetPageTransitionsBuilder(),
