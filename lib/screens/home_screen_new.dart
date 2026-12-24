@@ -17,6 +17,7 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 
 class HomeScreenNew extends ConsumerStatefulWidget {
   const HomeScreenNew({
@@ -33,90 +34,102 @@ class HomeScreenNew extends ConsumerStatefulWidget {
 
 enum HomeTab { workouts, plans, social, coaches, crm, debug }
 
-class _HomeScreenNewState extends ConsumerState<HomeScreenNew>
-    with SingleTickerProviderStateMixin {
-  static const Animation<Offset> _kZeroOffsetAnimation =
-      AlwaysStoppedAnimation<Offset>(Offset.zero);
-
+class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
   HomeTab _activeTab = HomeTab.workouts;
   final Set<HomeTab> _visitedTabs = <HomeTab>{HomeTab.workouts};
-  int _tabDirection = 1;
-  late final AnimationController _tabTransitionController;
-  late final CurvedAnimation _tabCurvedAnimation;
-  late final Animation<double> _tabOpacityAnimation;
-  late final Animation<double> _tabScaleAnimation;
-  late final Animation<Offset> _tabSlideForward;
-  late final Animation<Offset> _tabSlideBackward;
+  late final PageController _pageController;
+  final ValueNotifier<double> _pagePosition = ValueNotifier<double>(0.0);
+  bool _animatingToTab = false;
 
   @override
   void initState() {
     super.initState();
-    _tabTransitionController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-      value: 1.0,
-    );
-    _tabCurvedAnimation = CurvedAnimation(
-      parent: _tabTransitionController,
-      curve: InstrumentMotion.routeCurve,
-    );
-    _tabOpacityAnimation = Tween<double>(
-      begin: 0.45,
-      end: 1.0,
-    ).animate(_tabCurvedAnimation);
-    _tabScaleAnimation = Tween<double>(
-      begin: 0.988,
-      end: 1.0,
-    ).animate(_tabCurvedAnimation);
-    _tabSlideForward = Tween<Offset>(
-      begin: const Offset(0.03, 0),
-      end: Offset.zero,
-    ).animate(_tabCurvedAnimation);
-    _tabSlideBackward = Tween<Offset>(
-      begin: const Offset(-0.03, 0),
-      end: Offset.zero,
-    ).animate(_tabCurvedAnimation);
+    _pageController = PageController(initialPage: 0);
+    _pageController.addListener(_onPageScroll);
+  }
+
+  void _onPageScroll() {
+    if (!_pageController.hasClients) return;
+    final page = _pageController.page;
+    if (page != null) {
+      _pagePosition.value = page;
+    }
   }
 
   @override
   void dispose() {
-    _tabCurvedAnimation.dispose();
-    _tabTransitionController.dispose();
+    _pageController.removeListener(_onPageScroll);
+    _pageController.dispose();
+    _pagePosition.dispose();
     super.dispose();
   }
 
-  void _onItemTapped(HomeTab tab, List<HomeTab> tabs) {
-    if (_activeTab == tab) return;
-    final oldIndex = tabs.indexOf(_activeTab);
+  void _logTabSwitch(HomeTab tab) {
+    switch (tab) {
+      case HomeTab.workouts:
+        debugPrint('Accessing endpoint: ${ApiConfig.workoutsEndpoint}');
+        break;
+      case HomeTab.plans:
+        debugPrint('Accessing endpoint: ${ApiConfig.calendarPlansEndpoint}');
+        break;
+      case HomeTab.social:
+        debugPrint('Opening social feed');
+        break;
+      case HomeTab.coaches:
+        debugPrint('Opening coach directory');
+        break;
+      case HomeTab.crm:
+        debugPrint('Navigating to CoachDashboardScreen');
+        break;
+      case HomeTab.debug:
+        debugPrint('Navigating to DebugScreen');
+        break;
+    }
+  }
+
+  Future<void> _onItemTapped(HomeTab tab, List<HomeTab> tabs) async {
     final newIndex = tabs.indexOf(tab);
+    if (newIndex < 0) return;
+    if (_activeTab == tab) return;
     final reducedMotion = InstrumentMotion.isReducedMotion(context);
     setState(() {
-      _tabDirection = newIndex >= oldIndex ? 1 : -1;
       _activeTab = tab;
-      switch (tab) {
-        case HomeTab.workouts:
-          debugPrint('Accessing endpoint: ${ApiConfig.workoutsEndpoint}');
-          break;
-        case HomeTab.plans:
-          debugPrint('Accessing endpoint: ${ApiConfig.calendarPlansEndpoint}');
-          break;
-        case HomeTab.social:
-          debugPrint('Opening social feed');
-          break;
-        case HomeTab.coaches:
-          debugPrint('Opening coach directory');
-          break;
-        case HomeTab.crm:
-          debugPrint('Navigating to CoachDashboardScreen');
-          break;
-        case HomeTab.debug:
-          debugPrint('Navigating to DebugScreen');
-          break;
-      }
+      _visitedTabs.add(tab);
     });
-    if (!reducedMotion) {
-      _tabTransitionController.forward(from: 0.0);
+    _logTabSwitch(tab);
+    if (!_pageController.hasClients) {
+      _pagePosition.value = newIndex.toDouble();
+      return;
     }
+    if (reducedMotion) {
+      _pageController.jumpToPage(newIndex);
+      _pagePosition.value = newIndex.toDouble();
+      return;
+    }
+    _animatingToTab = true;
+    try {
+      await _pageController.animateToPage(
+        newIndex,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _animatingToTab = false;
+    }
+  }
+
+  void _onPageChanged(int index, List<HomeTab> tabs) {
+    if (index < 0 || index >= tabs.length) return;
+    final nextTab = tabs[index];
+    if (_activeTab == nextTab) return;
+    if (!_animatingToTab) {
+      InstrumentHaptics.instance.tabSelected();
+    }
+    setState(() {
+      _activeTab = nextTab;
+      _visitedTabs.add(nextTab);
+    });
+    _logTabSwitch(nextTab);
   }
 
   Widget _tabBody(HomeTab tab) {
@@ -211,44 +224,52 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew>
 
     return AssistantChatHost(
       builder: (context, openChat) {
-        final reducedMotion = InstrumentMotion.isReducedMotion(context);
         _visitedTabs.add(effectiveActiveTab);
-        final bodyContent = IndexedStack(
-          index: selectedIndex,
-          children: tabs
-              .map(
-                (tab) {
-                  final isActive = tab == effectiveActiveTab;
-                  final animateTab = isActive && !reducedMotion;
-                  return TickerMode(
-                    enabled: isActive,
-                    child: _visitedTabs.contains(tab)
-                        ? FadeTransition(
-                            opacity: animateTab
-                                ? _tabOpacityAnimation
-                                : kAlwaysCompleteAnimation,
-                            child: SlideTransition(
-                              position: animateTab
-                                  ? (_tabDirection >= 0
-                                        ? _tabSlideForward
-                                        : _tabSlideBackward)
-                                  : _kZeroOffsetAnimation,
-                              child: ScaleTransition(
-                                scale: animateTab
-                                    ? _tabScaleAnimation
-                                    : kAlwaysCompleteAnimation,
-                                child: RepaintBoundary(
-                                  child: _tabBody(tab),
-                                ),
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  );
-                },
-              )
-              .toList(growable: false),
+        final safeBottom = MediaQuery.paddingOf(context).bottom;
+        final rawBodyContent = PageView.builder(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          itemCount: tabs.length,
+          onPageChanged: (index) => _onPageChanged(index, tabs),
+          itemBuilder: (context, index) {
+            final tab = tabs[index];
+            final isActive = tab == effectiveActiveTab;
+            return _KeepAliveTab(
+              child: TickerMode(
+                enabled: isActive,
+                child: _visitedTabs.contains(tab)
+                    ? RepaintBoundary(child: _tabBody(tab))
+                    : const SizedBox.shrink(),
+              ),
+            );
+          },
         );
+        final bodyContent = isWide
+            ? rawBodyContent
+            : ShaderMask(
+                key: const ValueKey<String>('home_bottom_fade_mask'),
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) {
+                  final h = bounds.height <= 0 ? 1.0 : bounds.height;
+                  final fadeStart = ((h - (safeBottom + 64.0)) / h).clamp(0.0, 1.0);
+                  final fadeEnd = ((h - (safeBottom + 14.0)) / h).clamp(
+                    fadeStart,
+                    1.0,
+                  );
+                  return LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const <Color>[
+                      Colors.white,
+                      Colors.white,
+                      Colors.transparent,
+                      Colors.transparent,
+                    ],
+                    stops: <double>[0.0, fadeStart, fadeEnd, 1.0],
+                  ).createShader(bounds);
+                },
+                child: rawBodyContent,
+              );
 
         if (isWide) {
           final theme = Theme.of(context);
@@ -415,6 +436,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew>
           body: bodyContent,
           bottomNavigationBar: CustomBottomNavBar(
             currentIndex: selectedIndex,
+            pagePosition: _pagePosition,
             onTap: (index) {
               if (index < 0 || index >= tabs.length) return;
               _onItemTapped(tabs[index], tabs);
@@ -426,5 +448,26 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew>
         );
       },
     );
+  }
+}
+
+class _KeepAliveTab extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAliveTab({required this.child});
+
+  @override
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
+}
+
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

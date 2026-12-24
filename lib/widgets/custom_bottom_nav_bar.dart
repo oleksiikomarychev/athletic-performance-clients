@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
-import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
-import 'package:workout_app/widgets/instrument_surface.dart';
 
 class BottomNavBarItem {
   final IconData icon;
@@ -29,6 +30,7 @@ class CustomBottomNavBar extends StatefulWidget {
   final double unselectedFontSize;
   final Duration animationDuration;
   final Curve animationCurve;
+  final ValueListenable<double>? pagePosition;
 
   const CustomBottomNavBar({
     super.key,
@@ -39,10 +41,11 @@ class CustomBottomNavBar extends StatefulWidget {
     this.elevation = 8.0,
     this.height = kBottomNavigationBarHeight,
     this.iconSize = 24.0,
-    this.selectedFontSize = 12.0,
-    this.unselectedFontSize = 12.0,
+    this.selectedFontSize = 11.5,
+    this.unselectedFontSize = 11.5,
     this.animationDuration = const Duration(milliseconds: 200),
     this.animationCurve = Curves.easeInOut,
+    this.pagePosition,
   }) : assert(items.length >= 2, 'BottomNavBar must have at least 2 items');
 
   @override
@@ -95,113 +98,106 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
 
   @override
   Widget build(BuildContext context) {
-    final dimensions = UiDimensions.of(context);
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final maxFontSize = math.max(
+      widget.selectedFontSize,
+      widget.unselectedFontSize,
+    );
     final scaledLabelHeight =
-        MediaQuery.textScalerOf(context).scale(
-          widget.selectedFontSize > widget.unselectedFontSize
-              ? widget.selectedFontSize
-              : widget.unselectedFontSize,
-        ) *
-        1.1;
-    final barHeight =
-        widget.height > widget.iconSize + 4 + scaledLabelHeight * 2 + 20
-        ? widget.height
-        : widget.iconSize + 4 + scaledLabelHeight * 2 + 20;
-    final outerHorizontalPadding = dimensions.navigationInset;
-    final islandOffset = dimensions.navigationInset;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+        MediaQuery.textScalerOf(context).scale(maxFontSize) * 1.2;
+    final barHeight = math.max(48.0, scaledLabelHeight + 14.0);
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    // Sit text flush just above the home indicator bar while keeping a >= 48dp hit target.
+    final bottomInset = safeBottom > 0 ? math.max(6.0, safeBottom - 16.0) : 0.0;
     final instrument = InstrumentTheme.of(context);
     final activeAccent = instrument.workingAura;
-    final pillFill = activeAccent.withValues(alpha: isDark ? 0.18 : 0.14);
     final textDirection = Directionality.of(context);
+    final indicatorListenable = widget.pagePosition != null
+        ? Listenable.merge(<Listenable>[
+            _indicatorController,
+            widget.pagePosition!,
+          ])
+        : _indicatorController;
 
     return Material(
       color: Colors.transparent,
       elevation: 0,
-      child: SizedBox(
-        height: barHeight + bottomPadding + islandOffset,
-        child: SafeArea(
-          top: false,
-          bottom: true,
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: outerHorizontalPadding,
-              right: outerHorizontalPadding,
-              bottom: islandOffset,
-            ),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: InstrumentSurface(
-                tier: GlassTier.chrome,
-                borderRadius: BorderRadius.circular(999),
-                constraints: const BoxConstraints(maxWidth: 600),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                fillColor: widget.backgroundColor,
-                child: SizedBox(
-                  height: barHeight - 6,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final itemWidth =
-                          constraints.maxWidth / widget.items.length;
-                      final maxIndex = (widget.items.length - 1).toDouble();
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SizedBox(
+                height: barHeight,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemWidth =
+                        constraints.maxWidth / widget.items.length;
+                    final maxIndex = (widget.items.length - 1).toDouble();
+                    final indicatorWidth = (itemWidth * 0.36)
+                        .clamp(16.0, 28.0)
+                        .clamp(0.0, itemWidth);
 
-                      return Stack(
-                        children: [
-                          AnimatedBuilder(
-                            animation: _indicatorController,
-                            builder: (context, _) {
-                              final position = _indicatorController.value.clamp(
-                                0.0,
-                                maxIndex,
-                              );
-                              return Positioned.directional(
-                                textDirection: textDirection,
-                                start: position * itemWidth,
-                                top: 0,
-                                bottom: 0,
-                                width: itemWidth,
-                                child: IgnorePointer(
-                                  child: DecoratedBox(
-                                    key: const ValueKey(
-                                      'bottom_nav_spring_indicator',
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(999),
-                                      color: pillFill,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: List.generate(
-                              widget.items.length,
-                              (index) => Expanded(
-                                child: _buildNavItem(
-                                  context: context,
-                                  item: widget.items[index],
-                                  isSelected: index == widget.currentIndex,
-                                  onTap: () {
-                                    if (index == widget.currentIndex) {
-                                      InstrumentHaptics.instance.tabRetapped();
-                                    } else {
-                                      InstrumentHaptics.instance.tabSelected();
-                                    }
-                                    widget.onTap(index);
-                                  },
-                                ),
+                    return Stack(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: List.generate(
+                            widget.items.length,
+                            (index) => Expanded(
+                              child: _buildNavItem(
+                                context: context,
+                                item: widget.items[index],
+                                isSelected: index == widget.currentIndex,
+                                onTap: () {
+                                  if (index == widget.currentIndex) {
+                                    InstrumentHaptics.instance.tabRetapped();
+                                  } else {
+                                    InstrumentHaptics.instance.tabSelected();
+                                  }
+                                  widget.onTap(index);
+                                },
                               ),
                             ),
                           ),
-                        ],
-                      );
-                    },
-                  ),
+                        ),
+                        AnimatedBuilder(
+                          animation: indicatorListenable,
+                          builder: (context, _) {
+                            final rawPosition =
+                                widget.pagePosition?.value ??
+                                _indicatorController.value;
+                            final position = rawPosition.clamp(0.0, maxIndex);
+                            final start =
+                                position * itemWidth +
+                                (itemWidth - indicatorWidth) / 2;
+                            return Positioned.directional(
+                              textDirection: textDirection,
+                              start: start,
+                              bottom: 1.0,
+                              width: indicatorWidth,
+                              height: 2.0,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  key: const ValueKey(
+                                    'bottom_nav_spring_indicator',
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: activeAccent,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -217,52 +213,48 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
+    final textTheme = Theme.of(context).textTheme;
     final instrument = InstrumentTheme.of(context);
     final label = isSelected ? (item.activeLabel ?? item.label) : item.label;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
     final activeAccent = instrument.workingAura;
-    final Color iconColor = isSelected
+    final Color textColor = isSelected
         ? activeAccent
-        : instrument.chromeMutedForegroundColor;
-    final Color textColor = iconColor;
+        : instrument.chromeMutedForegroundColor.withValues(alpha: 0.72);
+    final baseStyle = textTheme.labelSmall ?? const TextStyle();
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(item.icon, size: widget.iconSize, color: iconColor),
-              const SizedBox(height: 3.0),
-              AnimatedDefaultTextStyle(
-                duration: reducedMotion
-                    ? Duration.zero
-                    : widget.animationDuration,
-                curve: widget.animationCurve,
-                style: textTheme.labelSmall!.copyWith(
-                  fontSize: isSelected
-                      ? widget.selectedFontSize
-                      : widget.unselectedFontSize,
-                  color: textColor,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  height: 1.1,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        borderRadius: BorderRadius.circular(12),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 6, left: 2, right: 2),
+            child: AnimatedDefaultTextStyle(
+              duration: reducedMotion
+                  ? Duration.zero
+                  : widget.animationDuration,
+              curve: widget.animationCurve,
+              style: baseStyle.copyWith(
+                fontSize: isSelected
+                    ? widget.selectedFontSize
+                    : widget.unselectedFontSize,
+                color: textColor,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                letterSpacing: 0.1,
+                height: 1.15,
               ),
-            ],
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
       ),
