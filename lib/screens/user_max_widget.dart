@@ -6,8 +6,8 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 
 import '../config/api_config.dart';
+import '../config/cache_groups.dart';
 import '../models/exercise_definition.dart';
-import '../services/api_client.dart';
 import '../services/service_locator.dart';
 import 'exercise_selection_screen.dart';
 
@@ -31,7 +31,6 @@ class UserMaxWidget extends ConsumerStatefulWidget {
 }
 
 class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
-  final ApiClient _apiClient = ApiClient.create();
   ExerciseDefinition? _selectedExercise;
   final TextEditingController _exerciseNameController = TextEditingController();
   final TextEditingController _weightController = TextEditingController();
@@ -43,7 +42,6 @@ class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
 
   @override
   void dispose() {
-    _apiClient.dispose();
     _exerciseNameController.dispose();
     _weightController.dispose();
     _repsController.dispose();
@@ -86,11 +84,16 @@ class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
         'max_weight': int.tryParse(_weightController.text),
         'rep_max': int.tryParse(_repsController.text) ?? 1,
       };
-      await _apiClient.post(
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.post(
         ApiConfig.createUserMaxEndpoint(),
         payload,
         context: 'UserMaxWidget',
       );
+      await apiClient.invalidateCacheGroups(const [
+        CacheGroups.userMaxes,
+        CacheGroups.userMaxAnalysis,
+      ]);
       if (mounted) {
         Navigator.of(context).pop(true);
       }

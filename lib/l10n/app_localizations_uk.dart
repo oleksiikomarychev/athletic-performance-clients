@@ -6207,4 +6207,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSignalBright => 'BRIGHT';
+
+  @override
+  String offlineSnapshotLabel(String time) {
+    return 'Офлайн-знімок · $time';
+  }
+
+  @override
+  String get offlineSnapshotNoTime => 'Офлайн-знімок';
+
+  @override
+  String get offlineSnapshotRetryTooltip => 'Повторити';
+
+  @override
+  String get settingsProfileOfflineInline => 'Профіль недоступний офлайн';
 }

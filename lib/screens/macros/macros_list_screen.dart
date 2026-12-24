@@ -16,6 +16,7 @@ import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 enum _MacroFilter { all, active, paused }
@@ -179,6 +180,17 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                           bottomInset + 24,
                         ),
                         children: [
+                          if (state.isOfflineFallback) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: OfflineSnapshotPill(
+                                savedAt: state.savedAt,
+                                onRetry: notifier.load,
+                                busy: state.loading,
+                                margin: const EdgeInsets.only(bottom: 12),
+                              ),
+                            ),
+                          ],
                           EmptyState(
                             icon: Icons.auto_fix_high_rounded,
                             title: l10n.noMacrosYet,
@@ -200,6 +212,16 @@ class _MacrosListScreenState extends ConsumerState<MacrosListScreen> {
                           bottomInset + 24,
                         ),
                         children: [
+                          if (state.isOfflineFallback)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: OfflineSnapshotPill(
+                                savedAt: state.savedAt,
+                                onRetry: notifier.load,
+                                busy: state.loading,
+                                margin: const EdgeInsets.only(bottom: 12),
+                              ),
+                            ),
                           CanvasPillStrip(
                             padding: EdgeInsets.zero,
                             items: [

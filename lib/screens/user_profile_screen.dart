@@ -12,6 +12,7 @@ import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/models/user_profile.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
+import 'package:workout_app/services/api_client.dart' show SwrSnapshot;
 import 'package:workout_app/services/base_api_service.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
@@ -36,6 +37,7 @@ import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/parallax_depth_child.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/models/user_stats.dart' show DayActivity;
 import 'package:workout_app/widgets/activity_heatmap.dart';
@@ -54,29 +56,7 @@ final _profileAnalyticsLayersProvider = StateProvider<List<String>>(
   (ref) => const [],
 );
 
-final profileWorkoutHistoryAnalyticsProvider =
-    FutureProvider<PlanAnalyticsResponse?>((ref) async {
-      final analytics = ref.watch(sl.analyticsServiceProvider);
-      final layers = ref.watch(_profileAnalyticsLayersProvider);
-      final sectionPrefs = ref.watch(profileScreenSectionsProvider);
-      final days = sectionPrefs.workoutAnalyticsShowAllTime
-          ? kProfileAnalyticsDays
-          : kProfileAnalyticsDaysDefault;
-      return await analytics.getWorkoutHistoryAnalytics(
-        days: days,
-        layers: layers,
-        includeMeta: true,
-        topLayersLimit: 50,
-      );
-    });
-
-final profileAggregatesProvider = FutureProvider<UserStats>((ref) async {
-  final analytics = ref.watch(sl.analyticsServiceProvider);
-  final data = await analytics.getProfileAggregates(
-    weeks: kActivityWeeks,
-    limit: 20,
-  );
-
+UserStats _parseUserStats(Map<String, dynamic> data) {
   final totalWorkouts = (data['total_workouts'] ?? 0) as int;
   final totalVolume = (data['total_volume'] ?? 0).toDouble();
   final activeDays = (data['active_days'] ?? 0) as int;
@@ -113,6 +93,75 @@ final profileAggregatesProvider = FutureProvider<UserStats>((ref) async {
     completedSessions: completedSessions.take(20).toList(),
     maxDayVolume: maxDayVolume,
   );
+}
+
+final profileWorkoutHistoryAnalyticsSWRMetaProvider =
+    StreamProvider<SwrSnapshot<PlanAnalyticsResponse?>>((ref) {
+      final analytics = ref.watch(sl.analyticsServiceProvider);
+      final layers = ref.watch(_profileAnalyticsLayersProvider);
+      final sectionPrefs = ref.watch(profileScreenSectionsProvider);
+      final days = sectionPrefs.workoutAnalyticsShowAllTime
+          ? kProfileAnalyticsDays
+          : kProfileAnalyticsDaysDefault;
+      return analytics.getWorkoutHistoryAnalyticsSWRWithMeta(
+        days: days,
+        layers: layers,
+        includeMeta: true,
+        topLayersLimit: 50,
+      );
+    });
+
+final profileWorkoutHistoryAnalyticsProvider =
+    StreamProvider<PlanAnalyticsResponse?>((ref) async* {
+      final metaAsync = ref.watch(profileWorkoutHistoryAnalyticsSWRMetaProvider);
+      if (metaAsync.hasValue) {
+        yield metaAsync.requireValue.data;
+      } else if (metaAsync.hasError) {
+        Error.throwWithStackTrace(
+          metaAsync.error!,
+          metaAsync.stackTrace ?? StackTrace.current,
+        );
+      } else {
+        final snapshot = await ref.watch(
+          profileWorkoutHistoryAnalyticsSWRMetaProvider.future,
+        );
+        yield snapshot.data;
+      }
+    });
+
+final profileAggregatesSWRMetaProvider =
+    StreamProvider<SwrSnapshot<UserStats>>((ref) {
+      final analytics = ref.watch(sl.analyticsServiceProvider);
+      return analytics
+          .getProfileAggregatesSWRWithMeta(
+            weeks: kActivityWeeks,
+            limit: 20,
+          )
+          .map(
+            (snap) => SwrSnapshot<UserStats>(
+              data: _parseUserStats(snap.data),
+              fromCache: snap.fromCache,
+              isExpired: snap.isExpired,
+              isOfflineFallback: snap.isOfflineFallback,
+              savedAt: snap.savedAt,
+              lastError: snap.lastError,
+            ),
+          );
+    });
+
+final profileAggregatesProvider = StreamProvider<UserStats>((ref) async* {
+  final metaAsync = ref.watch(profileAggregatesSWRMetaProvider);
+  if (metaAsync.hasValue) {
+    yield metaAsync.requireValue.data;
+  } else if (metaAsync.hasError) {
+    Error.throwWithStackTrace(
+      metaAsync.error!,
+      metaAsync.stackTrace ?? StackTrace.current,
+    );
+  } else {
+    final snapshot = await ref.watch(profileAggregatesSWRMetaProvider.future);
+    yield snapshot.data;
+  }
 });
 
 class UserStats {
@@ -291,6 +340,7 @@ class UserProfileScreen extends ConsumerWidget {
         primaryDefaultGoal: draft.primaryGoal,
         trainingEnvironment: draft.trainingEnvironment,
       );
+      ref.invalidate(userProfileSWRMetaProvider);
       ref.invalidate(userProfileProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -311,10 +361,13 @@ class UserProfileScreen extends ConsumerWidget {
   }
 
   void _invalidateAllProfileProviders(WidgetRef ref) {
+    ref.invalidate(userProfileSWRMetaProvider);
     ref.invalidate(userProfileProvider);
+    ref.invalidate(profileAggregatesSWRMetaProvider);
     ref.invalidate(profileAggregatesProvider);
     ref.invalidate(completedSessionsProviderFamily(null));
     ref.invalidate(completedSessionsProvider);
+    ref.invalidate(profileWorkoutHistoryAnalyticsSWRMetaProvider);
     ref.invalidate(profileWorkoutHistoryAnalyticsProvider);
   }
 
@@ -348,6 +401,16 @@ class UserProfileScreen extends ConsumerWidget {
   ) {
     final sectionPrefs = ref.watch(profileScreenSectionsProvider);
     final dimensions = UiDimensions.of(context);
+    final profileMetaAsync = ref.watch(userProfileSWRMetaProvider);
+    final aggMetaAsync = ref.watch(profileAggregatesSWRMetaProvider);
+    final profileOffline = profileMetaAsync.valueOrNull?.isOfflineFallback == true;
+    final aggOffline = aggMetaAsync.valueOrNull?.isOfflineFallback == true;
+    final showOfflinePill = profileOffline || aggOffline;
+    final offlineSavedAt = profileOffline
+        ? profileMetaAsync.valueOrNull?.savedAt
+        : aggMetaAsync.valueOrNull?.savedAt;
+    final isOfflineRetrying =
+        profileMetaAsync.isRefreshing || aggMetaAsync.isRefreshing;
 
     void openAvatarTool() {
       showModalBottomSheet<void>(
@@ -394,6 +457,22 @@ class UserProfileScreen extends ConsumerWidget {
           ),
           sliver: SliverList.list(
             children: [
+              if (showOfflinePill) ...[
+                wrapSection(
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OfflineSnapshotPill(
+                      savedAt: offlineSavedAt,
+                      busy: isOfflineRetrying,
+                      onRetry: () {
+                        InstrumentHaptics.instance.pillTap();
+                        _invalidateAllProfileProviders(ref);
+                      },
+                    ),
+                  ),
+                ),
+                SizedBox(height: dimensions.sectionGap),
+              ],
               wrapSection(
                 _ProfileHeroHeaderCard(
                   profile: profile,
@@ -1790,6 +1869,7 @@ class _UserHistoryAnalyticsSectionState
     final layers = _requestedLayersForSeries();
     ref.read(_profileAnalyticsLayersProvider.notifier).state =
         List.unmodifiable(layers);
+    ref.invalidate(profileWorkoutHistoryAnalyticsSWRMetaProvider);
     ref.invalidate(profileWorkoutHistoryAnalyticsProvider);
   }
 
@@ -2520,6 +2600,7 @@ class _AvatarGeneratorSheetState extends ConsumerState<_AvatarGeneratorSheet> {
       try {
         await FirebaseAuth.instance.currentUser?.reload();
       } catch (_) {}
+      ref.invalidate(profileAggregatesSWRMetaProvider);
       ref.invalidate(profileAggregatesProvider);
       if (mounted) {
         final l10n = AppLocalizations.of(context);

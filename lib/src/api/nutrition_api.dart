@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/services/api_client.dart';
 
 class NutritionApi {
@@ -23,6 +24,29 @@ class NutritionApi {
           .toList();
     }
     return [];
+  }
+
+  static Map<String, dynamic>? _asNullableMap(dynamic data) {
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return null;
+  }
+
+  static Future<void> _invalidateCatalogAffectingGroups() {
+    return _apiClient.invalidateCacheGroups(const [
+      CacheGroups.nutritionSessions,
+      CacheGroups.nutritionOverview,
+    ]);
+  }
+
+  static Future<void> _invalidateSessionGroups(String sessionId) {
+    final groups = <String>[
+      CacheGroups.nutritionSessions,
+      if (sessionId.isNotEmpty) CacheGroups.nutritionSession(sessionId),
+      CacheGroups.nutritionOverview,
+    ];
+    return _apiClient.invalidateCacheGroups(groups);
   }
 
   static Future<Map<String, dynamic>> createFood({
@@ -51,6 +75,7 @@ class NutritionApi {
       payload,
       context: 'createFood',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -105,6 +130,7 @@ class NutritionApi {
       payload,
       context: 'updateFood',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -118,6 +144,7 @@ class NutritionApi {
       context: 'deleteFood',
     );
     if (data is Map && data['deleted'] == true) {
+      await _invalidateCatalogAffectingGroups();
       return true;
     }
     return false;
@@ -139,6 +166,7 @@ class NutritionApi {
       payload,
       context: 'createSupplement',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -183,6 +211,7 @@ class NutritionApi {
       payload,
       context: 'updateSupplement',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -196,6 +225,7 @@ class NutritionApi {
       context: 'deleteSupplement',
     );
     if (data is Map && data['deleted'] == true) {
+      await _invalidateCatalogAffectingGroups();
       return true;
     }
     return false;
@@ -221,6 +251,7 @@ class NutritionApi {
       payload,
       context: 'createMedication',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -269,6 +300,7 @@ class NutritionApi {
       payload,
       context: 'updateMedication',
     );
+    await _invalidateCatalogAffectingGroups();
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -282,6 +314,7 @@ class NutritionApi {
       context: 'deleteMedication',
     );
     if (data is Map && data['deleted'] == true) {
+      await _invalidateCatalogAffectingGroups();
       return true;
     }
     return false;
@@ -310,10 +343,13 @@ class NutritionApi {
       payload,
       context: 'createSession',
     );
-    if (data is Map) {
-      return Map<String, dynamic>.from(data);
+    final created = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+    final createdSessionId = created['session_id']?.toString() ?? sessionId;
+    await _invalidateSessionGroups(createdSessionId);
+    if (createdSessionId != sessionId && sessionId.isNotEmpty) {
+      await _invalidateSessionGroups(sessionId);
     }
-    return <String, dynamic>{};
+    return created;
   }
 
   static Future<Map<String, dynamic>?> getSession(String sessionId) async {
@@ -322,10 +358,53 @@ class NutritionApi {
       endpoint,
       context: 'getSession',
     );
-    if (data is Map) {
-      return Map<String, dynamic>.from(data);
+    return _asNullableMap(data);
+  }
+
+  static Stream<SwrSnapshot<Map<String, dynamic>?>> getSessionSWRWithMeta(
+    String sessionId, {
+    int ttlSeconds = 900,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final endpoint = ApiConfig.getSessionEndpoint(sessionId);
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      endpoint,
+      context: 'getSessionSWR',
+      ttlSeconds: ttlSeconds,
+      groups: [
+        CacheGroups.nutritionSessions,
+        CacheGroups.nutritionSession(sessionId),
+      ],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      yield SwrSnapshot<Map<String, dynamic>?>(
+        data: _asNullableMap(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
     }
-    return null;
+  }
+
+  static Stream<Map<String, dynamic>?> getSessionSWR(
+    String sessionId, {
+    int ttlSeconds = 900,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getSessionSWRWithMeta(
+      sessionId,
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
+    }
   }
 
   static Future<Map<String, dynamic>?> getSessionByUserId(String userId) async {
@@ -381,6 +460,47 @@ class NutritionApi {
     return _castMapList(data);
   }
 
+  static Stream<SwrSnapshot<List<Map<String, dynamic>>>>
+      getAllSessionsSWRWithMeta({
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final endpoint = ApiConfig.getAllSessionsEndpoint();
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      endpoint,
+      context: 'getAllSessionsSWR',
+      ttlSeconds: ttlSeconds,
+      groups: const [CacheGroups.nutritionSessions],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      yield SwrSnapshot<List<Map<String, dynamic>>>(
+        data: _castMapList(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  static Stream<List<Map<String, dynamic>>> getAllSessionsSWR({
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getAllSessionsSWRWithMeta(
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
+    }
+  }
+
   static Future<List<Map<String, dynamic>>> getSessionsByUserId(
     String userId,
   ) async {
@@ -417,6 +537,7 @@ class NutritionApi {
       payload,
       context: 'updateSession',
     );
+    await _invalidateSessionGroups(sessionId);
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -430,6 +551,7 @@ class NutritionApi {
       context: 'deleteSession',
     );
     if (data is Map && data['deleted'] == true) {
+      await _invalidateSessionGroups(sessionId);
       return true;
     }
     return false;
@@ -469,6 +591,9 @@ class NutritionApi {
       payload,
       context: 'upsertNutritionTarget',
     );
+    await _apiClient.invalidateCacheGroups(const [
+      CacheGroups.nutritionOverview,
+    ]);
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
@@ -484,9 +609,51 @@ class NutritionApi {
       queryParams: date != null && date.isNotEmpty ? {'date': date} : null,
       context: 'getNutritionOverview',
     );
-    if (data is Map) {
-      return Map<String, dynamic>.from(data);
+    return _asNullableMap(data);
+  }
+
+  static Stream<SwrSnapshot<Map<String, dynamic>?>>
+      getNutritionOverviewSWRWithMeta({
+    String? date,
+    int ttlSeconds = 300,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final endpoint = ApiConfig.buildEndpoint('/workouts/supplements/overview');
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      endpoint,
+      queryParams: date != null && date.isNotEmpty ? {'date': date} : null,
+      context: 'getNutritionOverviewSWR',
+      ttlSeconds: ttlSeconds,
+      groups: const [CacheGroups.nutritionOverview],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      yield SwrSnapshot<Map<String, dynamic>?>(
+        data: _asNullableMap(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
     }
-    return null;
+  }
+
+  static Stream<Map<String, dynamic>?> getNutritionOverviewSWR({
+    String? date,
+    int ttlSeconds = 300,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getNutritionOverviewSWRWithMeta(
+      date: date,
+      ttlSeconds: ttlSeconds,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
+    }
   }
 }

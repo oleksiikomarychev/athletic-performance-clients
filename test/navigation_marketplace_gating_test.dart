@@ -123,7 +123,7 @@ List<Override> _homeOverrides({bool coachEnabled = false}) {
   final profile = _sampleProfile(coachEnabled: coachEnabled);
   final users = _sampleUsers();
   return [
-    userProfileProvider.overrideWith((ref) async => profile),
+    userProfileProvider.overrideWith((ref) => Stream.value(profile)),
     sl.workoutServiceProvider.overrideWithValue(_FakeWorkoutService()),
     nextWorkoutProvider.overrideWith((ref) => Stream.value(null)),
     planCatalogProvider.overrideWith((ref) => _FakePlanCatalogController()),
@@ -410,11 +410,40 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
+        final profile = _sampleProfile();
         final profileOverrides = [
-          userProfileProvider.overrideWith((ref) async => _sampleProfile()),
-          profileAggregatesProvider.overrideWith((ref) async => UserStats.empty()),
-          profileWorkoutHistoryAnalyticsProvider.overrideWith((ref) async => null),
-          completedSessionsProvider.overrideWith((ref) async => const []),
+          userProfileSWRMetaProvider.overrideWith(
+            (ref) => Stream.value(
+              SwrSnapshot<UserProfile>(
+                data: profile,
+                fromCache: false,
+                isExpired: false,
+                isOfflineFallback: false,
+              ),
+            ),
+          ),
+          userProfileProvider.overrideWith(
+            (ref) => Stream.value(profile),
+          ),
+          profileAggregatesSWRMetaProvider.overrideWith(
+            (ref) => Stream.value(
+              SwrSnapshot<UserStats>(
+                data: UserStats.empty(),
+                fromCache: false,
+                isExpired: false,
+                isOfflineFallback: false,
+              ),
+            ),
+          ),
+          profileAggregatesProvider.overrideWith(
+            (ref) => Stream.value(UserStats.empty()),
+          ),
+          profileWorkoutHistoryAnalyticsProvider.overrideWith(
+            (ref) => Stream.value(null),
+          ),
+          completedSessionsProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
           filteredUsersProvider(
             const UserFilters(coach: false),
           ).overrideWith((ref) async => _sampleUsers()),

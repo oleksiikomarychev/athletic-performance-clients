@@ -10,9 +10,30 @@ import 'logger_service.dart';
 import 'base_api_service.dart';
 import 'local_cache_store.dart';
 
+class SwrSnapshot<T> {
+  final T data;
+  final bool fromCache;
+  final bool isExpired;
+  final bool isOfflineFallback;
+  final DateTime? savedAt;
+  final Object? lastError;
+
+  const SwrSnapshot({
+    required this.data,
+    required this.fromCache,
+    required this.isExpired,
+    required this.isOfflineFallback,
+    this.savedAt,
+    this.lastError,
+  });
+}
+
 class ApiClient {
   final http.Client _httpClient;
   final Map<String, String> _defaultHeaders;
+  final LocalCacheStore? _cacheOverride;
+  final String? Function()? _userIdProvider;
+  final String Function()? _baseUrlProvider;
   final LoggerService _logger = LoggerService('ApiClient');
 
   static LocalCacheStore? _cache;
@@ -44,8 +65,14 @@ class ApiClient {
   ApiClient({
     http.Client? httpClient,
     Map<String, String>? defaultHeaders,
+    LocalCacheStore? cacheStore,
+    String? Function()? userIdProvider,
+    String Function()? baseUrlProvider,
   }) :
     _httpClient = httpClient ?? http.Client(),
+    _cacheOverride = cacheStore,
+    _userIdProvider = userIdProvider,
+    _baseUrlProvider = baseUrlProvider,
     _defaultHeaders = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -116,6 +143,8 @@ class ApiClient {
   }
 
   Future<LocalCacheStore> _getCache() async {
+    final override = _cacheOverride;
+    if (override != null) return override;
     final existing = _cache;
     if (existing != null) return existing;
     final created = await LocalCacheStore.instance();
@@ -123,11 +152,30 @@ class ApiClient {
     return created;
   }
 
+  String _getBaseUrlForCache() {
+    final provider = _baseUrlProvider;
+    if (provider != null) return provider();
+    return ApiConfig.getBaseUrl();
+  }
+
+  String _buildFullUrl(String endpoint) {
+    final provider = _baseUrlProvider;
+    if (provider == null) {
+      return ApiConfig.buildFullUrl(endpoint);
+    }
+    final rawBase = provider();
+    final base = rawBase.endsWith('/')
+        ? rawBase.substring(0, rawBase.length - 1)
+        : rawBase;
+    final cleanPath = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    return '$base/$cleanPath';
+  }
+
   Uri _buildUri(
     String endpoint, {
     Map<String, dynamic>? queryParams,
   }) {
-    final url = ApiConfig.buildFullUrl(endpoint);
+    final url = _buildFullUrl(endpoint);
     final base = Uri.parse(url);
     if (queryParams == null || queryParams.isEmpty) {
       return base;
@@ -165,6 +213,8 @@ class ApiClient {
   }
 
   String? _currentUserIdForCache() {
+    final provider = _userIdProvider;
+    if (provider != null) return provider();
     try {
       return FirebaseAuth.instance.currentUser?.uid;
     } catch (_) {
@@ -207,7 +257,7 @@ class ApiClient {
   }) async {
     final userId = _currentUserIdForCache();
     if (userId == null || userId.isEmpty) return null;
-    final baseUrl = ApiConfig.getBaseUrl();
+    final baseUrl = _getBaseUrlForCache();
     final uri = _buildUri(endpoint, queryParams: queryParams);
     try {
       final store = await _getCache();
@@ -227,10 +277,11 @@ class ApiClient {
     Map<String, dynamic>? queryParams,
     required int ttlSeconds,
     List<String> groups = const [],
+    bool pinned = false,
   }) async {
     final userId = _currentUserIdForCache();
     if (userId == null || userId.isEmpty) return;
-    final baseUrl = ApiConfig.getBaseUrl();
+    final baseUrl = _getBaseUrlForCache();
     final uri = _buildUri(endpoint, queryParams: queryParams);
     try {
       final store = await _getCache();
@@ -240,6 +291,7 @@ class ApiClient {
         data,
         ttlSeconds: ttlSeconds,
         groups: _namespacedGroups(groups, baseUrl: baseUrl, userId: userId),
+        pinned: pinned,
       );
     } catch (_) {}
   }
@@ -262,7 +314,7 @@ class ApiClient {
   Future<void> invalidateCacheGroups(Iterable<String> groups) async {
     final userId = _currentUserIdForCache();
     if (userId == null || userId.isEmpty) return;
-    final baseUrl = ApiConfig.getBaseUrl();
+    final baseUrl = _getBaseUrlForCache();
     final store = await _getCache();
     await store.invalidateGroups(
       _namespacedGroups(groups, baseUrl: baseUrl, userId: userId),
@@ -272,11 +324,12 @@ class ApiClient {
   Future<void> clearCacheForCurrentUser() async {
     final userId = _currentUserIdForCache();
     if (userId == null || userId.isEmpty) return;
-    final baseUrl = ApiConfig.getBaseUrl();
+    final baseUrl = _getBaseUrlForCache();
     final ns = _cacheNamespace(baseUrl, userId);
     final store = await _getCache();
     await store.clearByPrefix('cache:v1:$ns:');
     await store.clearByPrefix('cache_index:v1:cache_group:v1:$ns:');
+    await store.clearByPrefix('cache_lru:v1:$ns');
   }
   Future<dynamic> patch(
     String endpoint,
@@ -329,7 +382,7 @@ class ApiClient {
     }
   }
 
-  Stream<dynamic> getSWR(
+  Stream<SwrSnapshot<dynamic>> getSWRWithMeta(
     String endpoint, {
     Map<String, dynamic>? queryParams,
     String? context,
@@ -337,32 +390,57 @@ class ApiClient {
     List<String> groups = const [],
     bool emitExpired = true,
     bool skipNetworkIfFresh = false,
+    bool pinned = false,
     Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
   }) async* {
     final userId = _currentUserIdForCache();
-    final baseUrl = ApiConfig.getBaseUrl();
-
-    final uri = _buildUri(endpoint, queryParams: queryParams);
+    final hasCacheUser = userId != null && userId.isNotEmpty;
+    String? baseUrl;
+    Uri? uri;
 
     bool yieldedCache = false;
     bool cachedWasFresh = false;
+    bool cachedWasExpired = false;
     dynamic cachedData;
+    DateTime? cachedSavedAt;
 
-    if (userId != null && userId.isNotEmpty) {
+    if (hasCacheUser) {
       try {
+        baseUrl = _getBaseUrlForCache();
+        uri = _buildUri(endpoint, queryParams: queryParams);
         final store = await _getCache();
-        final cacheKey = _cacheKeyForRequest(method: 'GET', uri: uri, baseUrl: baseUrl, userId: userId);
+        final cacheKey = _cacheKeyForRequest(
+          method: 'GET',
+          uri: uri,
+          baseUrl: baseUrl,
+          userId: userId,
+        );
         final entry = await store.getEntry(cacheKey);
-        if (entry != null && entry.data != null && (emitExpired || !entry.isExpired)) {
+        if (entry != null &&
+            entry.data != null &&
+            (emitExpired || !entry.isExpired)) {
           yieldedCache = true;
+          cachedWasExpired = entry.isExpired;
           cachedWasFresh = !entry.isExpired;
           cachedData = entry.data;
-          yield entry.data;
+          cachedSavedAt = DateTime.fromMillisecondsSinceEpoch(
+            entry.savedAtEpochSeconds * 1000,
+            isUtc: true,
+          );
+          yield SwrSnapshot<dynamic>(
+            data: entry.data,
+            fromCache: true,
+            isExpired: entry.isExpired,
+            isOfflineFallback: false,
+            savedAt: cachedSavedAt,
+          );
         }
       } catch (_) {
         yieldedCache = false;
         cachedWasFresh = false;
+        cachedWasExpired = false;
         cachedData = null;
+        cachedSavedAt = null;
       }
     }
 
@@ -378,31 +456,82 @@ class ApiClient {
         timeout: timeout,
       );
 
-      if (fresh != null && userId != null && userId.isNotEmpty) {
+      if (fresh != null && hasCacheUser) {
         try {
+          final resolvedBaseUrl = baseUrl ?? _getBaseUrlForCache();
+          final resolvedUri = uri ?? _buildUri(endpoint, queryParams: queryParams);
           final store = await _getCache();
-          final cacheKey = _cacheKeyForRequest(method: 'GET', uri: uri, baseUrl: baseUrl, userId: userId);
+          final cacheKey = _cacheKeyForRequest(
+            method: 'GET',
+            uri: resolvedUri,
+            baseUrl: resolvedBaseUrl,
+            userId: userId,
+          );
           await store.setEntry(
             cacheKey,
             fresh,
             ttlSeconds: ttlSeconds,
-            groups: _namespacedGroups(groups, baseUrl: baseUrl, userId: userId),
+            groups: _namespacedGroups(
+              groups,
+              baseUrl: resolvedBaseUrl,
+              userId: userId,
+            ),
+            pinned: pinned,
           );
         } catch (_) {}
       }
 
-      if (!yieldedCache) {
-        yield fresh;
-        return;
-      }
-
-      if (!_jsonValuesEqual(cachedData, fresh)) {
-        yield fresh;
+      if (!yieldedCache ||
+          !_jsonValuesEqual(cachedData, fresh) ||
+          cachedWasExpired) {
+        yield SwrSnapshot<dynamic>(
+          data: fresh,
+          fromCache: false,
+          isExpired: false,
+          isOfflineFallback: false,
+          savedAt: DateTime.now().toUtc(),
+        );
       }
     } catch (e) {
-      if (!yieldedCache) {
-        rethrow;
+      if (yieldedCache) {
+        yield SwrSnapshot<dynamic>(
+          data: cachedData,
+          fromCache: true,
+          isExpired: cachedWasExpired,
+          isOfflineFallback: true,
+          savedAt: cachedSavedAt,
+          lastError: e,
+        );
+        return;
       }
+      rethrow;
+    }
+  }
+
+  Stream<dynamic> getSWR(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    required int ttlSeconds,
+    List<String> groups = const [],
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+    bool pinned = false,
+    Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
+  }) async* {
+    await for (final snapshot in getSWRWithMeta(
+      endpoint,
+      queryParams: queryParams,
+      context: context,
+      ttlSeconds: ttlSeconds,
+      groups: groups,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+      pinned: pinned,
+      timeout: timeout,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
   Future<Map<String, String>> _getHeaders({bool forceRefresh = false}) async {

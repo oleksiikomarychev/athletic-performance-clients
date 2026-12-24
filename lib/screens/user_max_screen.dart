@@ -4,19 +4,44 @@ import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
+import 'package:workout_app/widgets/empty_state.dart';
+import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
-import 'package:workout_app/widgets/error_message.dart';
-import 'package:workout_app/widgets/empty_state.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 
 import '../config/api_config.dart';
+import '../config/cache_groups.dart';
 import '../models/user_max.dart';
 import '../services/api_client.dart';
 import '../services/instrument_haptics.dart';
+import '../services/service_locator.dart';
 import 'user_max_widget.dart';
+
+List<UserMax> _parseUserMaxList(dynamic response) {
+  if (response is List) {
+    return response
+        .map(
+          (item) => UserMax.fromJson(
+            item is Map<String, dynamic>
+                ? item
+                : Map<String, dynamic>.from(item as Map),
+          ),
+        )
+        .toList();
+  }
+  throw const FormatException('Unexpected response when fetching user maxes');
+}
+
+Map<String, dynamic> _parseAnalysisMap(dynamic response) {
+  if (response is Map<String, dynamic>) return response;
+  if (response is Map) return Map<String, dynamic>.from(response);
+  throw const FormatException('Unexpected response for weak muscle analysis');
+}
 
 class UserMaxScreen extends ConsumerStatefulWidget {
   const UserMaxScreen({super.key});
@@ -26,53 +51,73 @@ class UserMaxScreen extends ConsumerStatefulWidget {
 }
 
 class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
-  final ApiClient _apiClient = ApiClient.create();
-  late Future<List<UserMax>> _futureMaxes;
   List<UserMax> _lastMaxes = const [];
   bool _hasLoadedMaxes = false;
+  bool _isLoading = true;
+  bool _isRefreshing = false;
+  Object? _error;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
+  int _loadToken = 0;
 
   @override
   void initState() {
     super.initState();
-    _futureMaxes = _fetchUserMaxes();
+    _loadUserMaxes();
   }
 
-  Future<List<UserMax>> _fetchUserMaxes() async {
-    final response = await _apiClient.get(
-      ApiConfig.getUserMaxesEndpoint(),
-      context: 'UserMaxScreen',
-    );
-
-    if (response is List) {
-      final maxes = response
-          .map(
-            (item) => UserMax.fromJson(
-              item is Map<String, dynamic>
-                  ? item
-                  : Map<String, dynamic>.from(item as Map),
-            ),
-          )
-          .toList();
-      _lastMaxes = maxes;
-      _hasLoadedMaxes = true;
-      return maxes;
+  Future<void> _loadUserMaxes({bool isRetry = false}) async {
+    final token = ++_loadToken;
+    if (mounted) {
+      setState(() {
+        if (isRetry) {
+          _isRefreshing = true;
+        }
+        if (!_hasLoadedMaxes) {
+          _isLoading = true;
+        }
+        _error = null;
+      });
     }
 
-    throw const FormatException('Unexpected response when fetching user maxes');
-  }
-
-  Future<Map<String, dynamic>> _fetchWeakMuscleAnalysis({
-    bool useLlm = true,
-  }) async {
-    final endpoint = ApiConfig.getWeakMuscleAnalysisEndpoint(useLlm: false);
-    final response = await _apiClient.get(
-      endpoint,
-      queryParams: {'use_llm': useLlm.toString()},
-      context: 'UserMaxScreen.analysis',
-    );
-    if (response is Map<String, dynamic>) return response;
-    if (response is Map) return Map<String, dynamic>.from(response);
-    throw const FormatException('Unexpected response for weak muscle analysis');
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      await for (final snapshot in apiClient.getSWRWithMeta(
+        ApiConfig.getUserMaxesEndpoint(),
+        context: 'UserMaxScreen',
+        ttlSeconds: 900,
+        groups: const [CacheGroups.userMaxes],
+        emitExpired: true,
+      )) {
+        if (!mounted || token != _loadToken) return;
+        final maxes = _parseUserMaxList(snapshot.data);
+        setState(() {
+          _lastMaxes = maxes;
+          _hasLoadedMaxes = true;
+          _isLoading = false;
+          _error = null;
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+        });
+      }
+    } catch (e) {
+      if (!mounted || token != _loadToken) return;
+      setState(() {
+        if (_hasLoadedMaxes) {
+          _isOfflineFallback = true;
+          _isLoading = false;
+        } else {
+          _error = e;
+          _isLoading = false;
+        }
+      });
+    } finally {
+      if (mounted && token == _loadToken) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
   }
 
   Future<Map<String, dynamic>> _buildChatContext() async {
@@ -88,141 +133,20 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
   }
 
   Future<void> _showWeakMuscleAnalysis() async {
-    try {
-      final data = await _fetchWeakMuscleAnalysis(useLlm: true);
-      if (!mounted) return;
-
-      await showInstrumentBottomSheet<void>(
-        context: context,
-        eyebrow: AppLocalizations.of(context).userMaxAnalysisEyebrow,
-        title: AppLocalizations.of(context).userMaxWeakMusclesTitle,
-        heightFactor: 0.78,
-        headerActions: data['llm_enabled'] == true
-            ? [
-                Tooltip(
-                  message: AppLocalizations.of(context).userMaxLlmEnriched,
-                  child: const Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: Icon(Icons.smart_toy_outlined),
-                  ),
-                ),
-              ]
-            : null,
-        builder: (ctx) {
-          final weak = (data['weak_muscles'] as List?) ?? const [];
-          final muscleStrength =
-              (data['muscle_strength'] as Map?)?.cast<String, dynamic>() ??
-              const {};
-          final trends =
-              (data['trend'] as Map?)?.cast<String, dynamic>() ?? const {};
-          final anomalies = (data['anomalies'] as List?) ?? const [];
-          return ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 12.0,
-            ),
-            children: [
-                  Text(
-                    AppLocalizations.of(context).userMaxTopWeakMuscles,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (weak.isEmpty)
-                    Text(AppLocalizations.of(context).noData)
-                  else
-                    ...weak.map((w) {
-                      final m = w as Map;
-                      final muscle = m['muscle']?.toString() ?? '-';
-                      final z = m['z']?.toString() ?? '-';
-                      final score = m['score']?.toString() ?? '-';
-                      final pr = m['priority']?.toString();
-                      final reason = m['priority_reason']?.toString();
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(muscle),
-                        subtitle: Text(
-                          'z=$z, score=$score${pr != null ? ', priority=$pr' : ''}${reason != null && reason.isNotEmpty ? '\n$reason' : ''}',
-                        ),
-                      );
-                    }),
-                  const Divider(height: 24),
-                  Text(
-                    AppLocalizations.of(context).userMaxStrengthByMuscle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (muscleStrength.isEmpty)
-                    Text(AppLocalizations.of(context).noData)
-                  else
-                    ...(muscleStrength.entries.toList()
-                          ..sort((a, b) => (a.key).compareTo(b.key)))
-                        .map(
-                          (e) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2.0),
-                            child: Row(
-                              children: [
-                                Expanded(child: Text(e.key)),
-                                Text(e.value.toString()),
-                              ],
-                            ),
-                          ),
-                        ),
-                  const Divider(height: 24),
-                  Text(
-                    AppLocalizations.of(context).userMaxTrends,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (trends.isEmpty)
-                    Text(AppLocalizations.of(context).noData)
-                  else
-                    ...trends.entries.map((e) {
-                      final v = (e.value as Map).cast<String, dynamic>();
-                      final ra = v['recent_avg'];
-                      final pa = v['prev_avg'];
-                      final d = v['delta'];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(e.key),
-                        subtitle: Text(
-                          'recent=${ra ?? '-'}, prev=${pa ?? '-'}, Δ=${d ?? '-'}',
-                        ),
-                      );
-                    }),
-                  const Divider(height: 24),
-                  Text(
-                    AppLocalizations.of(context).userMaxAnomalies,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    anomalies.isEmpty
-                        ? AppLocalizations.of(context).userMaxNoneDetected
-                        : anomalies.join(', '),
-                  ),
-            ],
-          );
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).userMaxAnalysisError(e.toString()),
-          ),
-        ),
-      );
-    }
+    final apiClient = ref.read(apiClientProvider);
+    await showInstrumentBottomSheet<void>(
+      context: context,
+      eyebrow: AppLocalizations.of(context).userMaxAnalysisEyebrow,
+      title: AppLocalizations.of(context).userMaxWeakMusclesTitle,
+      heightFactor: 0.78,
+      builder: (ctx) => _WeakMuscleAnalysisSheet(
+        apiClient: apiClient,
+        useLlm: true,
+      ),
+    );
   }
 
-  Future<void> _refresh() async {
-    setState(() {
-      _futureMaxes = _fetchUserMaxes();
-    });
-    await _futureMaxes;
-  }
+  Future<void> _refresh() => _loadUserMaxes(isRetry: true);
 
   String _exerciseTitle(UserMax max) {
     if (max.exerciseName.isNotEmpty) return max.exerciseName;
@@ -261,10 +185,15 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     if (confirmed != true) return;
 
     try {
-      await _apiClient.delete(
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.delete(
         ApiConfig.deleteUserMaxEndpoint(max.id.toString()),
         context: 'UserMaxScreen.delete',
       );
+      await apiClient.invalidateCacheGroups(const [
+        CacheGroups.userMaxes,
+        CacheGroups.userMaxAnalysis,
+      ]);
       if (mounted) {
         InstrumentHaptics.instance.itemDeleted();
         ScaffoldMessenger.of(
@@ -301,7 +230,10 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       AppLocalizations.of(context).unitKgValue(max.maxWeight.toString()),
@@ -313,8 +245,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         ),
                       ),
                     ),
-                    if (highlight) ...[
-                      const SizedBox(width: 6),
+                    if (highlight)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -334,7 +265,6 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -365,7 +295,11 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     );
   }
 
-  Widget _buildGroupedList(List<UserMax> data) {
+  Widget _buildGroupedList(
+    List<UserMax> data, {
+    required double topInset,
+    required double bottomInset,
+  }) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dimensions = UiDimensions.of(context);
@@ -381,13 +315,31 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
         return nameA.toLowerCase().compareTo(nameB.toLowerCase());
       });
 
+    final showPill = _isOfflineFallback;
+    final itemCount = entries.length + (showPill ? 1 : 0);
+
     return ListView.separated(
       physics: InstrumentRefreshIndicator.scrollPhysics,
-      padding: EdgeInsets.all(dimensions.pagePadding),
-      itemCount: entries.length,
+      padding: EdgeInsets.fromLTRB(
+        dimensions.pagePadding,
+        topInset + dimensions.pagePadding,
+        dimensions.pagePadding,
+        bottomInset + dimensions.pagePadding + 72,
+      ),
+      itemCount: itemCount,
       separatorBuilder: (_, __) => SizedBox(height: dimensions.rowGap),
       itemBuilder: (context, index) {
-        final entry = entries[index];
+        if (showPill && index == 0) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: OfflineSnapshotPill(
+              savedAt: _savedAt,
+              busy: _isRefreshing,
+              onRetry: _refresh,
+            ),
+          );
+        }
+        final entry = entries[showPill ? index - 1 : index];
         final items = [...entry.value]
           ..sort((a, b) => b.maxWeight.compareTo(a.maxWeight));
         final top = items.first;
@@ -399,23 +351,26 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      _exerciseTitle(top),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                  final stackHeader =
+                      textScale > 1.35 && constraints.maxWidth < 360;
+                  final titleWidget = Text(
+                    _exerciseTitle(top),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  );
+                  final valueWidget = Column(
+                    crossAxisAlignment: stackHeader
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.end,
                     children: [
                       Text(
-                        AppLocalizations.of(context).unitKgValue(top.maxWeight.toString()),
+                        AppLocalizations.of(
+                          context,
+                        ).unitKgValue(top.maxWeight.toString()),
                         style: InstrumentTheme.tabular(
                           (theme.textTheme.titleMedium ?? const TextStyle())
                               .copyWith(
@@ -433,8 +388,27 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ],
+                  );
+
+                  if (stackHeader) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleWidget,
+                        const SizedBox(height: 6),
+                        valueWidget,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: titleWidget),
+                      const SizedBox(width: 8),
+                      Flexible(child: valueWidget),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 6),
               ...items.map(
@@ -464,13 +438,90 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
     return false;
   }
 
+  Widget _buildEmptyBody({
+    required AppLocalizations l10n,
+    required double topInset,
+    required double bottomInset,
+  }) {
+    final dimensions = UiDimensions.of(context);
+    return CustomScrollView(
+      physics: InstrumentRefreshIndicator.scrollPhysics,
+      slivers: [
+        if (_isOfflineFallback)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              dimensions.pagePadding,
+              topInset + dimensions.pagePadding,
+              dimensions.pagePadding,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OfflineSnapshotPill(
+                  savedAt: _savedAt,
+                  busy: _isRefreshing,
+                  onRetry: _refresh,
+                ),
+              ),
+            ),
+          ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: _isOfflineFallback ? 0 : topInset,
+              bottom: bottomInset,
+            ),
+            child: EmptyState(
+              icon: Icons.fitness_center,
+              title: l10n.noMaxesSavedTitle,
+              description: l10n.addFirstMaxWeightDescription,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AssistantChatHost(
       contextBuilder: _buildChatContext,
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        final topInset = AmbientScaffoldShell.topContentInset(context);
+        final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
+
+        Widget body;
+        if (_isLoading && !_hasLoadedMaxes) {
+          body = Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+            child: const LoadingIndicator(),
+          );
+        } else if (_error != null && !_hasLoadedMaxes) {
+          body = Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+            child: ErrorMessage(
+              message: l10n.failedToLoadData('$_error'),
+              onRetry: _refresh,
+            ),
+          );
+        } else if (_lastMaxes.isEmpty) {
+          body = _buildEmptyBody(
+            l10n: l10n,
+            topInset: topInset,
+            bottomInset: bottomInset,
+          );
+        } else {
+          body = _buildGroupedList(
+            _lastMaxes,
+            topInset: topInset,
+            bottomInset: bottomInset,
+          );
+        }
+
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.userMaxesTitle,
             onTitleTap: openChat,
@@ -492,41 +543,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
           ),
           body: InstrumentRefreshIndicator(
             onRefresh: _refresh,
-            child: FutureBuilder<List<UserMax>>(
-              future: _futureMaxes,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  if (_hasLoadedMaxes) {
-                    return _lastMaxes.isEmpty
-                        ? EmptyState(
-                            icon: Icons.fitness_center,
-                            title: l10n.noMaxesSavedTitle,
-                            description: l10n.addFirstMaxWeightDescription,
-                          )
-                        : _buildGroupedList(_lastMaxes);
-                  }
-                  return const LoadingIndicator();
-                }
-
-                if (snapshot.hasError) {
-                  return ErrorMessage(
-                    message: l10n.failedToLoadData('${snapshot.error}'),
-                    onRetry: _refresh,
-                  );
-                }
-
-                final data = snapshot.data ?? [];
-                if (data.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.fitness_center,
-                    title: l10n.noMaxesSavedTitle,
-                    description: l10n.addFirstMaxWeightDescription,
-                  );
-                }
-
-                return _buildGroupedList(data);
-              },
-            ),
+            child: body,
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () async {
@@ -547,10 +564,237 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
       },
     );
   }
+}
+
+class _WeakMuscleAnalysisSheet extends StatefulWidget {
+  final ApiClient apiClient;
+  final bool useLlm;
+
+  const _WeakMuscleAnalysisSheet({
+    required this.apiClient,
+    required this.useLlm,
+  });
 
   @override
-  void dispose() {
-    _apiClient.dispose();
-    super.dispose();
+  State<_WeakMuscleAnalysisSheet> createState() =>
+      _WeakMuscleAnalysisSheetState();
+}
+
+class _WeakMuscleAnalysisSheetState extends State<_WeakMuscleAnalysisSheet> {
+  Map<String, dynamic>? _data;
+  bool _isLoading = true;
+  bool _isRefreshing = false;
+  Object? _error;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
+  int _loadToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAnalysis();
+  }
+
+  Future<void> _loadAnalysis({bool isRetry = false}) async {
+    final token = ++_loadToken;
+    if (mounted) {
+      setState(() {
+        if (isRetry) {
+          _isRefreshing = true;
+        }
+        if (_data == null) {
+          _isLoading = true;
+        }
+        _error = null;
+      });
+    }
+
+    try {
+      final endpoint = ApiConfig.getWeakMuscleAnalysisEndpoint(useLlm: false);
+      await for (final snapshot in widget.apiClient.getSWRWithMeta(
+        endpoint,
+        queryParams: {'use_llm': widget.useLlm.toString()},
+        context: 'UserMaxScreen.analysis',
+        ttlSeconds: 900,
+        groups: const [CacheGroups.userMaxAnalysis],
+        emitExpired: true,
+      )) {
+        if (!mounted || token != _loadToken) return;
+        final parsed = _parseAnalysisMap(snapshot.data);
+        setState(() {
+          _data = parsed;
+          _isLoading = false;
+          _error = null;
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+        });
+      }
+    } catch (e) {
+      if (!mounted || token != _loadToken) return;
+      setState(() {
+        if (_data != null) {
+          _isOfflineFallback = true;
+          _isLoading = false;
+        } else {
+          _error = e;
+          _isLoading = false;
+        }
+      });
+    } finally {
+      if (mounted && token == _loadToken) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final data = _data;
+
+    if (_isLoading && data == null) {
+      return const LoadingIndicator();
+    }
+    if (_error != null && data == null) {
+      return ErrorMessage(
+        message: l10n.userMaxAnalysisError('$_error'),
+        onRetry: () => _loadAnalysis(isRetry: true),
+      );
+    }
+
+    final resolved = data ?? const <String, dynamic>{};
+    final weak = (resolved['weak_muscles'] as List?) ?? const [];
+    final muscleStrength =
+        (resolved['muscle_strength'] as Map?)?.cast<String, dynamic>() ??
+        const {};
+    final trends =
+        (resolved['trend'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final anomalies = (resolved['anomalies'] as List?) ?? const [];
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16.0,
+        vertical: 12.0,
+      ),
+      children: [
+        if (_isOfflineFallback)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OfflineSnapshotPill(
+              savedAt: _savedAt,
+              busy: _isRefreshing,
+              onRetry: () => _loadAnalysis(isRetry: true),
+              margin: const EdgeInsets.only(bottom: 12),
+            ),
+          ),
+        if (resolved['llm_enabled'] == true)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.smart_toy_outlined, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.userMaxLlmEnriched,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Text(
+          l10n.userMaxTopWeakMuscles,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (weak.isEmpty)
+          Text(l10n.noData)
+        else
+          ...weak.map((w) {
+            final m = w as Map;
+            final muscle = m['muscle']?.toString() ?? '-';
+            final z = m['z']?.toString() ?? '-';
+            final score = m['score']?.toString() ?? '-';
+            final pr = m['priority']?.toString();
+            final reason = m['priority_reason']?.toString();
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(muscle),
+              subtitle: Text(
+                'z=$z, score=$score${pr != null ? ', priority=$pr' : ''}${reason != null && reason.isNotEmpty ? '\n$reason' : ''}',
+                style: InstrumentTheme.tabular(
+                  theme.textTheme.bodyMedium ?? const TextStyle(),
+                ),
+              ),
+            );
+          }),
+        const Divider(height: 24),
+        Text(
+          l10n.userMaxStrengthByMuscle,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (muscleStrength.isEmpty)
+          Text(l10n.noData)
+        else
+          ...(muscleStrength.entries.toList()
+                ..sort((a, b) => (a.key).compareTo(b.key)))
+              .map(
+                (e) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(e.key)),
+                      Text(
+                        e.value.toString(),
+                        style: InstrumentTheme.tabular(
+                          theme.textTheme.bodyMedium ?? const TextStyle(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        const Divider(height: 24),
+        Text(
+          l10n.userMaxTrends,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (trends.isEmpty)
+          Text(l10n.noData)
+        else
+          ...trends.entries.map((e) {
+            final v = (e.value as Map).cast<String, dynamic>();
+            final ra = v['recent_avg'];
+            final pa = v['prev_avg'];
+            final d = v['delta'];
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(e.key),
+              subtitle: Text(
+                'recent=${ra ?? '-'}, prev=${pa ?? '-'}, Δ=${d ?? '-'}',
+                style: InstrumentTheme.tabular(
+                  theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12),
+                ),
+              ),
+            );
+          }),
+        const Divider(height: 24),
+        Text(
+          l10n.userMaxAnomalies,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          anomalies.isEmpty ? l10n.userMaxNoneDetected : anomalies.join(', '),
+        ),
+      ],
+    );
   }
 }

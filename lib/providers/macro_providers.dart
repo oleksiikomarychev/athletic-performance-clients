@@ -11,22 +11,71 @@ class MacrosState {
   final bool loading;
   final List<PlanMacro> items;
   final String? error;
-  const MacrosState({this.loading = false, this.items = const [], this.error});
-  MacrosState copyWith({bool? loading, List<PlanMacro>? items, String? error}) =>
-      MacrosState(loading: loading ?? this.loading, items: items ?? this.items, error: error);
+  final bool isOfflineFallback;
+  final DateTime? savedAt;
+
+  const MacrosState({
+    this.loading = false,
+    this.items = const [],
+    this.error,
+    this.isOfflineFallback = false,
+    this.savedAt,
+  });
+
+  MacrosState copyWith({
+    bool? loading,
+    List<PlanMacro>? items,
+    String? error,
+    bool clearError = false,
+    bool? isOfflineFallback,
+    DateTime? savedAt,
+    bool clearSavedAt = false,
+  }) =>
+      MacrosState(
+        loading: loading ?? this.loading,
+        items: items ?? this.items,
+        error: clearError ? null : (error ?? this.error),
+        isOfflineFallback: isOfflineFallback ?? this.isOfflineFallback,
+        savedAt: clearSavedAt ? null : (savedAt ?? this.savedAt),
+      );
 }
 
 class MacrosNotifier extends StateNotifier<MacrosState> {
   final MacroService service;
   final int calendarPlanId;
-  MacrosNotifier({required this.service, required this.calendarPlanId}) : super(const MacrosState());
+  int _loadToken = 0;
+
+  MacrosNotifier({required this.service, required this.calendarPlanId})
+      : super(const MacrosState());
 
   Future<void> load() async {
-    state = state.copyWith(loading: true, error: null);
+    final token = ++_loadToken;
+    state = state.copyWith(
+      loading: true,
+      clearError: true,
+      isOfflineFallback: false,
+      clearSavedAt: true,
+    );
+    bool receivedAny = false;
     try {
-      final items = await service.listMacros(calendarPlanId);
-      state = state.copyWith(loading: false, items: items);
+      await for (final snapshot in service.listMacrosSWRWithMeta(calendarPlanId)) {
+        if (!mounted || token != _loadToken) return;
+        receivedAny = true;
+        state = state.copyWith(
+          loading: false,
+          items: snapshot.data,
+          clearError: true,
+          isOfflineFallback: snapshot.isOfflineFallback,
+          savedAt: snapshot.savedAt,
+          clearSavedAt: snapshot.savedAt == null,
+        );
+      }
+      if (!mounted || token != _loadToken) return;
+      if (!receivedAny) {
+        state = state.copyWith(loading: false);
+      }
     } catch (e) {
+      if (!mounted || token != _loadToken) return;
       state = state.copyWith(loading: false, error: e.toString());
     }
   }

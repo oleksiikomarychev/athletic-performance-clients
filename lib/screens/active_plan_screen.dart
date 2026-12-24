@@ -17,6 +17,7 @@ import 'package:workout_app/providers/plan_providers.dart';
 import 'package:workout_app/screens/calendar_plans_screen.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
 import 'package:workout_app/screens/workout_detail_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/logger_service.dart';
 import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
@@ -30,6 +31,7 @@ import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -38,26 +40,45 @@ final _planServiceProvider = Provider<PlanService>(
   (ref) => PlanService(apiClient: ref.watch(apiClientProvider)),
 );
 
-final activePlanWorkoutsProvider = FutureProvider<List<Workout>>((ref) async {
-  final plan = ref.watch(activeAppliedPlanSWRProvider).value;
-  if (plan == null) return [];
+final activePlanWorkoutsProvider = StreamProvider<List<Workout>>((ref) {
+  final planId = ref.watch(
+    activeAppliedPlanSWRProvider.select((a) => a.valueOrNull?.id),
+  );
+  if (planId == null) return Stream.value(const <Workout>[]);
   final workoutSvc = ref.watch(workoutServiceProvider);
-  final list = await workoutSvc.getWorkoutsByAppliedPlan(plan.id);
-  list.sort((a, b) {
-    final ai = a.planOrderIndex ?? 1 << 30;
-    final bi = b.planOrderIndex ?? 1 << 30;
-    return ai.compareTo(bi);
+  return workoutSvc.getWorkoutsByAppliedPlanSWR(planId).map((list) {
+    final sorted = List<Workout>.of(list);
+    sorted.sort((a, b) {
+      final ai = a.planOrderIndex ?? 1 << 30;
+      final bi = b.planOrderIndex ?? 1 << 30;
+      return ai.compareTo(bi);
+    });
+    return sorted;
   });
-  return list;
 });
 
-final activePlanAnalyticsProvider = FutureProvider<PlanAnalyticsResponse?>((
+final activePlanAnalyticsSWRMetaProvider =
+    StreamProvider<SwrSnapshot<PlanAnalyticsResponse?>?>((ref) {
+      final planId = ref.watch(
+        activeAppliedPlanSWRProvider.select((a) => a.valueOrNull?.id),
+      );
+      if (planId == null) return Stream.value(null);
+      final svc = ref.watch(_planServiceProvider);
+      return svc.getAppliedPlanAnalyticsSWRWithMeta(planId, groupBy: 'order');
+    });
+
+final activePlanAnalyticsProvider = StreamProvider<PlanAnalyticsResponse?>((
   ref,
-) async {
-  final plan = ref.watch(activeAppliedPlanSWRProvider).value;
-  if (plan == null) return null;
-  final svc = ref.watch(_planServiceProvider);
-  return await svc.getAppliedPlanAnalytics(plan.id, groupBy: 'order');
+) async* {
+  final metaAsync = ref.watch(activePlanAnalyticsSWRMetaProvider);
+  if (metaAsync.hasValue) {
+    yield metaAsync.value?.data;
+  } else if (metaAsync.hasError) {
+    throw metaAsync.error!;
+  } else {
+    final snapshot = await ref.watch(activePlanAnalyticsSWRMetaProvider.future);
+    yield snapshot?.data;
+  }
 });
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -141,11 +162,20 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
   @override
   Widget build(BuildContext context) {
     final planAsync = ref.watch(activeAppliedPlanSWRProvider);
-    final analyticsAsync = ref.watch(activePlanAnalyticsProvider);
+    final analyticsMetaAsync = ref.watch(activePlanAnalyticsSWRMetaProvider);
+    final analyticsAsync = analyticsMetaAsync.whenData((s) => s?.data);
+    final workoutsAsync = ref.watch(activePlanWorkoutsProvider);
     final eventsByDay = ref.watch(workoutsByDayProvider);
     final interfaceConfig = ref.watch(interfaceMakerProvider);
     final instrument = InstrumentTheme.of(context);
     final dimensions = UiDimensions.of(context);
+    final analyticsSnapshot = analyticsMetaAsync.valueOrNull;
+    final isOfflineSnapshot = analyticsSnapshot?.isOfflineFallback ?? false;
+    final offlineSavedAt = analyticsSnapshot?.savedAt;
+    final isRefreshing =
+        planAsync.isRefreshing ||
+        analyticsMetaAsync.isRefreshing ||
+        workoutsAsync.isRefreshing;
 
     final selectedKey = _dateOnly(_selectedDay ?? DateTime.now());
     final dayWorkouts = eventsByDay[selectedKey] ?? const <Workout>[];
@@ -193,22 +223,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
             ],
           ),
           body: InstrumentRefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(activeAppliedPlanSWRProvider);
-              ref.invalidate(activePlanAnalyticsProvider);
-              ref.invalidate(activePlanWorkoutsProvider);
-              await Future.wait<void>([
-                ref
-                    .read(activeAppliedPlanSWRProvider.future)
-                    .then<void>((_) {}, onError: (_) {}),
-                ref
-                    .read(activePlanAnalyticsProvider.future)
-                    .then<void>((_) {}, onError: (_) {}),
-                ref
-                    .read(activePlanWorkoutsProvider.future)
-                    .then<void>((_) {}, onError: (_) {}),
-              ]);
-            },
+            onRefresh: _refreshAll,
             child: planAsync.when(
               skipLoadingOnRefresh: true,
               skipLoadingOnReload: true,
@@ -388,6 +403,24 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
                       ),
                       sliver: SliverList.list(
                         children: [
+                          if (isOfflineSnapshot)
+                            ResponsiveContainer(
+                              maxWidth: Breakpoints.maxContentWidthWide,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: OfflineSnapshotPill(
+                                  savedAt: offlineSavedAt,
+                                  busy: isRefreshing,
+                                  onRetry: _refreshAll,
+                                  margin: EdgeInsets.fromLTRB(
+                                    dimensions.pagePadding,
+                                    0,
+                                    dimensions.pagePadding,
+                                    dimensions.sectionGap,
+                                  ),
+                                ),
+                              ),
+                            ),
                           for (final module in interfaceConfig.visibleModules)
                             ResponsiveContainer(
                               maxWidth: Breakpoints.maxContentWidthWide,
@@ -554,9 +587,26 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     });
   }
 
+  Future<void> _refreshAll() async {
+    ref.invalidate(activeAppliedPlanSWRProvider);
+    ref.invalidate(activePlanAnalyticsSWRMetaProvider);
+    ref.invalidate(activePlanWorkoutsProvider);
+    await Future.wait<void>([
+      ref
+          .read(activeAppliedPlanSWRProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
+      ref
+          .read(activePlanAnalyticsSWRMetaProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
+      ref
+          .read(activePlanWorkoutsProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
+    ]);
+  }
+
   Future<void> _refreshAfterWorkoutChange() async {
     ref.invalidate(activePlanWorkoutsProvider);
-    ref.invalidate(activePlanAnalyticsProvider);
+    ref.invalidate(activePlanAnalyticsSWRMetaProvider);
     try {
       final list = await ref.read(activePlanWorkoutsProvider.future);
       if (!mounted) return;
@@ -575,6 +625,8 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
     final instrument = InstrumentTheme.of(context);
     final accent = env.accentColor(instrument);
     return analyticsAsync.when(
+      skipLoadingOnRefresh: true,
+      skipLoadingOnReload: true,
       loading: () => Padding(
         padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
         child: InstrumentSurface(
@@ -596,7 +648,7 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
             message: AppLocalizations.of(
               context,
             ).activePlanFailedLoadAnalytics(error.toString()),
-            onRetry: () => ref.invalidate(activePlanAnalyticsProvider),
+            onRetry: () => ref.invalidate(activePlanAnalyticsSWRMetaProvider),
           ),
         ),
       ),

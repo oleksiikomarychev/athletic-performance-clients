@@ -1,4 +1,5 @@
 import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/models/macro.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/base_api_service.dart';
@@ -9,15 +10,11 @@ class MacroService extends BaseApiService {
 
   MacroService({required this.apiClient}) : super(apiClient);
 
-  Future<List<PlanMacro>> listMacros(int calendarPlanId) async {
-    final res = await apiClient.get(
-      ApiConfig.listMacrosEndpoint(calendarPlanId.toString()),
-      context: 'MacroService.listMacros',
-    );
+  List<PlanMacro> _parseMacros(dynamic res) {
     if (res is List) {
       return res
-          .whereType<Map<String, dynamic>>()
-          .map((j) => PlanMacro.fromJson(j))
+          .whereType<Map>()
+          .map((j) => PlanMacro.fromJson(Map<String, dynamic>.from(j)))
           .toList();
     }
     if (res is Map) {
@@ -35,6 +32,7 @@ class MacroService extends BaseApiService {
         }
         return null;
       }
+
       final list = pickList(m);
       if (list != null) {
         return list
@@ -47,6 +45,49 @@ class MacroService extends BaseApiService {
       }
     }
     return [];
+  }
+
+  Future<List<PlanMacro>> listMacros(int calendarPlanId) async {
+    final res = await apiClient.get(
+      ApiConfig.listMacrosEndpoint(calendarPlanId.toString()),
+      context: 'MacroService.listMacros',
+    );
+    return _parseMacros(res);
+  }
+
+  Stream<SwrSnapshot<List<PlanMacro>>> listMacrosSWRWithMeta(
+    int calendarPlanId, {
+    int ttlSeconds = 600,
+  }) async* {
+    await for (final snapshot in apiClient.getSWRWithMeta(
+      ApiConfig.listMacrosEndpoint(calendarPlanId.toString()),
+      context: 'MacroService.listMacrosSWR',
+      ttlSeconds: ttlSeconds,
+      groups: [CacheGroups.planMacros(calendarPlanId)],
+      emitExpired: true,
+    )) {
+      yield SwrSnapshot<List<PlanMacro>>(
+        data: _parseMacros(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  Stream<List<PlanMacro>> listMacrosSWR(
+    int calendarPlanId, {
+    int ttlSeconds = 600,
+  }) async* {
+    await for (final snapshot in listMacrosSWRWithMeta(
+      calendarPlanId,
+      ttlSeconds: ttlSeconds,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
+    }
   }
 
   Future<PlanMacro> createMacro({
@@ -67,6 +108,9 @@ class MacroService extends BaseApiService {
       payload,
       context: 'MacroService.createMacro',
     );
+    await apiClient.invalidateCacheGroups([
+      CacheGroups.planMacros(calendarPlanId),
+    ]);
     return PlanMacro.fromJson(res as Map<String, dynamic>);
   }
 
@@ -89,6 +133,9 @@ class MacroService extends BaseApiService {
       payload,
       context: 'MacroService.updateMacro',
     );
+    await apiClient.invalidateCacheGroups([
+      CacheGroups.planMacros(calendarPlanId),
+    ]);
     return PlanMacro.fromJson(res as Map<String, dynamic>);
   }
 
@@ -97,6 +144,9 @@ class MacroService extends BaseApiService {
       ApiConfig.deleteMacroEndpoint(calendarPlanId.toString(), macroId.toString()),
       context: 'MacroService.deleteMacro',
     );
+    await apiClient.invalidateCacheGroups([
+      CacheGroups.planMacros(calendarPlanId),
+    ]);
   }
 
   Future<Map<String, dynamic>> runPreview({required int appliedPlanId, int? observationWorkoutId, Map<String, dynamic>? legacyWeights}) async {
@@ -109,12 +159,22 @@ class MacroService extends BaseApiService {
     return (res as Map).cast<String, dynamic>();
   }
 
-  Future<Map<String, dynamic>> applyMacros({required int appliedPlanId, String? previewId, bool mesocyclesOnly = false}) async {
+  Future<Map<String, dynamic>> applyMacros({
+    required int appliedPlanId,
+    String? previewId,
+    bool mesocyclesOnly = false,
+    int? calendarPlanId,
+  }) async {
     final res = await apiClient.post(
       ApiConfig.applyMacrosEndpoint(appliedPlanId.toString()),
       {if (previewId != null) 'preview_id': previewId, if (mesocyclesOnly) 'mesocycles_only': true},
       context: 'MacroService.applyMacros',
     );
+    await apiClient.invalidateCacheGroups([
+      if (calendarPlanId != null) CacheGroups.planMacros(calendarPlanId),
+      CacheGroups.plansActive,
+      CacheGroups.plansActiveWorkouts,
+    ]);
     return (res as Map).cast<String, dynamic>();
   }
 }

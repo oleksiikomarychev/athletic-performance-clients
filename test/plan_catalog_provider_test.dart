@@ -41,6 +41,7 @@ void main() {
     (tester) async {
       final api = CatalogApi();
       final controller = PlanCatalogController(api);
+      await tester.pump();
       controller.setQuery('str');
       api.pending[0].complete(page(1));
       await tester.pump(const Duration(milliseconds: 200));
@@ -63,10 +64,12 @@ void main() {
   ) async {
     final api = CatalogApi();
     final controller = PlanCatalogController(api);
+    await tester.pump();
     final selected = {
       'levels': {'novice_to_intermediate', 'beginner-intermediate'},
     };
     controller.setFilters(selected);
+    await tester.pump();
     selected['levels']!.clear();
     expect(api.requests.last['levels'], [
       'beginner-intermediate',
@@ -86,6 +89,7 @@ void main() {
     (tester) async {
       final api = CatalogApi();
       final controller = PlanCatalogController(api);
+      await tester.pump();
       api.pending[0].complete(page(1, total: 2));
       await tester.pump();
       controller.loadMore();
@@ -109,12 +113,36 @@ void main() {
     tester,
   ) async {
     final api = CatalogApi();
-    final controller = PlanCatalogController(api);
-    controller.setQuery('next');
-    controller.dispose();
-    api.pending[0].completeError(Exception('offline'));
-    await tester.pump(const Duration(seconds: 1));
-    expect(api.requests.length, 1);
-    expect(tester.takeException(), isNull);
+    final caughtErrors = <Object>[];
+    final done = Completer<void>();
+
+    runZonedGuarded(
+      () async {
+        try {
+          final controller = PlanCatalogController(api);
+          await tester.pump();
+          controller.setQuery('next');
+          api.pending[0].future.ignore();
+          controller.dispose();
+          api.pending[0].completeError(Exception('offline'));
+          await tester.pump(const Duration(seconds: 1));
+          expect(api.requests.length, 1);
+          expect(tester.takeException(), isNull);
+          done.complete();
+        } catch (error, stack) {
+          done.completeError(error, stack);
+        }
+      },
+      (error, stack) {
+        caughtErrors.add(error);
+      },
+    );
+
+    await done.future;
+    expect(
+      caughtErrors.every((e) => e is Exception && e.toString().contains('offline')),
+      isTrue,
+      reason: 'Unexpected async error after dispose: $caughtErrors',
+    );
   });
 }

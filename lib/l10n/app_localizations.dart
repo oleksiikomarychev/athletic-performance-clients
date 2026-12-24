@@ -10687,6 +10687,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'BRIGHT'**
   String get settingsSignalBright;
+
+  /// No description provided for @offlineSnapshotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline snapshot · {time}'**
+  String offlineSnapshotLabel(String time);
+
+  /// No description provided for @offlineSnapshotNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline snapshot'**
+  String get offlineSnapshotNoTime;
+
+  /// No description provided for @offlineSnapshotRetryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get offlineSnapshotRetryTooltip;
+
+  /// No description provided for @settingsProfileOfflineInline.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile unavailable offline'**
+  String get settingsProfileOfflineInline;
 }
 
 class _AppLocalizationsDelegate

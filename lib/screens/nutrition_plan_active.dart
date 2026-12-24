@@ -7,6 +7,7 @@ import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/providers/plan_providers.dart';
 import 'package:workout_app/screens/nutrition_plan_create.dart';
 import 'package:workout_app/screens/nutrition_plans_list.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/src/api/nutrition_api.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -17,15 +18,19 @@ import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
+final nutritionDailyOverviewSWRMetaProvider =
+    StreamProvider.autoDispose<SwrSnapshot<Map<String, dynamic>?>>((ref) {
+      return NutritionApi.getNutritionOverviewSWRWithMeta();
+    });
+
 final nutritionDailyOverviewProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>?>((ref) async {
-      try {
-        return await NutritionApi.getNutritionOverview();
-      } catch (_) {
-        return null;
-      }
+    Provider.autoDispose<AsyncValue<Map<String, dynamic>?>>((ref) {
+      return ref
+          .watch(nutritionDailyOverviewSWRMetaProvider)
+          .whenData((snapshot) => snapshot.data);
     });
 
 class NutritionPlanActive extends ConsumerWidget {
@@ -33,10 +38,13 @@ class NutritionPlanActive extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final activePlanAsync = ref.watch(activeAppliedPlanProvider);
-    final overviewAsync = ref.watch(nutritionDailyOverviewProvider);
+    final activePlanAsync = ref.watch(activeAppliedPlanSWRProvider);
+    final overviewMetaAsync = ref.watch(nutritionDailyOverviewSWRMetaProvider);
     final activePlanSnapshot = activePlanAsync.asData?.value;
-    final overviewSnapshot = overviewAsync.asData?.value;
+    final overviewMeta = overviewMetaAsync.asData?.value;
+    final overviewSnapshot = overviewMeta?.data;
+    final isOverviewOffline = overviewMeta?.isOfflineFallback ?? false;
+    final overviewSavedAt = overviewMeta?.savedAt;
 
     final overviewTarget = _asMap(overviewSnapshot?['target']);
     final actualTotals = _asMap(overviewSnapshot?['actual_totals']);
@@ -65,6 +73,11 @@ class NutritionPlanActive extends ConsumerWidget {
           sourcePlanId: activePlanSnapshot?.calendarPlanId,
         );
 
+        void handleRetry() {
+          ref.invalidate(activeAppliedPlanSWRProvider);
+          ref.invalidate(nutritionDailyOverviewSWRMetaProvider);
+        }
+
         Future<void> handleLogEntry() async {
           await Navigator.push(
             context,
@@ -72,7 +85,7 @@ class NutritionPlanActive extends ConsumerWidget {
               builder: (_) => const NutritionPlanCreate(),
             ),
           );
-          ref.invalidate(nutritionDailyOverviewProvider);
+          ref.invalidate(nutritionDailyOverviewSWRMetaProvider);
         }
 
         Future<void> handleOpenDiary() async {
@@ -82,7 +95,20 @@ class NutritionPlanActive extends ConsumerWidget {
               builder: (_) => const NutritionPlansList(),
             ),
           );
-          ref.invalidate(nutritionDailyOverviewProvider);
+          ref.invalidate(nutritionDailyOverviewSWRMetaProvider);
+        }
+
+        Widget? buildOfflinePill() {
+          if (!isOverviewOffline) return null;
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: OfflineSnapshotPill(
+              savedAt: overviewSavedAt,
+              busy: overviewMetaAsync.isRefreshing,
+              onRetry: handleRetry,
+              margin: const EdgeInsets.only(bottom: 12),
+            ),
+          );
         }
 
         Widget buildContent(AppliedCalendarPlan? activePlan) {
@@ -90,6 +116,7 @@ class NutritionPlanActive extends ConsumerWidget {
           final hasPlanNutrition =
               planNutrition != null && planNutrition.isNotEmpty;
           final hasOverview = overviewSnapshot != null;
+          final offlinePill = buildOfflinePill();
 
           if (!hasOverview && activePlan == null) {
             return ListView(
@@ -100,6 +127,7 @@ class NutritionPlanActive extends ConsumerWidget {
                 bottomInset + 24,
               ),
               children: [
+                if (offlinePill != null) offlinePill,
                 EmptyState(
                   icon: Icons.calendar_today_outlined,
                   title: l10n.noActiveCalendarPlan,
@@ -124,6 +152,7 @@ class NutritionPlanActive extends ConsumerWidget {
                 bottomInset + 24,
               ),
               children: [
+                if (offlinePill != null) offlinePill,
                 EmptyState(
                   icon: Icons.restaurant_menu_rounded,
                   title: l10n.noNutritionPlanConfigured,
@@ -172,6 +201,7 @@ class NutritionPlanActive extends ConsumerWidget {
               bottomInset + 24,
             ),
             children: [
+              if (offlinePill != null) offlinePill,
               _UnifiedNutritionOverviewCard(
                 title:
                     activePlan?.calendarPlan.name ??
@@ -218,6 +248,7 @@ class NutritionPlanActive extends ConsumerWidget {
             ],
           ),
           body: activePlanAsync.when(
+            skipLoadingOnReload: true,
             loading: () {
               if (overviewSnapshot != null) {
                 return buildContent(null);
@@ -235,10 +266,7 @@ class NutritionPlanActive extends ConsumerWidget {
                 padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
                 child: ErrorMessage(
                   message: l10n.genericError('$error'),
-                  onRetry: () {
-                    ref.invalidate(activeAppliedPlanProvider);
-                    ref.invalidate(nutritionDailyOverviewProvider);
-                  },
+                  onRetry: handleRetry,
                 ),
               );
             },
@@ -366,7 +394,7 @@ class NutritionPlanActive extends ConsumerWidget {
     );
 
     if (saved == true) {
-      ref.invalidate(nutritionDailyOverviewProvider);
+      ref.invalidate(nutritionDailyOverviewSWRMetaProvider);
     }
   }
 

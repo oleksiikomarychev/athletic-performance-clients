@@ -21,6 +21,7 @@ import 'package:workout_app/screens/coach/coach_chat_screen.dart';
 import 'package:workout_app/screens/coaching/my_coaches_screen.dart';
 import 'package:workout_app/screens/session_log_screen.dart';
 import 'package:workout_app/screens/user_profile_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/exercise_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/workout_service.dart';
@@ -330,7 +331,17 @@ void main() {
           _wrapNarrowApp(
             const MyCoachesScreen(),
             overrides: [
-              myCoachesProvider.overrideWith((ref) async => links),
+              myCoachesSWRMetaProvider.overrideWith(
+                (ref) => Stream.value(
+                  SwrSnapshot<List<CoachAthleteLink>>(
+                    data: links,
+                    fromCache: false,
+                    isExpired: false,
+                    isOfflineFallback: false,
+                  ),
+                ),
+              ),
+              myCoachesProvider.overrideWith((ref) => Stream.value(links)),
               coachDisplayNameProvider('coach-1').overrideWith(
                 (ref) async => 'Coach Elena',
               ),
@@ -400,19 +411,42 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         late ProviderContainer container;
+        final profile = _sampleUserProfile();
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              userProfileSWRMetaProvider.overrideWith(
+                (ref) => Stream.value(
+                  SwrSnapshot<UserProfile>(
+                    data: profile,
+                    fromCache: false,
+                    isExpired: false,
+                    isOfflineFallback: false,
+                  ),
+                ),
+              ),
               userProfileProvider.overrideWith(
-                (ref) async => _sampleUserProfile(),
+                (ref) => Stream.value(profile),
+              ),
+              profileAggregatesSWRMetaProvider.overrideWith(
+                (ref) => Stream.value(
+                  SwrSnapshot<UserStats>(
+                    data: UserStats.empty(),
+                    fromCache: false,
+                    isExpired: false,
+                    isOfflineFallback: false,
+                  ),
+                ),
               ),
               profileAggregatesProvider.overrideWith(
-                (ref) async => UserStats.empty(),
+                (ref) => Stream.value(UserStats.empty()),
               ),
               profileWorkoutHistoryAnalyticsProvider.overrideWith(
-                (ref) async => null,
+                (ref) => Stream.value(null),
               ),
-              completedSessionsProvider.overrideWith((ref) async => const []),
+              completedSessionsProvider.overrideWith(
+                (ref) => Stream.value(const []),
+              ),
             ],
             child: Consumer(
               builder: (context, ref, _) {

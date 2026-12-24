@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/src/api/nutrition_api.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
@@ -10,6 +13,7 @@ import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import 'nutrition_plan_create.dart';
@@ -24,7 +28,12 @@ class NutritionPlansList extends StatefulWidget {
 
 class _NutritionPlansListState extends State<NutritionPlansList> {
   List<Map<String, dynamic>> _sessions = [];
+  StreamSubscription<SwrSnapshot<List<Map<String, dynamic>>>>? _sessionsSub;
+  int _loadGeneration = 0;
   bool _isLoading = true;
+  bool _isRefreshing = false;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
   String? _errorMessage;
 
   @override
@@ -33,35 +42,86 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
     _loadSessions();
   }
 
-  Future<void> _loadSessions({bool showSpinner = true}) async {
-    if (showSpinner && mounted) {
-      setState(() {
+  @override
+  void dispose() {
+    _loadGeneration++;
+    _sessionsSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadSessions({
+    bool showSpinner = true,
+    bool awaitCompletion = false,
+  }) async {
+    final prevSub = _sessionsSub;
+    _sessionsSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+    if (!mounted) return;
+
+    final generation = ++_loadGeneration;
+    setState(() {
+      if (showSpinner && _sessions.isEmpty) {
         _isLoading = true;
         _errorMessage = null;
-      });
+      } else {
+        _isRefreshing = true;
+      }
+    });
+
+    final completer = awaitCompletion ? Completer<void>() : null;
+    void finish() {
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
     }
 
-    try {
-      final sessions = await NutritionApi.getAllSessions();
-      if (mounted) {
+    _sessionsSub = NutritionApi.getAllSessionsSWRWithMeta().listen(
+      (snapshot) {
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
-          _sessions = sessions;
+          _sessions = snapshot.data;
           _isLoading = false;
           _errorMessage = null;
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+          if (!snapshot.fromCache || snapshot.isOfflineFallback) {
+            _isRefreshing = false;
+          }
         });
-      }
-    } catch (e) {
-      if (mounted) {
+      },
+      onError: (Object e) {
+        if (!mounted || generation != _loadGeneration) {
+          finish();
+          return;
+        }
         setState(() {
-          _isLoading = false;
-          _errorMessage = e.toString();
+          _isRefreshing = false;
+          if (_sessions.isEmpty) {
+            _isLoading = false;
+            _errorMessage = e.toString();
+          }
         });
-      }
+        finish();
+      },
+      onDone: () {
+        if (mounted && generation == _loadGeneration && _isRefreshing) {
+          setState(() {
+            _isRefreshing = false;
+          });
+        }
+        finish();
+      },
+    );
+
+    if (completer != null) {
+      await completer.future;
     }
   }
 
   Future<void> _refreshSessions() async {
-    await _loadSessions(showSpinner: false);
+    await _loadSessions(showSpinner: false, awaitCompletion: true);
   }
 
   Future<void> _createSession() async {
@@ -130,6 +190,16 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
         physics: InstrumentRefreshIndicator.scrollPhysics,
         padding: EdgeInsets.fromLTRB(16, topInset + 24, 16, bottomInset + 24),
         children: [
+          if (_isOfflineFallback)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OfflineSnapshotPill(
+                savedAt: _savedAt,
+                busy: _isRefreshing,
+                onRetry: _refreshSessions,
+                margin: const EdgeInsets.only(bottom: 12),
+              ),
+            ),
           EmptyState(
             icon: Icons.restaurant_rounded,
             title: l10n.nutritionSessionsEmpty,
@@ -144,13 +214,24 @@ class _NutritionPlansListState extends State<NutritionPlansList> {
       );
     }
 
+    final headerCount = _isOfflineFallback ? 1 : 0;
     return ListView.separated(
       physics: InstrumentRefreshIndicator.scrollPhysics,
       padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, bottomInset + 24),
-      itemCount: _sessions.length,
+      itemCount: _sessions.length + headerCount,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final session = _sessions[index];
+        if (_isOfflineFallback && index == 0) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: OfflineSnapshotPill(
+              savedAt: _savedAt,
+              busy: _isRefreshing,
+              onRetry: _refreshSessions,
+            ),
+          );
+        }
+        final session = _sessions[index - headerCount];
         return _NutritionSessionCard(
           session: session,
           l10n: l10n,

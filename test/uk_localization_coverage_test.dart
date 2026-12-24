@@ -15,6 +15,7 @@ import 'package:workout_app/screens/coaching/my_coaches_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/screens/settings/settings_import_screen.dart';
 import 'package:workout_app/screens/social/social_feed_screen.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/chat_service.dart';
 import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/services/social_service.dart';
@@ -251,7 +252,17 @@ void main() {
         _wrapUkNarrowApp(
           const MyCoachesScreen(),
           overrides: [
-            myCoachesProvider.overrideWith((ref) async => [link]),
+            myCoachesSWRMetaProvider.overrideWith(
+              (ref) => Stream.value(
+                SwrSnapshot<List<CoachAthleteLink>>(
+                  data: [link],
+                  fromCache: false,
+                  isExpired: false,
+                  isOfflineFallback: false,
+                ),
+              ),
+            ),
+            myCoachesProvider.overrideWith((ref) => Stream.value([link])),
             coachDisplayNameProvider('coach-1')
                 .overrideWith((ref) async => 'Coach Olena'),
             coachSubscriptionStatusProvider(1)

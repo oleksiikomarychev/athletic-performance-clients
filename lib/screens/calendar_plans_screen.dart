@@ -23,6 +23,8 @@ import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/widgets/plan_catalog_filters.dart';
 import 'package:workout_app/widgets/calendar_plan_card.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'calendar_plan_create.dart';
 import 'calendar_plan_detail.dart';
 
@@ -175,10 +177,17 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
       // before opening details so Apply never receives a partial plan.
       final data = await ref
           .read(apiClientProvider)
-          .get(
+          .getSWR(
             ApiConfig.getCalendarPlanEndpoint(summary.id.toString()),
             context: 'catalog_open_plan',
-          );
+            ttlSeconds: 900,
+            groups: [
+              CacheGroups.plansDetail,
+              CacheGroups.planDetail(summary.id),
+            ],
+            emitExpired: true,
+          )
+          .first;
       if (!mounted) return;
       final plan = CalendarPlan.fromJson(Map<String, dynamic>.from(data));
       await Navigator.push<bool>(
@@ -372,77 +381,101 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                             bottomInset,
                             disableAnimations,
                           )
-                        : ListView.separated(
-                            controller: _scrollController,
-                            physics: InstrumentRefreshIndicator.scrollPhysics,
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            padding: EdgeInsets.fromLTRB(
-                              dimensions.pagePadding,
-                              expandedHeaderHeight,
-                              dimensions.pagePadding,
-                              bottomInset,
-                            ),
-                            itemCount: catalog.page.items.isEmpty
-                                ? 1
-                                : catalog.page.items.length +
-                                      (catalog.hasMore ? 1 : 0),
-                            separatorBuilder: (_, _) =>
-                                SizedBox(height: dimensions.rowGap),
-                            itemBuilder: (context, index) {
-                              if (catalog.page.items.isEmpty) {
+                        : () {
+                            final showOfflinePill =
+                                catalog.isOfflineFallback &&
+                                catalog.page.items.isNotEmpty;
+                            final headerOffset = showOfflinePill ? 1 : 0;
+                            return ListView.separated(
+                              controller: _scrollController,
+                              physics: InstrumentRefreshIndicator.scrollPhysics,
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              padding: EdgeInsets.fromLTRB(
+                                dimensions.pagePadding,
+                                expandedHeaderHeight,
+                                dimensions.pagePadding,
+                                bottomInset,
+                              ),
+                              itemCount: catalog.page.items.isEmpty
+                                  ? 1
+                                  : headerOffset +
+                                        catalog.page.items.length +
+                                        (catalog.hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: dimensions.rowGap),
+                              itemBuilder: (context, index) {
+                                if (catalog.page.items.isEmpty) {
+                                  return ScrollDepthItem(
+                                    scrollListenable: _scrollController,
+                                    zoneTopY: _zoneTopY,
+                                    zoneBottomY: _zoneBottomY,
+                                    disableAnimations: disableAnimations,
+                                    child: EmptyState(
+                                      icon: Icons.search_off,
+                                      title: l10n.plansEmptyTitle,
+                                      description: l10n.plansEmptyDescription,
+                                    ),
+                                  );
+                                }
+                                if (showOfflinePill && index == 0) {
+                                  return ScrollDepthItem(
+                                    scrollListenable: _scrollController,
+                                    zoneTopY: _zoneTopY,
+                                    zoneBottomY: _zoneBottomY,
+                                    disableAnimations: disableAnimations,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: OfflineSnapshotPill(
+                                        savedAt: catalog.savedAt,
+                                        onRetry: controller.refresh,
+                                        busy: catalog.loading,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final planIndex = index - headerOffset;
+                                if (planIndex == catalog.page.items.length) {
+                                  return ScrollDepthItem(
+                                    scrollListenable: _scrollController,
+                                    zoneTopY: _zoneTopY,
+                                    zoneBottomY: _zoneBottomY,
+                                    disableAnimations: disableAnimations,
+                                    child: catalog.loadingMore
+                                        ? const Center(
+                                            child: CircularProgressIndicator(),
+                                          )
+                                        : TextButton(
+                                            onPressed: controller.loadMore,
+                                            child: Text(
+                                              catalog.error == null
+                                                  ? l10n.actionLoadMore
+                                                  : l10n.actionLoadFailedRetry,
+                                            ),
+                                          ),
+                                  );
+                                }
+                                final plan = catalog.page.items[planIndex];
                                 return ScrollDepthItem(
                                   scrollListenable: _scrollController,
                                   zoneTopY: _zoneTopY,
                                   zoneBottomY: _zoneBottomY,
                                   disableAnimations: disableAnimations,
-                                  child: EmptyState(
-                                    icon: Icons.search_off,
-                                    title: l10n.plansEmptyTitle,
-                                    description: l10n.plansEmptyDescription,
+                                  child: Column(
+                                    children: [
+                                      CalendarPlanCard(
+                                        key: ValueKey(plan.id),
+                                        plan: plan,
+                                        onTap: () => _openPlan(plan),
+                                      ),
+                                      if (_openingPlanId == plan.id)
+                                        const LinearProgressIndicator(),
+                                    ],
                                   ),
                                 );
-                              }
-                              if (index == catalog.page.items.length) {
-                                return ScrollDepthItem(
-                                  scrollListenable: _scrollController,
-                                  zoneTopY: _zoneTopY,
-                                  zoneBottomY: _zoneBottomY,
-                                  disableAnimations: disableAnimations,
-                                  child: catalog.loadingMore
-                                      ? const Center(
-                                          child: CircularProgressIndicator(),
-                                        )
-                                      : TextButton(
-                                          onPressed: controller.loadMore,
-                                          child: Text(
-                                            catalog.error == null
-                                                ? l10n.actionLoadMore
-                                                : l10n.actionLoadFailedRetry,
-                                          ),
-                                        ),
-                                );
-                              }
-                              final plan = catalog.page.items[index];
-                              return ScrollDepthItem(
-                                scrollListenable: _scrollController,
-                                zoneTopY: _zoneTopY,
-                                zoneBottomY: _zoneBottomY,
-                                disableAnimations: disableAnimations,
-                                child: Column(
-                                  children: [
-                                    CalendarPlanCard(
-                                      key: ValueKey(plan.id),
-                                      plan: plan,
-                                      onTap: () => _openPlan(plan),
-                                    ),
-                                    if (_openingPlanId == plan.id)
-                                      const LinearProgressIndicator(),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                              },
+                            );
+                          }(),
                   ),
                 ),
                 Positioned(
@@ -693,8 +726,8 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
 
   Widget _buildWideCatalogList(
     BuildContext context,
-    dynamic catalog,
-    dynamic controller,
+    PlanCatalogState catalog,
+    PlanCatalogController controller,
     UiDimensions dimensions,
     double topPadding,
     double bottomPadding,
@@ -707,8 +740,10 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
       expanded: 3,
     );
     final items = catalog.page.items;
+    final showOfflinePill = catalog.isOfflineFallback && items.isNotEmpty;
+    final headerOffset = showOfflinePill ? 1 : 0;
     final rowCount = (items.length / columns).ceil();
-    final totalRows = rowCount + (catalog.hasMore ? 1 : 0);
+    final totalRows = headerOffset + rowCount + (catalog.hasMore ? 1 : 0);
 
     return ListView.separated(
       controller: _scrollController,
@@ -723,7 +758,24 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
       itemCount: totalRows,
       separatorBuilder: (_, _) => SizedBox(height: dimensions.rowGap),
       itemBuilder: (context, rowIndex) {
-        if (rowIndex == rowCount) {
+        if (showOfflinePill && rowIndex == 0) {
+          return ScrollDepthItem(
+            scrollListenable: _scrollController,
+            zoneTopY: _zoneTopY,
+            zoneBottomY: _zoneBottomY,
+            disableAnimations: disableAnimations,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OfflineSnapshotPill(
+                savedAt: catalog.savedAt,
+                onRetry: controller.refresh,
+                busy: catalog.loading,
+              ),
+            ),
+          );
+        }
+        final dataRowIndex = rowIndex - headerOffset;
+        if (dataRowIndex == rowCount) {
           return ScrollDepthItem(
             scrollListenable: _scrollController,
             zoneTopY: _zoneTopY,
@@ -741,7 +793,7 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                   ),
           );
         }
-        final start = rowIndex * columns;
+        final start = dataRowIndex * columns;
         return ScrollDepthItem(
           scrollListenable: _scrollController,
           zoneTopY: _zoneTopY,

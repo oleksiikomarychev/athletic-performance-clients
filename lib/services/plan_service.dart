@@ -1,4 +1,5 @@
 import '../config/api_config.dart';
+import '../config/cache_groups.dart';
 import '../models/applied_calendar_plan.dart';
 import '../models/workout.dart';
 import '../models/plan_analytics.dart';
@@ -19,7 +20,7 @@ class PlanService extends BaseApiService {
           endpoint,
           context: 'PlanService.getActivePlanSWR',
           ttlSeconds: ttlSeconds,
-          groups: const ['plans:active'],
+          groups: const [CacheGroups.plansActive],
           skipNetworkIfFresh: false,
           timeout: const Duration(seconds: 30),
         )
@@ -47,7 +48,7 @@ class PlanService extends BaseApiService {
           endpoint,
           response,
           ttlSeconds: 60,
-          groups: const ['plans:active'],
+          groups: const [CacheGroups.plansActive],
         );
         return AppliedCalendarPlan.fromJson(response);
       }
@@ -74,11 +75,11 @@ class PlanService extends BaseApiService {
       final ok = response != null;
       if (ok) {
         await apiClient.invalidateCacheGroups(const [
-          'plans:active',
-          'plans:list',
-          'plans:variants',
-          'workouts:list',
-          'workouts:history_all',
+          CacheGroups.plansActive,
+          CacheGroups.plansList,
+          CacheGroups.plansVariants,
+          CacheGroups.workoutsList,
+          CacheGroups.workoutsHistoryAll,
         ]);
       }
       return ok;
@@ -106,6 +107,94 @@ class PlanService extends BaseApiService {
     }
   }
 
+  Map<String, dynamic> _buildAppliedPlanAnalyticsQuery({
+    DateTime? from,
+    DateTime? to,
+    String? groupBy,
+    List<String>? layers,
+    bool includeMeta = false,
+    int topLayersLimit = 20,
+  }) {
+    final query = <String, dynamic>{};
+    if (from != null) query['from'] = from.toUtc().toIso8601String();
+    if (to != null) query['to'] = to.toUtc().toIso8601String();
+    if (groupBy != null) query['group_by'] = groupBy;
+    if (layers != null && layers.isNotEmpty) query['layers'] = layers;
+    if (includeMeta) {
+      query['include_meta'] = 'true';
+      query['top_layers_limit'] = topLayersLimit.toString();
+    }
+    return query;
+  }
+
+  Stream<SwrSnapshot<PlanAnalyticsResponse?>> getAppliedPlanAnalyticsSWRWithMeta(
+    int appliedPlanId, {
+    DateTime? from,
+    DateTime? to,
+    String? groupBy = 'order',
+    List<String>? layers,
+    bool includeMeta = false,
+    int topLayersLimit = 20,
+    int ttlSeconds = 300,
+  }) {
+    final endpoint = ApiConfig.appliedPlanAnalyticsEndpoint(
+      appliedPlanId.toString(),
+    );
+    final query = _buildAppliedPlanAnalyticsQuery(
+      from: from,
+      to: to,
+      groupBy: groupBy,
+      layers: layers,
+      includeMeta: includeMeta,
+      topLayersLimit: topLayersLimit,
+    );
+    return apiClient
+        .getSWRWithMeta(
+          endpoint,
+          queryParams: query.isEmpty ? null : query,
+          context: 'PlanService.getAppliedPlanAnalyticsSWR',
+          ttlSeconds: ttlSeconds,
+          groups: const [CacheGroups.plansActiveAnalytics],
+        )
+        .map((snapshot) {
+          final data = snapshot.data;
+          return SwrSnapshot<PlanAnalyticsResponse?>(
+            data: data is Map<String, dynamic>
+                ? PlanAnalyticsResponse.fromJson(data)
+                : null,
+            fromCache: snapshot.fromCache,
+            isExpired: snapshot.isExpired,
+            isOfflineFallback: snapshot.isOfflineFallback,
+            savedAt: snapshot.savedAt,
+            lastError: snapshot.lastError,
+          );
+        });
+  }
+
+  Stream<PlanAnalyticsResponse?> getAppliedPlanAnalyticsSWR(
+    int appliedPlanId, {
+    DateTime? from,
+    DateTime? to,
+    String? groupBy = 'order',
+    List<String>? layers,
+    bool includeMeta = false,
+    int topLayersLimit = 20,
+    int ttlSeconds = 300,
+  }) {
+    return getAppliedPlanAnalyticsSWRWithMeta(
+      appliedPlanId,
+      from: from,
+      to: to,
+      groupBy: groupBy,
+      layers: layers,
+      includeMeta: includeMeta,
+      topLayersLimit: topLayersLimit,
+      ttlSeconds: ttlSeconds,
+    )
+        .where((snapshot) => !snapshot.isOfflineFallback)
+        .map((snapshot) => snapshot.data);
+  }
+
   Future<PlanAnalyticsResponse?> getAppliedPlanAnalytics(
     int appliedPlanId, {
     DateTime? from,
@@ -117,15 +206,14 @@ class PlanService extends BaseApiService {
   }) async {
     try {
       final endpoint = ApiConfig.appliedPlanAnalyticsEndpoint(appliedPlanId.toString());
-      final query = <String, dynamic>{};
-      if (from != null) query['from'] = from.toUtc().toIso8601String();
-      if (to != null) query['to'] = to.toUtc().toIso8601String();
-      if (groupBy != null) query['group_by'] = groupBy;
-      if (layers != null && layers.isNotEmpty) query['layers'] = layers;
-      if (includeMeta) {
-        query['include_meta'] = 'true';
-        query['top_layers_limit'] = topLayersLimit.toString();
-      }
+      final query = _buildAppliedPlanAnalyticsQuery(
+        from: from,
+        to: to,
+        groupBy: groupBy,
+        layers: layers,
+        includeMeta: includeMeta,
+        topLayersLimit: topLayersLimit,
+      );
       final response = await apiClient.get(
         endpoint,
         queryParams: query.isEmpty ? null : query,
@@ -157,12 +245,12 @@ class PlanService extends BaseApiService {
         _logger.w('Cancel applied plan returned null response');
       } else {
         await apiClient.invalidateCacheGroups([
-          'plans:active',
-          'plans:list',
-          'plans:variants',
-          'workouts:list',
-          'workouts:history_all',
-          'workouts:history:$appliedPlanId',
+          CacheGroups.plansActive,
+          CacheGroups.plansList,
+          CacheGroups.plansVariants,
+          CacheGroups.workoutsList,
+          CacheGroups.workoutsHistoryAll,
+          CacheGroups.workoutsHistoryById(appliedPlanId),
         ]);
       }
       return ok;

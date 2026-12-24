@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../config/api_config.dart';
+import '../config/cache_groups.dart';
 import '../models/workout.dart';
 import '../models/exercise_instance.dart';
 import '../models/user_max.dart';
@@ -24,7 +25,7 @@ class WorkoutService extends BaseApiService {
           endpoint,
           context: 'WorkoutService.getWorkoutsByTypeSWR',
           ttlSeconds: ttlSeconds,
-          groups: const ['workouts:list'],
+          groups: const [CacheGroups.workoutsList],
         )
         .map((data) {
       if (data is List) {
@@ -42,7 +43,10 @@ class WorkoutService extends BaseApiService {
           endpoint,
           context: 'WorkoutService.getWorkoutsByAppliedPlanSWR',
           ttlSeconds: ttlSeconds,
-          groups: ['workouts:active_plan', 'workouts:active_plan:$appliedPlanId'],
+          groups: [
+            CacheGroups.workoutsActivePlan,
+            CacheGroups.workoutsActivePlanById(appliedPlanId),
+          ],
         )
         .map((data) {
       if (data is List) {
@@ -60,7 +64,10 @@ class WorkoutService extends BaseApiService {
           endpoint,
           context: 'WorkoutService.getWorkoutWithDetailsSWR',
           ttlSeconds: ttlSeconds,
-          groups: ['workouts:detail', 'workouts:detail:$id'],
+          groups: [
+            CacheGroups.workoutsDetail,
+            CacheGroups.workoutDetail(id),
+          ],
         )
         .map((data) {
       if (data is Map<String, dynamic>) {

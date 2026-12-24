@@ -17,6 +17,7 @@ import 'exercise_form_screen.dart';
 import 'exercise_selection_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/config/rpe_table.dart' as rpe_table;
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
@@ -209,9 +210,8 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
       if (_workout?.id != null) {
         _loadActiveSession();
       }
+      _fetchRpeTable();
     });
-
-    _fetchRpeTable();
   }
 
   @override
@@ -997,30 +997,55 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
     }
   }
 
-  Future<void> _fetchRpeTable() async {
-    try {
-      final api = ApiClient.create();
-      final dynamic json = await api.get(
-        ApiConfig.rpeTableEndpoint,
-        context: 'RPE',
-      );
-      if (json is Map) {
-        final Map<int, Map<int, int>> parsed = {};
-        json.forEach((k, v) {
-          final intKey = int.tryParse(k.toString());
-          if (intKey != null && v is Map) {
-            final inner = <int, int>{};
-            v.forEach((ek, ev) {
-              final eKey = int.tryParse(ek.toString());
-              final eVal = ev is int ? ev : int.tryParse(ev.toString());
-              if (eKey != null && eVal != null) {
-                inner[eKey] = eVal;
-              }
-            });
-            parsed[intKey] = inner;
+  static Map<int, Map<int, int>>? _parseRpeTable(dynamic json) {
+    if (json is! Map) return null;
+    final Map<int, Map<int, int>> parsed = {};
+    json.forEach((k, v) {
+      final intKey = int.tryParse(k.toString());
+      if (intKey != null && v is Map) {
+        final inner = <int, int>{};
+        v.forEach((ek, ev) {
+          final eKey = int.tryParse(ek.toString());
+          final eVal = ev is int ? ev : int.tryParse(ev.toString());
+          if (eKey != null && eVal != null) {
+            inner[eKey] = eVal;
           }
         });
-        if (mounted) {
+        parsed[intKey] = inner;
+      }
+    });
+    return parsed;
+  }
+
+  static bool _rpeTablesEqual(
+    Map<int, Map<int, int>> a,
+    Map<int, Map<int, int>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      final other = b[entry.key];
+      if (other == null || !mapEquals(entry.value, other)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _fetchRpeTable() async {
+    try {
+      final api = _ref?.read(apiClientProvider) ?? ApiClient.create();
+      await for (final dynamic json in api.getSWR(
+        ApiConfig.rpeTableEndpoint,
+        context: 'RPE',
+        ttlSeconds: 604800,
+        pinned: true,
+        groups: const [CacheGroups.rpeTable],
+        emitExpired: true,
+      )) {
+        final parsed = _parseRpeTable(json);
+        if (parsed == null) continue;
+        if (!mounted) return;
+        if (!_rpeTablesEqual(_rpeTable, parsed)) {
           setState(() {
             _rpeTable = parsed;
           });
@@ -1292,9 +1317,9 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
       try {
         await _ref!.read(apiClientProvider).invalidateCacheGroups([
-          'workouts:detail',
-          'workouts:detail:${_workout!.id!}',
-          'workouts:list',
+          CacheGroups.workoutsDetail,
+          CacheGroups.workoutDetail(_workout!.id!),
+          CacheGroups.workoutsList,
         ]);
       } catch (_) {}
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1356,12 +1381,15 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
 
       try {
         await _ref!.read(apiClientProvider).invalidateCacheGroups([
-          'workouts:detail',
-          'workouts:detail:${updated.id}',
-          'workouts:list',
+          CacheGroups.workoutsDetail,
+          if (updated.id != null) CacheGroups.workoutDetail(updated.id!),
+          CacheGroups.workoutsList,
         ]);
         if (!cancelled && markWorkoutCompleted && updated.appliedPlanId != null) {
-          await _ref!.read(apiClientProvider).invalidateCacheGroups(const ['plans:active', 'plans:active_workouts']);
+          await _ref!.read(apiClientProvider).invalidateCacheGroups(const [
+            CacheGroups.plansActive,
+            CacheGroups.plansActiveWorkouts,
+          ]);
         }
       } catch (_) {}
 

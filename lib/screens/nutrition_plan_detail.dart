@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/providers/interface_maker_provider.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/src/api/nutrition_api.dart';
 import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
@@ -9,6 +12,7 @@ import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 import 'nutrition_plan_create.dart';
@@ -23,6 +27,75 @@ class NutritionPlanDetail extends StatefulWidget {
 }
 
 class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
+  late Map<String, dynamic> _sessionData;
+  StreamSubscription<SwrSnapshot<Map<String, dynamic>?>>? _sessionSub;
+  int _loadGeneration = 0;
+  bool _isOfflineFallback = false;
+  bool _isRefreshing = false;
+  DateTime? _savedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionData = Map<String, dynamic>.from(widget.sessionData);
+    _loadSession();
+  }
+
+  @override
+  void dispose() {
+    _loadGeneration++;
+    _sessionSub?.cancel();
+    super.dispose();
+  }
+
+  void _loadSession({bool isRetry = false}) {
+    final sessionId = _sessionData['session_id']?.toString() ?? '';
+    if (sessionId.isEmpty) return;
+
+    final prevSub = _sessionSub;
+    _sessionSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+    if (!mounted) return;
+
+    final generation = ++_loadGeneration;
+    if (isRetry) {
+      setState(() {
+        _isRefreshing = true;
+      });
+    }
+
+    _sessionSub = NutritionApi.getSessionSWRWithMeta(sessionId).listen(
+      (snapshot) {
+        if (!mounted || generation != _loadGeneration) return;
+        setState(() {
+          if (snapshot.data != null && snapshot.data!.isNotEmpty) {
+            _sessionData = snapshot.data!;
+          }
+          _isOfflineFallback = snapshot.isOfflineFallback;
+          _savedAt = snapshot.savedAt;
+          if (!snapshot.fromCache || snapshot.isOfflineFallback) {
+            _isRefreshing = false;
+          }
+        });
+      },
+      onError: (_) {
+        if (!mounted || generation != _loadGeneration) return;
+        setState(() {
+          _isRefreshing = false;
+        });
+      },
+      onDone: () {
+        if (mounted && generation == _loadGeneration && _isRefreshing) {
+          setState(() {
+            _isRefreshing = false;
+          });
+        }
+      },
+    );
+  }
+
   Future<void> _deleteSession() async {
     final l10n = AppLocalizations.of(context);
     final instrument = InstrumentTheme.of(context);
@@ -48,7 +121,7 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
 
     if (confirmed == true) {
       try {
-        final sessionId = widget.sessionData['session_id']?.toString() ?? '';
+        final sessionId = _sessionData['session_id']?.toString() ?? '';
         await NutritionApi.deleteSession(sessionId);
         if (!mounted) return;
         showAppSnackBar(context, l10n.sessionDeletedSuccess);
@@ -65,7 +138,7 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
       context,
       MaterialPageRoute(
         builder: (context) =>
-            NutritionPlanCreate(initialPlan: widget.sessionData),
+            NutritionPlanCreate(initialPlan: _sessionData),
       ),
     );
     if (result != null && mounted) {
@@ -76,14 +149,14 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final entries = widget.sessionData['entries'] as List<dynamic>? ?? const [];
+    final entries = _sessionData['entries'] as List<dynamic>? ?? const [];
 
     return AssistantChatHost(
       contextBuilder: () async => {
         'screen': 'nutrition_plan_detail',
         'entities': {
-          'session_id': widget.sessionData['session_id']?.toString(),
-          'user_id': widget.sessionData['user_id']?.toString(),
+          'session_id': _sessionData['session_id']?.toString(),
+          'user_id': _sessionData['user_id']?.toString(),
           'entries_count': entries.length,
         },
       },
@@ -94,7 +167,7 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
         return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.nutritionSessionTitle(
-              widget.sessionData['session_id']?.toString() ?? '—',
+              _sessionData['session_id']?.toString() ?? '—',
             ),
             onTitleTap: openChat,
             showBack: true,
@@ -119,8 +192,18 @@ class _NutritionPlanDetailState extends State<NutritionPlanDetail> {
               bottomInset + 24,
             ),
             children: [
+              if (_isOfflineFallback)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OfflineSnapshotPill(
+                    savedAt: _savedAt,
+                    busy: _isRefreshing,
+                    onRetry: () => _loadSession(isRetry: true),
+                    margin: const EdgeInsets.only(bottom: 12),
+                  ),
+                ),
               _SessionTelemetryCard(
-                sessionData: widget.sessionData,
+                sessionData: _sessionData,
                 entries: entries,
                 l10n: l10n,
               ),

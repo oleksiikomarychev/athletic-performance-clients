@@ -1,3 +1,4 @@
+import '../config/cache_groups.dart';
 import '../models/exercise_instance.dart';
 import '../models/exercise_definition.dart';
 import 'api_client.dart';
@@ -17,6 +18,39 @@ class ExerciseService extends BaseApiService {
 
 
 
+  Map<String, String> _buildExerciseDefinitionsQueryParams({
+    int? limit,
+    int? offset,
+    String? search,
+    List<String>? muscleGroups,
+    List<String>? equipment,
+  }) {
+    final queryParams = <String, String>{};
+    if (limit != null) queryParams['limit'] = limit.toString();
+    if (offset != null) queryParams['offset'] = offset.toString();
+    if (search != null && search.isNotEmpty) queryParams['search'] = search;
+    if (muscleGroups != null && muscleGroups.isNotEmpty) {
+      queryParams['muscle_group'] = muscleGroups.join(',');
+    }
+    if (equipment != null && equipment.isNotEmpty) {
+      queryParams['equipment'] = equipment.join(',');
+    }
+    return queryParams;
+  }
+
+  List<ExerciseDefinition> _parseExerciseDefinitions(dynamic response) {
+    if (response is List) {
+      return response
+          .whereType<Map<String, dynamic>>()
+          .map((json) => ExerciseDefinition.fromJson(json))
+          .toList();
+    }
+    handleError(
+      'Invalid response format for exercise definitions',
+      Exception('Expected a list of exercise definitions'),
+    );
+  }
+
   Future<List<ExerciseDefinition>> getExerciseDefinitions({
     int? limit,
     int? offset,
@@ -26,16 +60,13 @@ class ExerciseService extends BaseApiService {
   }) async {
     try {
       // Build query parameters
-      final queryParams = <String, String>{};
-      if (limit != null) queryParams['limit'] = limit.toString();
-      if (offset != null) queryParams['offset'] = offset.toString();
-      if (search != null && search.isNotEmpty) queryParams['search'] = search;
-      if (muscleGroups != null && muscleGroups.isNotEmpty) {
-        queryParams['muscle_group'] = muscleGroups.join(',');
-      }
-      if (equipment != null && equipment.isNotEmpty) {
-        queryParams['equipment'] = equipment.join(',');
-      }
+      final queryParams = _buildExerciseDefinitionsQueryParams(
+        limit: limit,
+        offset: offset,
+        search: search,
+        muscleGroups: muscleGroups,
+        equipment: equipment,
+      );
 
       final uri = Uri.parse(ApiConfig.exerciseDefinitionsEndpoint)
           .replace(queryParameters: queryParams);
@@ -45,19 +76,93 @@ class ExerciseService extends BaseApiService {
         context: 'ExerciseService.getExerciseDefinitionsPaginated',
       );
       
-      if (response is List) {
-        return response
-            .whereType<Map<String, dynamic>>()
-            .map((json) => ExerciseDefinition.fromJson(json))
-            .toList();
-      } else {
-        handleError(
-          'Invalid response format for exercise definitions',
-          Exception('Expected a list of exercise definitions'),
-        );
-      }
+      return _parseExerciseDefinitions(response);
     } catch (e, stackTrace) {
       handleError('Failed to get exercise definitions', e, stackTrace);
+    }
+  }
+
+  Stream<SwrSnapshot<List<ExerciseDefinition>>> getExerciseDefinitionsSWRWithMeta({
+    int? limit,
+    int? offset,
+    String? search,
+    List<String>? muscleGroups,
+    List<String>? equipment,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final hasSearch = search != null && search.trim().isNotEmpty;
+    if (hasSearch) {
+      // Free-text search bypasses persistent cache to avoid polluting SharedPreferences.
+      final results = await getExerciseDefinitions(
+        limit: limit,
+        offset: offset,
+        search: search,
+        muscleGroups: muscleGroups,
+        equipment: equipment,
+      );
+      yield SwrSnapshot<List<ExerciseDefinition>>(
+        data: results,
+        fromCache: false,
+        isExpired: false,
+        isOfflineFallback: false,
+        savedAt: DateTime.now().toUtc(),
+      );
+      return;
+    }
+
+    final queryParams = _buildExerciseDefinitionsQueryParams(
+      limit: limit,
+      offset: offset,
+      muscleGroups: muscleGroups,
+      equipment: equipment,
+    );
+    final hasFilters =
+        (muscleGroups != null && muscleGroups.isNotEmpty) ||
+        (equipment != null && equipment.isNotEmpty);
+    final isDefaultPageZero = !hasFilters && (offset == null || offset == 0);
+
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      ApiConfig.exerciseDefinitionsEndpoint,
+      queryParams: queryParams.isEmpty ? null : queryParams,
+      context: 'ExerciseService.getExerciseDefinitionsSWR',
+      ttlSeconds: isDefaultPageZero ? 3600 : 600,
+      groups: const [CacheGroups.exercisesCatalog],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+      pinned: isDefaultPageZero,
+    )) {
+      yield SwrSnapshot<List<ExerciseDefinition>>(
+        data: _parseExerciseDefinitions(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  Stream<List<ExerciseDefinition>> getExerciseDefinitionsSWR({
+    int? limit,
+    int? offset,
+    String? search,
+    List<String>? muscleGroups,
+    List<String>? equipment,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getExerciseDefinitionsSWRWithMeta(
+      limit: limit,
+      offset: offset,
+      search: search,
+      muscleGroups: muscleGroups,
+      equipment: equipment,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 
@@ -117,21 +222,65 @@ class ExerciseService extends BaseApiService {
   }
 
 
+  List<MuscleInfo> _parseMuscles(dynamic response) {
+    if (response is List) {
+      return response
+          .whereType<Map<String, dynamic>>()
+          .map((json) => MuscleInfo.fromJson(json))
+          .toList();
+    }
+    handleError(
+      'Invalid response format for muscles',
+      Exception('Expected a list of muscles'),
+    );
+  }
+
   Future<List<MuscleInfo>> getMuscles() async {
     try {
       final response = await _apiClient.get(
         ApiConfig.musclesEndpoint,
         context: 'ExerciseService.getMuscles',
       );
-      if (response is List) {
-        return response
-            .whereType<Map<String, dynamic>>()
-            .map((json) => MuscleInfo.fromJson(json))
-            .toList();
-      }
-      handleError('Invalid response format for muscles', Exception('Expected a list of muscles'));
+      return _parseMuscles(response);
     } catch (e, stackTrace) {
       handleError('Failed to get muscles', e, stackTrace);
+    }
+  }
+
+  Stream<SwrSnapshot<List<MuscleInfo>>> getMusclesSWRWithMeta({
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      ApiConfig.musclesEndpoint,
+      context: 'ExerciseService.getMusclesSWR',
+      ttlSeconds: 3600,
+      groups: const [CacheGroups.muscles],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+      pinned: true,
+    )) {
+      yield SwrSnapshot<List<MuscleInfo>>(
+        data: _parseMuscles(snapshot.data),
+        fromCache: snapshot.fromCache,
+        isExpired: snapshot.isExpired,
+        isOfflineFallback: snapshot.isOfflineFallback,
+        savedAt: snapshot.savedAt,
+        lastError: snapshot.lastError,
+      );
+    }
+  }
+
+  Stream<List<MuscleInfo>> getMusclesSWR({
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getMusclesSWRWithMeta(
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
     }
   }
 
@@ -183,6 +332,55 @@ class ExerciseService extends BaseApiService {
     }
   }
 
+  Stream<SwrSnapshot<ExerciseDefinition>> getExerciseDefinitionSWRWithMeta(
+    int id, {
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final endpoint = ApiConfig.exerciseDefinitionByIdEndpoint(id.toString());
+    await for (final snapshot in _apiClient.getSWRWithMeta(
+      endpoint,
+      context: 'ExerciseService.getExerciseDefinitionSWR',
+      ttlSeconds: 3600,
+      groups: [CacheGroups.exercisesCatalog, CacheGroups.exerciseDetail(id)],
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.data is Map<String, dynamic>) {
+        yield SwrSnapshot<ExerciseDefinition>(
+          data: ExerciseDefinition.fromJson(
+            snapshot.data as Map<String, dynamic>,
+          ),
+          fromCache: snapshot.fromCache,
+          isExpired: snapshot.isExpired,
+          isOfflineFallback: snapshot.isOfflineFallback,
+          savedAt: snapshot.savedAt,
+          lastError: snapshot.lastError,
+        );
+      } else {
+        handleError(
+          'Invalid response format for exercise definition',
+          Exception('Expected an exercise definition object'),
+        );
+      }
+    }
+  }
+
+  Stream<ExerciseDefinition> getExerciseDefinitionSWR(
+    int id, {
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    await for (final snapshot in getExerciseDefinitionSWRWithMeta(
+      id,
+      emitExpired: emitExpired,
+      skipNetworkIfFresh: skipNetworkIfFresh,
+    )) {
+      if (snapshot.isOfflineFallback) continue;
+      yield snapshot.data;
+    }
+  }
+
 
   Future<ExerciseDefinition> createExerciseDefinition(ExerciseDefinition exercise) async {
     try {
@@ -196,7 +394,11 @@ class ExerciseService extends BaseApiService {
       );
 
       if (response is Map<String, dynamic>) {
-        return ExerciseDefinition.fromJson(response);
+        final created = ExerciseDefinition.fromJson(response);
+        await _apiClient.invalidateCacheGroups(
+          const [CacheGroups.exercisesCatalog],
+        );
+        return created;
       } else {
         handleError('Invalid response format when creating exercise definition',
             Exception('Expected an exercise definition object'));
@@ -223,7 +425,12 @@ class ExerciseService extends BaseApiService {
       );
 
       if (response is Map<String, dynamic>) {
-        return ExerciseDefinition.fromJson(response);
+        final updated = ExerciseDefinition.fromJson(response);
+        await _apiClient.invalidateCacheGroups([
+          CacheGroups.exercisesCatalog,
+          CacheGroups.exerciseDetail(exercise.id!),
+        ]);
+        return updated;
       } else {
         handleError('Invalid response format when updating exercise definition',
             Exception('Expected an exercise definition object'));
@@ -242,6 +449,10 @@ class ExerciseService extends BaseApiService {
         endpoint,
         context: 'ExerciseService.deleteExerciseDefinition',
       );
+      await _apiClient.invalidateCacheGroups([
+        CacheGroups.exercisesCatalog,
+        CacheGroups.exerciseDetail(id),
+      ]);
       return true;
     } catch (e, stackTrace) {
       handleError('Failed to delete exercise definition', e, stackTrace);

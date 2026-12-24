@@ -185,7 +185,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              userProfileProvider.overrideWith((ref) async => profile),
+              userProfileProvider.overrideWith((ref) => Stream.value(profile)),
             ],
             child: MaterialApp(
               theme: AppTheme.darkTheme(),

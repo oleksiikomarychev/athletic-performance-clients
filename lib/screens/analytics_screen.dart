@@ -1,20 +1,26 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:workout_app/config/api_config.dart';
+import 'package:workout_app/config/cache_groups.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
+import 'package:workout_app/models/applied_calendar_plan.dart';
+import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
-import 'package:workout_app/services/plan_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
+import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
 /// Analysis Mode screen implementing Chart-First Surface, collapsed Date Range bar,
@@ -43,13 +49,22 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   String _metricX = 'volume';
   String _metricY = 'volume';
 
+  StreamSubscription<SwrSnapshot<dynamic>>? _planSub;
+  StreamSubscription<SwrSnapshot<Map<String, dynamic>>>? _metricsSub;
+  Completer<void>? _planCompleter;
+  int _planRequestToken = 0;
+  int _metricsRequestToken = 0;
+
   bool _loadingPlan = true;
   bool _loading = false;
+  bool _isOfflineFallback = false;
+  DateTime? _savedAt;
   String? _error;
   int? _planId;
   String? _planName;
 
   Map<String, dynamic>? _data;
+  String? _dataFilterKey;
 
   @override
   void initState() {
@@ -57,30 +72,137 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     _loadActivePlan();
   }
 
-  Future<void> _loadActivePlan() async {
-    setState(() {
-      _loadingPlan = true;
-      _error = null;
-    });
-    try {
-      final ps = PlanService(apiClient: ref.read(apiClientProvider));
-      final ap = await ps.getActivePlan();
-      if (!mounted) return;
-      setState(() {
-        _planId = ap?.id;
-        _planName = ap?.calendarPlan.name;
-        _loadingPlan = false;
-      });
-      if (_planId != null) {
-        await _fetch();
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingPlan = false;
-        _error = AppLocalizations.of(context).errorLoadingActivePlan;
-      });
+  @override
+  void dispose() {
+    _planRequestToken++;
+    _metricsRequestToken++;
+    final prevPlanCompleter = _planCompleter;
+    _planCompleter = null;
+    if (prevPlanCompleter != null && !prevPlanCompleter.isCompleted) {
+      prevPlanCompleter.complete();
     }
+    final prevPlanSub = _planSub;
+    _planSub = null;
+    if (prevPlanSub != null) {
+      unawaited(prevPlanSub.cancel());
+    }
+    final prevMetricsSub = _metricsSub;
+    _metricsSub = null;
+    if (prevMetricsSub != null) {
+      unawaited(prevMetricsSub.cancel());
+    }
+    super.dispose();
+  }
+
+  String _metricsFilterKey() {
+    return '$_planId|$_metricX|$_metricY|'
+        '${_rangeStart?.toIso8601String() ?? ''}|'
+        '${_rangeEnd?.toIso8601String() ?? ''}';
+  }
+
+  void _cancelMetricsSub() {
+    _metricsRequestToken++;
+    final prevSub = _metricsSub;
+    _metricsSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+  }
+
+  Future<void> _loadActivePlan({bool forceMetricsFetch = false}) {
+    final prevSub = _planSub;
+    _planSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+    final prevCompleter = _planCompleter;
+    _planCompleter = null;
+    if (prevCompleter != null && !prevCompleter.isCompleted) {
+      prevCompleter.complete();
+    }
+
+    final token = ++_planRequestToken;
+    final completer = Completer<void>();
+    _planCompleter = completer;
+    void finish() {
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+      if (identical(_planCompleter, completer)) {
+        _planCompleter = null;
+      }
+    }
+
+    setState(() {
+      if (_planId == null) {
+        _loadingPlan = true;
+        _error = null;
+      }
+    });
+
+    var fetchedForLoad = false;
+    final apiClient = ref.read(apiClientProvider);
+    _planSub = apiClient
+        .getSWRWithMeta(
+          ApiConfig.getActivePlanEndpoint,
+          context: 'PlanService.getActivePlanSWR',
+          ttlSeconds: 60,
+          groups: const [CacheGroups.plansActive],
+          skipNetworkIfFresh: false,
+          timeout: const Duration(seconds: 30),
+        )
+        .listen(
+          (snapshot) {
+            if (!mounted || token != _planRequestToken) return;
+            final raw = snapshot.data;
+            final ap = raw is Map<String, dynamic>
+                ? AppliedCalendarPlan.fromJson(raw)
+                : null;
+            final prevPlanId = _planId;
+            final nextPlanId = ap?.id;
+            setState(() {
+              _planId = nextPlanId;
+              _planName = ap?.calendarPlan.name;
+              _loadingPlan = false;
+              _error = null;
+              if (nextPlanId == null) {
+                _data = null;
+                _dataFilterKey = null;
+                _loading = false;
+                _isOfflineFallback = false;
+                _savedAt = null;
+              }
+            });
+            if (nextPlanId == null) {
+              _cancelMetricsSub();
+            } else if (nextPlanId != prevPlanId ||
+                (forceMetricsFetch && !fetchedForLoad)) {
+              fetchedForLoad = true;
+              unawaited(_fetch());
+            }
+          },
+          onError: (Object _) {
+            if (!mounted || token != _planRequestToken) {
+              finish();
+              return;
+            }
+            setState(() {
+              _loadingPlan = false;
+              if (_planId == null) {
+                _error = AppLocalizations.of(context).errorLoadingActivePlan;
+              }
+            });
+            finish();
+          },
+          onDone: () {
+            if (mounted && token == _planRequestToken && _loadingPlan) {
+              setState(() => _loadingPlan = false);
+            }
+            finish();
+          },
+        );
+
+    return completer.future;
   }
 
   Future<Map<String, dynamic>> _buildChatContext() async {
@@ -105,34 +227,72 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   Future<void> _fetch() async {
     if (_planId == null) {
-      setState(() => _error = AppLocalizations.of(context).activePlanNotFound);
+      setState(() {
+        _loading = false;
+        _error = AppLocalizations.of(context).activePlanNotFound;
+      });
       return;
     }
+
+    final prevSub = _metricsSub;
+    _metricsSub = null;
+    if (prevSub != null) {
+      unawaited(prevSub.cancel());
+    }
+    if (!mounted) return;
+
+    final token = ++_metricsRequestToken;
+    final filterKey = _metricsFilterKey();
+    final sameFilter = _dataFilterKey == filterKey;
+
     setState(() {
       _loading = true;
       _error = null;
+      if (!sameFilter) {
+        _data = null;
+        _dataFilterKey = null;
+        _isOfflineFallback = false;
+        _savedAt = null;
+      }
     });
-    try {
-      final svc = ref.read(analyticsServiceProvider);
-      final res = await svc.fetchMetrics(
-        planId: _planId!,
-        metricX: _metricX,
-        metricY: _metricY,
-        dateFrom: _rangeStart,
-        dateTo: _rangeEnd,
-      );
-      if (!mounted) return;
-      setState(() {
-        _data = res;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = AppLocalizations.of(context).errorLoadingData;
-      });
-    }
+
+    final svc = ref.read(analyticsServiceProvider);
+    _metricsSub = svc
+        .fetchMetricsSWRWithMeta(
+          planId: _planId!,
+          metricX: _metricX,
+          metricY: _metricY,
+          dateFrom: _rangeStart,
+          dateTo: _rangeEnd,
+        )
+        .listen(
+          (snapshot) {
+            if (!mounted || token != _metricsRequestToken) return;
+            setState(() {
+              _data = snapshot.data;
+              _dataFilterKey = filterKey;
+              _loading = false;
+              _error = null;
+              _isOfflineFallback = snapshot.isOfflineFallback;
+              _savedAt = snapshot.savedAt;
+            });
+          },
+          onError: (Object _) {
+            if (!mounted || token != _metricsRequestToken) return;
+            setState(() {
+              _loading = false;
+              if (_data == null) {
+                _error = AppLocalizations.of(context).errorLoadingData;
+              }
+            });
+          },
+          onDone: () {
+            if (!mounted || token != _metricsRequestToken) return;
+            if (_loading) {
+              setState(() => _loading = false);
+            }
+          },
+        );
   }
 
   @override
@@ -150,7 +310,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             onTitleTap: openChat,
           ),
           body: InstrumentRefreshIndicator(
-            onRefresh: _loadActivePlan,
+            onRefresh: () => _loadActivePlan(forceMetricsFetch: true),
             child: _buildBody(l10n, locale, df),
           ),
         );
@@ -186,6 +346,17 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           padding: EdgeInsets.all(dimensions.pagePadding),
           sliver: SliverList.list(
             children: [
+          if (_isOfflineFallback) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OfflineSnapshotPill(
+                savedAt: _savedAt,
+                onRetry: _fetch,
+                busy: _loading,
+              ),
+            ),
+            SizedBox(height: dimensions.rowGap),
+          ],
           InstrumentSurface(
             tier: GlassTier.card,
             padding: EdgeInsets.all(dimensions.cardPadding),
@@ -428,7 +599,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                 ),
                 SizedBox(height: dimensions.sectionGap),
-                if (_loading)
+                if (_loading && _data == null)
                   const SizedBox(height: 280, child: LoadingIndicator())
                 else if (_error != null && _data == null)
                   ErrorMessage(message: _error!, onRetry: _fetch)
