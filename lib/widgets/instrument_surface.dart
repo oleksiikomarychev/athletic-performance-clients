@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:workout_app/config/theme/instrument_motion.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
+import 'package:workout_app/providers/app_surface_mode_provider.dart';
 import 'package:workout_app/services/instrument_audio.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/instrument_parallax.dart';
@@ -114,6 +115,8 @@ class InstrumentSurface extends StatelessWidget {
     final envState = AmbientScaffoldShell.currentEnvironmentOf(context)?.state;
     final isLiveExecution = envState == TrainingEnvironmentState.liveExecution;
 
+    final bool isAffectedTier = tier == GlassTier.card || tier == GlassTier.hero;
+
     final double baseBlur = switch (tier) {
       GlassTier.chrome => instrument.chromeBlurSigma,
       GlassTier.modal => instrument.modalBlurSigma,
@@ -127,7 +130,7 @@ class InstrumentSurface extends StatelessWidget {
         baseBlur <= 0.0 ||
         (isLiveExecution &&
             (tier == GlassTier.hero || tier == GlassTier.card));
-    final double effectiveBlur = suppressBlur ? 0.0 : baseBlur;
+    final double glassBlur = suppressBlur ? 0.0 : baseBlur;
 
     final double baseAlpha = switch (tier) {
       GlassTier.chrome => instrument.chromeGlassAlpha,
@@ -136,7 +139,7 @@ class InstrumentSurface extends StatelessWidget {
       GlassTier.card => instrument.cardGlassAlpha,
     };
 
-    final double resolvedAlpha = isLiveExecution && tier != GlassTier.modal
+    final double glassAlpha = isLiveExecution && tier != GlassTier.modal
         ? (baseAlpha + 0.34).clamp(0.0, 0.94)
         : (reducedMotion ? (baseAlpha + 0.22).clamp(0.0, 0.96) : baseAlpha);
 
@@ -147,32 +150,7 @@ class InstrumentSurface extends StatelessWidget {
       GlassTier.card => instrument.surfaceGlassBackground,
     };
 
-    final Color resolvedFill =
-        fillColor ?? defaultBaseFill.withValues(alpha: resolvedAlpha);
-
-    final double fillAlpha = resolvedFill.a;
-    final Gradient effectiveFillGradient =
-        fillGradient ??
-        LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(
-              resolvedFill,
-              instrument.glassHighlightColor,
-              isDark ? (tier == GlassTier.chrome ? 0.05 : 0.04) : 0.18,
-            )!.withValues(alpha: fillAlpha),
-            resolvedFill,
-            Color.lerp(
-              resolvedFill,
-              isDark ? Colors.black : scheme.primary,
-              isDark ? (tier == GlassTier.chrome ? 0.04 : 0.08) : 0.03,
-            )!.withValues(alpha: fillAlpha),
-          ],
-          stops: const [0.0, 0.45, 1.0],
-        );
-
-    final double resolvedBorderWidth =
+    final double glassBorderWidth =
         borderWidth ?? instrument.surfaceBorderWidth;
 
     final Color defaultHairline = isDark
@@ -196,7 +174,7 @@ class InstrumentSurface extends StatelessWidget {
       alpha: isDark ? 0.52 : 0.34,
     );
 
-    final double sheenAlpha = isDark
+    final double glassSheenAlpha = isDark
         ? switch (tier) {
             GlassTier.chrome => 0.048,
             GlassTier.modal => 0.052,
@@ -211,12 +189,6 @@ class InstrumentSurface extends StatelessWidget {
           };
 
     final bool isNested = ParallaxSurfaceScope.maybeOf(context) != null;
-    final bool useTouchTiltScope =
-        enableTilt &&
-        !isNested &&
-        !reducedMotion &&
-        tier != GlassTier.chrome &&
-        InstrumentParallax.instance.isThreeDimensionalActive;
 
     Widget content = child;
     if (padding != null) {
@@ -234,227 +206,353 @@ class InstrumentSurface extends StatelessWidget {
       );
     }
 
-    Widget buildSurfaceTree(
-      BuildContext ctx,
-      ValueListenable<Offset>? tiltListenable,
-    ) {
-      final Widget sheenLayer = _buildSheenLayer(
-        tiltListenable: tiltListenable,
-        sheenAlpha: sheenAlpha,
-        isDark: isDark,
-        reducedMotion: reducedMotion,
-        isNested: isNested,
-        instrument: instrument,
-      );
+    Widget buildForMode(AppSurfaceMode surfaceMode, {double reveal = 0.0}) {
+      final bool isGlass = surfaceMode == AppSurfaceMode.glass;
 
-      Widget surface = Container(
-        width: width,
-        height: height,
-        constraints: constraints,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            if (effectiveBlur > 0)
-              Positioned.fill(
-                key: const ValueKey('_instrument_surface_blur'),
-                child: backdropKey != null
-                    ? BackdropFilter(
-                        backdropGroupKey: backdropKey,
-                        filter: ImageFilter.blur(
-                          sigmaX: effectiveBlur,
-                          sigmaY: effectiveBlur,
-                        ),
-                        child: const SizedBox.expand(),
-                      )
-                    : BackdropFilter.grouped(
-                        filter: ImageFilter.blur(
-                          sigmaX: effectiveBlur,
-                          sigmaY: effectiveBlur,
-                        ),
-                        child: const SizedBox.expand(),
-                      ),
-              ),
-            Positioned.fill(
-              key: const ValueKey('_instrument_surface_fill'),
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
-                    borderRadius: isCircular ? null : borderRadius,
-                    color: fillColor != null && fillGradient == null
-                        ? resolvedFill
-                        : null,
-                    gradient: fillColor != null && fillGradient == null
-                        ? null
-                        : effectiveFillGradient,
-                  ),
-                ),
-              ),
-            ),
-            if (sheenAlpha > 0) sheenLayer,
-            if (!isNested && tiltListenable != null)
-              ParallaxSurfaceScope(tilt: tiltListenable, child: content)
-            else
-              content,
-          ],
-        ),
-      );
+      final double effectiveBlur;
+      final Color resolvedFill;
+      final double fillAlpha;
+      final double sheenAlpha;
+      final double resolvedBorderWidth;
+      final bool allowTilt;
+      final Gradient? customGradient;
 
-      if (resolvedBorderWidth > 0) {
-        final ValueListenable<AcousticFeatures>? audioListenable =
-            (!isNested && !reducedMotion)
-            ? InstrumentAudio.instance.features
-            : null;
-        if (isNested || tiltListenable == null) {
-          surface = CustomPaint(
-            foregroundPainter: _GlassRimPainter(
-              borderRadius: borderRadius,
-              isCircular: isCircular,
-              topColor: topHighlight,
-              bottomColor: bottomShadow,
-              strokeWidth: resolvedBorderWidth,
-              topBorderOnly: topBorderOnly,
-              accentColor: accentColor,
-              audioFeatures: audioListenable,
-            ),
-            child: surface,
-          );
-        } else {
-          surface = ValueListenableBuilder<Offset>(
-            valueListenable: tiltListenable,
-            child: surface,
-            builder: (context, tilt, staticChild) {
-              final effectiveTilt =
-                  !reducedMotion && InstrumentParallax.instance.isEffectActive
-                  ? tilt
-                  : Offset.zero;
-              final Alignment rimBegin;
-              final Alignment rimEnd;
-              if (effectiveTilt == Offset.zero) {
-                rimBegin = Alignment.topLeft;
-                rimEnd = Alignment.bottomRight;
-              } else {
-                final angle =
-                    -math.pi * 0.75 +
-                    (effectiveTilt.dx - effectiveTilt.dy) * 0.35;
-                final dx = math.cos(angle) * math.sqrt2;
-                final dy = math.sin(angle) * math.sqrt2;
-                rimBegin = Alignment(dx, dy);
-                rimEnd = Alignment(-dx, -dy);
-              }
-              return CustomPaint(
-                foregroundPainter: _GlassRimPainter(
-                  borderRadius: borderRadius,
-                  isCircular: isCircular,
-                  topColor: topHighlight,
-                  bottomColor: bottomShadow,
-                  strokeWidth: resolvedBorderWidth,
-                  topBorderOnly: topBorderOnly,
-                  gradientBegin: rimBegin,
-                  gradientEnd: rimEnd,
-                  accentColor: accentColor,
-                  audioFeatures: audioListenable,
-                ),
-                child: staticChild,
-              );
-            },
-          );
-        }
-      }
-
-      final Widget clipped = isCircular
-          ? ClipOval(child: surface)
-          : ClipRRect(borderRadius: borderRadius, child: surface);
-
-      if (!enableTilt || isNested || reducedMotion || tiltListenable == null) {
-        return clipped;
-      }
-
-      return ValueListenableBuilder<Offset>(
-        valueListenable: tiltListenable,
-        child: clipped,
-        builder: (context, tilt, staticChild) {
-          if (!InstrumentParallax.instance.isThreeDimensionalActive) {
-            return staticChild!;
+      switch (surfaceMode) {
+        case AppSurfaceMode.glass:
+          effectiveBlur = glassBlur;
+          resolvedFill =
+              fillColor ?? defaultBaseFill.withValues(alpha: glassAlpha);
+          fillAlpha = resolvedFill.a;
+          sheenAlpha = glassSheenAlpha;
+          resolvedBorderWidth = glassBorderWidth;
+          allowTilt = enableTilt && !isNested && !reducedMotion;
+          customGradient = fillGradient;
+        case AppSurfaceMode.veil:
+          effectiveBlur = 0.0;
+          final double veilScale = 0.08 / baseAlpha.clamp(0.08, 1.0);
+          if (fillColor == null) {
+            fillAlpha = 0.08;
+            resolvedFill = defaultBaseFill.withValues(alpha: fillAlpha);
+          } else if (fillColor == Colors.transparent || fillColor!.a <= 0.0) {
+            fillAlpha = 0.0;
+            resolvedFill = fillColor!.withValues(alpha: 0.0);
+          } else {
+            fillAlpha = (fillColor!.a * veilScale).clamp(0.0, 1.0);
+            resolvedFill = fillColor!.withValues(alpha: fillAlpha);
           }
-
-          if (tier == GlassTier.chrome) {
-            return Transform.translate(
-              offset: tilt == Offset.zero
-                  ? Offset.zero
-                  : Offset(tilt.dx * 4.5, tilt.dy * 4.5),
-              transformHitTests: false,
-              child: staticChild,
+          customGradient = fillGradient != null
+              ? _scaleGradientAlpha(fillGradient!, veilScale.clamp(0.0, 1.0))
+              : null;
+          sheenAlpha = 0.015;
+          resolvedBorderWidth = 0.0;
+          allowTilt = false;
+        case AppSurfaceMode.ghost:
+          effectiveBlur = 0.0;
+          fillAlpha = 0.0;
+          resolvedFill = Colors.transparent;
+          customGradient = null;
+          sheenAlpha = 0.0;
+          resolvedBorderWidth = 0.0;
+          allowTilt = false;
+        case AppSurfaceMode.reactiveGhost:
+          effectiveBlur = 0.0;
+          final double targetAlpha = (0.24 * reveal).clamp(0.0, 1.0);
+          if (fillColor == Colors.transparent ||
+              (fillColor != null && fillColor!.a <= 0.0)) {
+            fillAlpha = 0.0;
+            resolvedFill = Colors.transparent;
+          } else {
+            fillAlpha = targetAlpha;
+            resolvedFill = (fillColor ?? defaultBaseFill).withValues(
+              alpha: fillAlpha,
             );
           }
+          customGradient = (fillGradient != null && fillAlpha > 0.001)
+              ? _scaleGradientAlpha(fillGradient!, fillAlpha)
+              : null;
+          sheenAlpha = 0.032 * reveal;
+          resolvedBorderWidth = 0.75 * reveal;
+          allowTilt = false;
+      }
 
-          final bool isCard = tier == GlassTier.card;
-          final bool showShadow = !isCard || tilt != Offset.zero;
-          final double maxAngle = isCard ? 0.040 : 0.085;
-          final double maxTranslate = isCard ? 1.5 : 4.0;
-          final double shadowOffsetScale = isCard ? 6.0 : 10.0;
-          final double shadowBlur = isCard ? 14.0 : 24.0;
-          final double shadowAlpha = isCard
-              ? (isDark ? 0.30 : 0.10)
-              : (isDark ? 0.38 : 0.14);
-
-          final Matrix4 matrix = tilt == Offset.zero
-              ? Matrix4.identity()
-              : (Matrix4.identity()
-                  ..setEntry(3, 2, 0.0014)
-                  ..translateByDouble(
-                    tilt.dx * maxTranslate,
-                    tilt.dy * maxTranslate,
-                    0.0,
-                    1.0,
-                  )
-                  ..rotateY(tilt.dx * maxAngle)
-                  ..rotateX(-tilt.dy * maxAngle));
-
-          // Keep a stable Transform -> DecoratedBox -> staticChild tree shape
-          // and disable hit-test transformation so transitioning tilt on
-          // pointer down or gyro motion never unmounts InkWell, shifts hit
-          // targets mid-tap, or cancels an active tap/scroll gesture.
-          return Transform(
-            alignment: Alignment.center,
-            transform: matrix,
-            transformHitTests: false,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
-                borderRadius: isCircular ? null : borderRadius,
-                boxShadow: showShadow
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: shadowAlpha),
-                          blurRadius: shadowBlur,
-                          offset: Offset(
-                            -tilt.dx * shadowOffsetScale,
-                            -tilt.dy * shadowOffsetScale,
-                          ),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: staticChild,
-            ),
+      final Gradient effectiveFillGradient =
+          customGradient ??
+          LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(
+                resolvedFill,
+                instrument.glassHighlightColor,
+                isDark ? (tier == GlassTier.chrome ? 0.05 : 0.04) : 0.18,
+              )!.withValues(alpha: fillAlpha),
+              resolvedFill,
+              Color.lerp(
+                resolvedFill,
+                isDark ? Colors.black : scheme.primary,
+                isDark ? (tier == GlassTier.chrome ? 0.04 : 0.08) : 0.03,
+              )!.withValues(alpha: fillAlpha),
+            ],
+            stops: const [0.0, 0.45, 1.0],
           );
-        },
+
+      final bool showFill = isGlass
+          ? (customGradient != null || fillAlpha > 0.001)
+          : (fillAlpha > 0.001);
+      final bool showSheen = isGlass ? (sheenAlpha > 0.0) : (sheenAlpha > 0.001);
+      final bool showRim = isGlass
+          ? (resolvedBorderWidth > 0.0)
+          : (resolvedBorderWidth > 0.001);
+
+      final bool useTouchTiltScope =
+          allowTilt &&
+          tier != GlassTier.chrome &&
+          InstrumentParallax.instance.isThreeDimensionalActive;
+
+      Widget buildSurfaceTree(
+        BuildContext ctx,
+        ValueListenable<Offset>? tiltListenable,
+      ) {
+        final Widget? sheenLayer = showSheen
+            ? _buildSheenLayer(
+                tiltListenable: tiltListenable,
+                sheenAlpha: sheenAlpha,
+                isDark: isDark,
+                reducedMotion: reducedMotion,
+                isNested: isNested,
+                instrument: instrument,
+              )
+            : null;
+
+        Widget surface = Container(
+          width: width,
+          height: height,
+          constraints: constraints,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              if (effectiveBlur > 0)
+                Positioned.fill(
+                  key: const ValueKey('_instrument_surface_blur'),
+                  child: backdropKey != null
+                      ? BackdropFilter(
+                          backdropGroupKey: backdropKey,
+                          filter: ImageFilter.blur(
+                            sigmaX: effectiveBlur,
+                            sigmaY: effectiveBlur,
+                          ),
+                          child: const SizedBox.expand(),
+                        )
+                      : BackdropFilter.grouped(
+                          filter: ImageFilter.blur(
+                            sigmaX: effectiveBlur,
+                            sigmaY: effectiveBlur,
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                ),
+              if (showFill)
+                Positioned.fill(
+                  key: const ValueKey('_instrument_surface_fill'),
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: isCircular
+                            ? BoxShape.circle
+                            : BoxShape.rectangle,
+                        borderRadius: isCircular ? null : borderRadius,
+                        color: fillColor != null && customGradient == null
+                            ? resolvedFill
+                            : null,
+                        gradient: fillColor != null && customGradient == null
+                            ? null
+                            : effectiveFillGradient,
+                      ),
+                    ),
+                  ),
+                ),
+              if (sheenLayer != null) sheenLayer,
+              if (!isNested && tiltListenable != null)
+                ParallaxSurfaceScope(tilt: tiltListenable, child: content)
+              else
+                content,
+            ],
+          ),
+        );
+
+        if (showRim) {
+          final ValueListenable<AcousticFeatures>? audioListenable =
+              (!isNested && !reducedMotion)
+              ? InstrumentAudio.instance.features
+              : null;
+          if (isNested || tiltListenable == null) {
+            surface = CustomPaint(
+              foregroundPainter: _GlassRimPainter(
+                borderRadius: borderRadius,
+                isCircular: isCircular,
+                topColor: topHighlight,
+                bottomColor: bottomShadow,
+                strokeWidth: resolvedBorderWidth,
+                topBorderOnly: topBorderOnly,
+                accentColor: accentColor,
+                audioFeatures: audioListenable,
+              ),
+              child: surface,
+            );
+          } else {
+            surface = ValueListenableBuilder<Offset>(
+              valueListenable: tiltListenable,
+              child: surface,
+              builder: (context, tilt, staticChild) {
+                final effectiveTilt =
+                    !reducedMotion && InstrumentParallax.instance.isEffectActive
+                    ? tilt
+                    : Offset.zero;
+                final Alignment rimBegin;
+                final Alignment rimEnd;
+                if (effectiveTilt == Offset.zero) {
+                  rimBegin = Alignment.topLeft;
+                  rimEnd = Alignment.bottomRight;
+                } else {
+                  final angle =
+                      -math.pi * 0.75 +
+                      (effectiveTilt.dx - effectiveTilt.dy) * 0.35;
+                  final dx = math.cos(angle) * math.sqrt2;
+                  final dy = math.sin(angle) * math.sqrt2;
+                  rimBegin = Alignment(dx, dy);
+                  rimEnd = Alignment(-dx, -dy);
+                }
+                return CustomPaint(
+                  foregroundPainter: _GlassRimPainter(
+                    borderRadius: borderRadius,
+                    isCircular: isCircular,
+                    topColor: topHighlight,
+                    bottomColor: bottomShadow,
+                    strokeWidth: resolvedBorderWidth,
+                    topBorderOnly: topBorderOnly,
+                    gradientBegin: rimBegin,
+                    gradientEnd: rimEnd,
+                    accentColor: accentColor,
+                    audioFeatures: audioListenable,
+                  ),
+                  child: staticChild,
+                );
+              },
+            );
+          }
+        }
+
+        final Widget clipped = isCircular
+            ? ClipOval(child: surface)
+            : ClipRRect(borderRadius: borderRadius, child: surface);
+
+        if (!allowTilt || tiltListenable == null) {
+          return clipped;
+        }
+
+        return ValueListenableBuilder<Offset>(
+          valueListenable: tiltListenable,
+          child: clipped,
+          builder: (context, tilt, staticChild) {
+            if (!InstrumentParallax.instance.isThreeDimensionalActive) {
+              return staticChild!;
+            }
+
+            if (tier == GlassTier.chrome) {
+              return Transform.translate(
+                offset: tilt == Offset.zero
+                    ? Offset.zero
+                    : Offset(tilt.dx * 4.5, tilt.dy * 4.5),
+                transformHitTests: false,
+                child: staticChild,
+              );
+            }
+
+            final bool isCard = tier == GlassTier.card;
+            final bool showShadow = !isCard || tilt != Offset.zero;
+            final double maxAngle = isCard ? 0.040 : 0.085;
+            final double maxTranslate = isCard ? 1.5 : 4.0;
+            final double shadowOffsetScale = isCard ? 6.0 : 10.0;
+            final double shadowBlur = isCard ? 14.0 : 24.0;
+            final double shadowAlpha = isCard
+                ? (isDark ? 0.30 : 0.10)
+                : (isDark ? 0.38 : 0.14);
+
+            final Matrix4 matrix = tilt == Offset.zero
+                ? Matrix4.identity()
+                : (Matrix4.identity()
+                    ..setEntry(3, 2, 0.0014)
+                    ..translateByDouble(
+                      tilt.dx * maxTranslate,
+                      tilt.dy * maxTranslate,
+                      0.0,
+                      1.0,
+                    )
+                    ..rotateY(tilt.dx * maxAngle)
+                    ..rotateX(-tilt.dy * maxAngle));
+
+            // Keep a stable Transform -> DecoratedBox -> staticChild tree shape
+            // and disable hit-test transformation so transitioning tilt on
+            // pointer down or gyro motion never unmounts InkWell, shifts hit
+            // targets mid-tap, or cancels an active tap/scroll gesture.
+            return Transform(
+              alignment: Alignment.center,
+              transform: matrix,
+              transformHitTests: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
+                  borderRadius: isCircular ? null : borderRadius,
+                  boxShadow: showShadow
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: shadowAlpha),
+                            blurRadius: shadowBlur,
+                            offset: Offset(
+                              -tilt.dx * shadowOffsetScale,
+                              -tilt.dy * shadowOffsetScale,
+                            ),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: staticChild,
+              ),
+            );
+          },
+        );
+      }
+
+      if (useTouchTiltScope) {
+        final double touchWeight =
+            (tier == GlassTier.hero || tier == GlassTier.modal) ? 0.85 : 0.65;
+        return _SkeuomorphicTiltScope(
+          touchWeight: touchWeight,
+          builder: buildSurfaceTree,
+        );
+      }
+
+      return buildSurfaceTree(
+        context,
+        (isNested || !allowTilt) ? null : InstrumentParallax.instance.tilt,
       );
     }
 
-    if (useTouchTiltScope) {
-      final double touchWeight =
-          (tier == GlassTier.hero || tier == GlassTier.modal) ? 0.85 : 0.65;
-      return _SkeuomorphicTiltScope(
-        touchWeight: touchWeight,
-        builder: buildSurfaceTree,
-      );
+    if (!isAffectedTier) {
+      return buildForMode(AppSurfaceMode.glass);
     }
 
-    return buildSurfaceTree(
-      context,
-      isNested ? null : InstrumentParallax.instance.tilt,
+    return ValueListenableBuilder<AppSurfaceMode>(
+      valueListenable: InstrumentSurfaceStyle.instance.mode,
+      builder: (context, surfaceMode, _) {
+        if (surfaceMode == AppSurfaceMode.reactiveGhost) {
+          return _ReactiveGhostRevealScope(
+            builder: (context, reveal) =>
+                buildForMode(AppSurfaceMode.reactiveGhost, reveal: reveal),
+          );
+        }
+        return buildForMode(surfaceMode);
+      },
     );
   }
 
@@ -981,4 +1079,144 @@ class _GlassRimPainter extends CustomPainter {
       oldDelegate.gradientEnd != gradientEnd ||
       oldDelegate.accentColor != accentColor ||
       !identical(oldDelegate.audioFeatures, audioFeatures);
+}
+
+Gradient _scaleGradientAlpha(Gradient gradient, double factor) {
+  final clamped = factor.clamp(0.0, 1.0);
+  if (clamped >= 0.999) return gradient;
+  List<Color> scaleColors(List<Color> colors) => colors
+      .map((c) => c.withValues(alpha: (c.a * clamped).clamp(0.0, 1.0)))
+      .toList(growable: false);
+  if (gradient is LinearGradient) {
+    return LinearGradient(
+      begin: gradient.begin,
+      end: gradient.end,
+      colors: scaleColors(gradient.colors),
+      stops: gradient.stops,
+      tileMode: gradient.tileMode,
+      transform: gradient.transform,
+    );
+  }
+  if (gradient is RadialGradient) {
+    return RadialGradient(
+      center: gradient.center,
+      radius: gradient.radius,
+      colors: scaleColors(gradient.colors),
+      stops: gradient.stops,
+      tileMode: gradient.tileMode,
+      focal: gradient.focal,
+      focalRadius: gradient.focalRadius,
+      transform: gradient.transform,
+    );
+  }
+  if (gradient is SweepGradient) {
+    return SweepGradient(
+      center: gradient.center,
+      startAngle: gradient.startAngle,
+      endAngle: gradient.endAngle,
+      colors: scaleColors(gradient.colors),
+      stops: gradient.stops,
+      tileMode: gradient.tileMode,
+      transform: gradient.transform,
+    );
+  }
+  return gradient;
+}
+
+/// Passive touch-reveal scope for [AppSurfaceMode.reactiveGhost].
+///
+/// Uses [Listener] with [HitTestBehavior.translucent] so it never enters the
+/// gesture arena or blocks taps, `InkWell`, or `ListView` scrolling.
+class _ReactiveGhostRevealScope extends StatefulWidget {
+  final Widget Function(BuildContext context, double reveal) builder;
+
+  const _ReactiveGhostRevealScope({required this.builder});
+
+  @override
+  State<_ReactiveGhostRevealScope> createState() =>
+      _ReactiveGhostRevealScopeState();
+}
+
+class _ReactiveGhostRevealScopeState extends State<_ReactiveGhostRevealScope>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  Offset? _pointerDownPosition;
+  bool _scrollCancelled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, value: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reveal() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+      return;
+    }
+    _controller.animateTo(
+      1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _conceal() {
+    if (_controller.value == 0.0 && !_controller.isAnimating) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 0.0;
+      return;
+    }
+    _controller.animateTo(
+      0.0,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _pointerDownPosition = event.position;
+    _scrollCancelled = false;
+    _reveal();
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (_scrollCancelled) return;
+    final down = _pointerDownPosition;
+    if (down != null) {
+      final delta = event.position - down;
+      if (delta.dy.abs() > kTouchSlop &&
+          delta.dy.abs() > delta.dx.abs() * 1.25) {
+        _scrollCancelled = true;
+        _conceal();
+      }
+    }
+  }
+
+  void _handlePointerRelease(PointerEvent _) {
+    _pointerDownPosition = null;
+    _scrollCancelled = false;
+    _conceal();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _handlePointerDown,
+      onPointerMove: _handlePointerMove,
+      onPointerUp: _handlePointerRelease,
+      onPointerCancel: _handlePointerRelease,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => widget.builder(context, _controller.value),
+      ),
+    );
+  }
 }

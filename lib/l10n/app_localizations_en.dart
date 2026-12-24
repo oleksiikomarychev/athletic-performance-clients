@@ -6115,6 +6115,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ceramic friction & inertia glide during vertical scroll';
 
   @override
+  String get settingsSurfaceStyleTitle => 'Surface Style';
+
+  @override
+  String get settingsSurfaceStyleEyebrow => 'SURFACE STYLE';
+
+  @override
+  String get settingsSurfaceGlass => 'Glass';
+
+  @override
+  String get settingsSurfaceGlassSubtitle =>
+      'Full translucent obsidian glass with rim & tilt';
+
+  @override
+  String get settingsSurfaceVeil => 'Veil';
+
+  @override
+  String get settingsSurfaceVeilSubtitle =>
+      'Ultra-thin borderless tint without tilt';
+
+  @override
+  String get settingsSurfaceGhost => 'Ghost';
+
+  @override
+  String get settingsSurfaceGhostSubtitle =>
+      'Pure content floating directly on the plasma aura';
+
+  @override
+  String get settingsSurfaceReactiveGhost => 'Reactive Ghost';
+
+  @override
+  String get settingsSurfaceReactiveGhostSubtitle =>
+      'Invisible at rest, reveals soft glass on press';
+
+  @override
   String get settingsCreativeLiveSignalEyebrow => 'LIVE SIGNAL';
 
   @override

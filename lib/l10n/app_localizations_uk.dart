@@ -6144,6 +6144,40 @@ class AppLocalizationsUk extends AppLocalizations {
       'Керамічне тертя та інерційне ковзання при скролі';
 
   @override
+  String get settingsSurfaceStyleTitle => 'Стиль карток';
+
+  @override
+  String get settingsSurfaceStyleEyebrow => 'СТИЛЬ КАРТОК';
+
+  @override
+  String get settingsSurfaceGlass => 'Скло';
+
+  @override
+  String get settingsSurfaceGlassSubtitle =>
+      'Повне напівпрозоре скло з гранями та нахилом';
+
+  @override
+  String get settingsSurfaceVeil => 'Вуаль';
+
+  @override
+  String get settingsSurfaceVeilSubtitle =>
+      'Ультратонка вуаль без рамок та нахилу';
+
+  @override
+  String get settingsSurfaceGhost => 'Невидимі';
+
+  @override
+  String get settingsSurfaceGhostSubtitle =>
+      'Контент прямо поверх плазми без підкладки';
+
+  @override
+  String get settingsSurfaceReactiveGhost => 'Проявлення дотиком';
+
+  @override
+  String get settingsSurfaceReactiveGhostSubtitle =>
+      'Невидимі в спокої, проявляються при дотику';
+
+  @override
   String get settingsCreativeLiveSignalEyebrow => 'ЖИВИЙ СИГНАЛ';
 
   @override

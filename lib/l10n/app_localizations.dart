@@ -10568,6 +10568,66 @@ abstract class AppLocalizations {
   /// **'Ceramic friction & inertia glide during vertical scroll'**
   String get settingsScrollGlassHapticsSubtitle;
 
+  /// No description provided for @settingsSurfaceStyleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface Style'**
+  String get settingsSurfaceStyleTitle;
+
+  /// No description provided for @settingsSurfaceStyleEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'SURFACE STYLE'**
+  String get settingsSurfaceStyleEyebrow;
+
+  /// No description provided for @settingsSurfaceGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass'**
+  String get settingsSurfaceGlass;
+
+  /// No description provided for @settingsSurfaceGlassSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full translucent obsidian glass with rim & tilt'**
+  String get settingsSurfaceGlassSubtitle;
+
+  /// No description provided for @settingsSurfaceVeil.
+  ///
+  /// In en, this message translates to:
+  /// **'Veil'**
+  String get settingsSurfaceVeil;
+
+  /// No description provided for @settingsSurfaceVeilSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra-thin borderless tint without tilt'**
+  String get settingsSurfaceVeilSubtitle;
+
+  /// No description provided for @settingsSurfaceGhost.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghost'**
+  String get settingsSurfaceGhost;
+
+  /// No description provided for @settingsSurfaceGhostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure content floating directly on the plasma aura'**
+  String get settingsSurfaceGhostSubtitle;
+
+  /// No description provided for @settingsSurfaceReactiveGhost.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive Ghost'**
+  String get settingsSurfaceReactiveGhost;
+
+  /// No description provided for @settingsSurfaceReactiveGhostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invisible at rest, reveals soft glass on press'**
+  String get settingsSurfaceReactiveGhostSubtitle;
+
   /// No description provided for @settingsCreativeLiveSignalEyebrow.
   ///
   /// In en, this message translates to:
