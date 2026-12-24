@@ -74,6 +74,19 @@ class _InstrumentRefreshIndicatorState
   int _firedThresholdCount = 0;
   bool _isLatched = false;
   bool _isRefreshing = false;
+  bool _reportedRefreshPullActive = false;
+
+  void _setRefreshPullActive(bool active) {
+    if (_reportedRefreshPullActive == active) return;
+    _reportedRefreshPullActive = active;
+    InstrumentHaptics.instance.setRefreshPullActive(active);
+  }
+
+  @override
+  void dispose() {
+    _setRefreshPullActive(false);
+    super.dispose();
+  }
 
   int _countThresholdsAtOrBelow(double progress) {
     var count = 0;
@@ -118,32 +131,35 @@ class _InstrumentRefreshIndicatorState
       final clamped = progress.clamp(0.0, 1.2);
       if (clamped <= 0.05) {
         _resetIfNeeded();
-      } else if (_isLatched &&
-          clamped < InstrumentRefreshIndicator.unlatchThreshold) {
-        _isLatched = false;
-        _firedThresholdCount = _countThresholdsAtOrBelow(clamped);
-        if (isUserDragging) {
-          InstrumentHaptics.instance.refreshUnlatched();
-        }
       } else {
-        var highestCrossed = -1;
-        while (_firedThresholdCount <
-                InstrumentRefreshIndicator.tensionThresholds.length &&
-            clamped >=
-                InstrumentRefreshIndicator
-                    .tensionThresholds[_firedThresholdCount]) {
-          highestCrossed = _firedThresholdCount;
-          _firedThresholdCount += 1;
-        }
-        if (highestCrossed >= 0) {
-          InstrumentHaptics.instance.refreshTensionTick(
-            InstrumentRefreshIndicator.tensionThresholds[highestCrossed],
-          );
-        }
-        if (clamped >= InstrumentRefreshIndicator.latchThreshold &&
-            !_isLatched) {
-          _isLatched = true;
-          InstrumentHaptics.instance.refreshLatched();
+        _setRefreshPullActive(true);
+        if (_isLatched &&
+            clamped < InstrumentRefreshIndicator.unlatchThreshold) {
+          _isLatched = false;
+          _firedThresholdCount = _countThresholdsAtOrBelow(clamped);
+          if (isUserDragging) {
+            InstrumentHaptics.instance.refreshUnlatched();
+          }
+        } else {
+          var highestCrossed = -1;
+          while (_firedThresholdCount <
+                  InstrumentRefreshIndicator.tensionThresholds.length &&
+              clamped >=
+                  InstrumentRefreshIndicator
+                      .tensionThresholds[_firedThresholdCount]) {
+            highestCrossed = _firedThresholdCount;
+            _firedThresholdCount += 1;
+          }
+          if (highestCrossed >= 0) {
+            InstrumentHaptics.instance.refreshTensionTick(
+              InstrumentRefreshIndicator.tensionThresholds[highestCrossed],
+            );
+          }
+          if (clamped >= InstrumentRefreshIndicator.latchThreshold &&
+              !_isLatched) {
+            _isLatched = true;
+            InstrumentHaptics.instance.refreshLatched();
+          }
         }
       }
     }
@@ -154,6 +170,9 @@ class _InstrumentRefreshIndicatorState
     _accumulatedOverscroll = 0.0;
     _firedThresholdCount = 0;
     _isLatched = false;
+    if (!_isRefreshing) {
+      _setRefreshPullActive(false);
+    }
   }
 
   Future<void> _handleRefresh() async {
@@ -164,6 +183,7 @@ class _InstrumentRefreshIndicatorState
       await widget.onRefresh();
     } finally {
       _isRefreshing = false;
+      _setRefreshPullActive(false);
       InstrumentHaptics.instance.refreshSettled();
     }
   }

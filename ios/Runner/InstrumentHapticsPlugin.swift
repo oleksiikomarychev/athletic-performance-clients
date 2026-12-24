@@ -25,6 +25,9 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
   private var engine: CHHapticEngine?
   private var engineNeedsStart = true
   private var activePlayers: [CHHapticPatternPlayer] = []
+  private var scrollTexturePlayer: CHHapticAdvancedPatternPlayer?
+  private var scrollTextureRunning = false
+  private var scrollWatchdogWorkItem: DispatchWorkItem?
 
   private init(registrar: FlutterPluginRegistrar) {
     self.registrar = registrar
@@ -45,6 +48,7 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
   }
 
   deinit {
+    scrollWatchdogWorkItem?.cancel()
     NotificationCenter.default.removeObserver(self)
   }
 
@@ -53,12 +57,14 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
       guard let self = self else { return }
       self.engineNeedsStart = true
       self.activePlayers.removeAll()
+      self.stopScrollTexture(clearPlayer: true)
     }
   }
 
   @objc private func handleMediaServicesReset() {
     DispatchQueue.main.async { [weak self] in
       guard let self = self else { return }
+      self.stopScrollTexture(clearPlayer: true)
       self.engine = nil
       self.engineNeedsStart = true
       self.activePlayers.removeAll()
@@ -133,6 +139,22 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
       let intensityScale = clampUnit(doubleValue(args?["intensityScale"]) ?? 1.0)
       let fallback = args?["fallback"] as? [String: Any]
       playAhap(asset: asset, intensityScale: intensityScale, fallback: fallback)
+      result(nil)
+
+    case "startScrollTexture":
+      let intensity = clampUnit(doubleValue(args?["intensity"]) ?? 0.0)
+      let sharpness = clampUnit(doubleValue(args?["sharpness"]) ?? 0.85)
+      startScrollTexture(intensity: intensity, sharpness: sharpness)
+      result(nil)
+
+    case "updateScrollTexture":
+      let intensity = clampUnit(doubleValue(args?["intensity"]) ?? 0.0)
+      let sharpness = clampUnit(doubleValue(args?["sharpness"]) ?? 0.85)
+      updateScrollTexture(intensity: intensity, sharpness: sharpness)
+      result(nil)
+
+    case "stopScrollTexture":
+      stopScrollTexture()
       result(nil)
 
     default:
@@ -269,6 +291,7 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
           }
           self.engineNeedsStart = true
           self.activePlayers.removeAll()
+          self.stopScrollTexture(clearPlayer: true)
           switch reason {
           case .engineDestroyed, .systemError:
             self.engine = nil
@@ -284,6 +307,7 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
           }
           self.engineNeedsStart = true
           self.activePlayers.removeAll()
+          self.stopScrollTexture(clearPlayer: true)
           // Rebuild on next haptic so we bind cleanly after an AVAudioSession
           // category switch or media server reset instead of staying wedged.
           self.engine = nil
@@ -321,6 +345,7 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
       // Recreate once in case the previous engine instance became invalidated
       // by an AVAudioSession category change (e.g. .playAndRecord) or reset.
       activePlayers.removeAll()
+      stopScrollTexture(clearPlayer: true)
       engine = nil
       engineNeedsStart = true
       guard let rebuilt = createEngine() else { return nil }
@@ -339,6 +364,7 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
   private func handlePlaybackError(_ error: Error, fallback: [String: Any]?) {
     engineNeedsStart = true
     activePlayers.removeAll()
+    stopScrollTexture(clearPlayer: true)
     if let hapticError = error as? CHHapticError {
       switch hapticError.code {
       case .engineNotRunning, .serverInitFailed, .serverInterrupted, .invalidAudioSession, .unknownError:
@@ -482,6 +508,165 @@ final class InstrumentHapticsPlugin: NSObject, FlutterPlugin {
       }
     } catch {
       handlePlaybackError(error, fallback: fallback)
+    }
+  }
+
+  // MARK: - Continuous Scroll Glass Texture
+
+  private static let scrollTextureBaseIntensity: Float = 0.25
+  private static let scrollTextureBaseSharpness: Float = 0.90
+
+  private func startScrollTexture(intensity: Float, sharpness: Float) {
+    guard intensity > 0.008 else {
+      stopScrollTexture()
+      return
+    }
+    guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+          let currentEngine = ensureEngineStarted() else {
+      return
+    }
+    startScrollTexture(intensity: intensity, sharpness: sharpness, on: currentEngine)
+  }
+
+  private func startScrollTexture(
+    intensity: Float,
+    sharpness: Float,
+    on currentEngine: CHHapticEngine
+  ) {
+    do {
+      let player = try makeOrReuseScrollTexturePlayer(on: currentEngine)
+      try sendScrollTextureParameters(
+        on: player,
+        intensity: intensity,
+        sharpness: sharpness
+      )
+      if !scrollTextureRunning {
+        try player.start(atTime: CHHapticTimeImmediate)
+        scrollTextureRunning = true
+      }
+      scheduleScrollWatchdog()
+    } catch {
+      handleScrollTextureError(error)
+    }
+  }
+
+  private func updateScrollTexture(intensity: Float, sharpness: Float) {
+    guard intensity > 0.008 else {
+      stopScrollTexture()
+      return
+    }
+    guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+          let currentEngine = ensureEngineStarted() else {
+      return
+    }
+    guard let player = scrollTexturePlayer, scrollTextureRunning else {
+      startScrollTexture(intensity: intensity, sharpness: sharpness, on: currentEngine)
+      return
+    }
+
+    do {
+      try sendScrollTextureParameters(
+        on: player,
+        intensity: intensity,
+        sharpness: sharpness
+      )
+      scheduleScrollWatchdog()
+    } catch {
+      handleScrollTextureError(error)
+    }
+  }
+
+  private func stopScrollTexture(clearPlayer: Bool = false) {
+    scrollWatchdogWorkItem?.cancel()
+    scrollWatchdogWorkItem = nil
+
+    if let player = scrollTexturePlayer, scrollTextureRunning {
+      do {
+        try player.stop(atTime: CHHapticTimeImmediate)
+      } catch {
+        // Stopping an already-stopped or invalidated player is safe to ignore.
+      }
+    }
+    scrollTextureRunning = false
+    if clearPlayer {
+      scrollTexturePlayer = nil
+    }
+  }
+
+  private func makeOrReuseScrollTexturePlayer(
+    on currentEngine: CHHapticEngine
+  ) throws -> CHHapticAdvancedPatternPlayer {
+    if let existing = scrollTexturePlayer {
+      return existing
+    }
+    let event = CHHapticEvent(
+      eventType: .hapticContinuous,
+      parameters: [
+        CHHapticEventParameter(
+          parameterID: .hapticIntensity,
+          value: Self.scrollTextureBaseIntensity
+        ),
+        CHHapticEventParameter(
+          parameterID: .hapticSharpness,
+          value: Self.scrollTextureBaseSharpness
+        ),
+      ],
+      relativeTime: 0,
+      duration: 30.0
+    )
+    let pattern = try CHHapticPattern(events: [event], parameters: [])
+    let player = try currentEngine.makeAdvancedPlayer(with: pattern)
+    player.loopEnabled = true
+    scrollTexturePlayer = player
+    return player
+  }
+
+  private func sendScrollTextureParameters(
+    on player: CHHapticAdvancedPatternPlayer,
+    intensity: Float,
+    sharpness: Float
+  ) throws {
+    let scaledIntensity = Double(intensity) / Double(Self.scrollTextureBaseIntensity)
+    let intensityControl = clampUnit(scaledIntensity)
+    let sharpnessOffset = Float(
+      min(1.0, max(-1.0, Double(sharpness) - Double(Self.scrollTextureBaseSharpness)))
+    )
+    let params = [
+      CHHapticDynamicParameter(
+        parameterID: .hapticIntensityControl,
+        value: intensityControl,
+        relativeTime: 0
+      ),
+      CHHapticDynamicParameter(
+        parameterID: .hapticSharpnessControl,
+        value: sharpnessOffset,
+        relativeTime: 0
+      ),
+    ]
+    try player.sendParameters(params, atTime: CHHapticTimeImmediate)
+  }
+
+  private func scheduleScrollWatchdog() {
+    scrollWatchdogWorkItem?.cancel()
+    let item = DispatchWorkItem { [weak self] in
+      self?.stopScrollTexture()
+    }
+    scrollWatchdogWorkItem = item
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(250), execute: item)
+  }
+
+  private func handleScrollTextureError(_ error: Error) {
+    stopScrollTexture(clearPlayer: true)
+    engineNeedsStart = true
+    if let hapticError = error as? CHHapticError {
+      switch hapticError.code {
+      case .engineNotRunning, .serverInitFailed, .serverInterrupted, .invalidAudioSession, .unknownError:
+        engine = nil
+      default:
+        break
+      }
+    } else {
+      engine = nil
     }
   }
 

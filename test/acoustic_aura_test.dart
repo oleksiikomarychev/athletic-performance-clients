@@ -49,6 +49,21 @@ class _FakeHapticsBackend implements InstrumentHapticsBackend {
     double intensityScale = 1.0,
     HapticFallback? fallback,
   }) async {}
+
+  @override
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> stopScrollTexture() async {}
 }
 
 void main() {

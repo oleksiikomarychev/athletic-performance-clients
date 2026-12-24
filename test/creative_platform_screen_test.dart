@@ -12,6 +12,70 @@ import 'package:workout_app/screens/settings/settings_creative_platform_screen.d
 import 'package:workout_app/screens/settings/settings_general_screen.dart';
 import 'package:workout_app/screens/settings/settings_home_screen.dart';
 import 'package:workout_app/services/instrument_audio.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
+
+class _RecordingScrollHapticsBackend implements InstrumentHapticsBackend {
+  final List<String> calls = <String>[];
+
+  @override
+  Future<bool> supportsCoreHaptics() async => true;
+
+  @override
+  Future<void> prepare({required String type, HapticImpactStyle? style}) async {}
+
+  @override
+  Future<void> selection() async {}
+
+  @override
+  Future<void> impact({
+    required HapticImpactStyle style,
+    double intensity = 1.0,
+  }) async {}
+
+  @override
+  Future<void> notification(HapticNotificationType type) async {}
+
+  @override
+  Future<void> transient({
+    required double intensity,
+    required double sharpness,
+    HapticFallback? fallback,
+  }) async {}
+
+  @override
+  Future<void> pattern({
+    required List<HapticEvent> events,
+    HapticFallback? fallback,
+  }) async {}
+
+  @override
+  Future<void> playAhap({
+    required String asset,
+    double intensityScale = 1.0,
+    HapticFallback? fallback,
+  }) async {}
+
+  @override
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {
+    calls.add('startScrollTexture');
+  }
+
+  @override
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {
+    calls.add('updateScrollTexture');
+  }
+
+  @override
+  Future<void> stopScrollTexture() async {
+    calls.add('stopScrollTexture');
+  }
+}
 
 void main() {
   setUp(() {
@@ -181,6 +245,124 @@ void main() {
     );
 
     testWidgets(
+      'Frosted-Glass Scroll defaults off, persists toggle, and stops active texture on disable',
+      (WidgetTester tester) async {
+        final backend = _RecordingScrollHapticsBackend();
+        var now = DateTime(2026, 12, 24, 10, 0, 0);
+        InstrumentHaptics.instance.debugConfigure(
+          backend: backend,
+          clock: () => now,
+          mode: AppHapticsMode.instrument,
+          reducedMotion: false,
+          isLiveExecution: false,
+          scrollGlassHapticsEnabled: false,
+          lifecycleState: AppLifecycleState.resumed,
+        );
+        addTearDown(InstrumentHaptics.instance.debugReset);
+
+        final container = ProviderContainer(
+          overrides: [
+            appAcousticAuraModeProvider.overrideWith(
+              (_) => AppAcousticAuraModeController(
+                initialMode: AppAcousticAuraMode.off,
+              ),
+            ),
+            creativePlatformPrefsProvider.overrideWith(
+              (_) => CreativePlatformPrefsController(
+                initial: const CreativePlatformPrefs(),
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: false),
+                child: child!,
+              ),
+              home: const SettingsCreativePlatformScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          container.read(creativePlatformPrefsProvider).scrollGlassHapticsEnabled,
+          isFalse,
+        );
+        expect(InstrumentHaptics.instance.scrollGlassHapticsEnabled, isFalse);
+
+        final scrollGlassTitle = find.text('Frosted-Glass Scroll');
+        await tester.scrollUntilVisible(
+          scrollGlassTitle,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final rowInkWell = find
+            .ancestor(of: scrollGlassTitle, matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(rowInkWell).height, greaterThanOrEqualTo(48.0));
+
+        // Toggle on.
+        await tester.tap(scrollGlassTitle);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          container.read(creativePlatformPrefsProvider).scrollGlassHapticsEnabled,
+          isTrue,
+        );
+        expect(InstrumentHaptics.instance.scrollGlassHapticsEnabled, isTrue);
+
+        final stored = await SharedPreferences.getInstance();
+        expect(stored.getBool('creative_scroll_glass_haptics'), isTrue);
+
+        // Start a live continuous scroll texture via the notification pipeline.
+        final listContext = tester.element(find.byType(ListView));
+        backend.calls.clear();
+        now = now.add(const Duration(milliseconds: 20));
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0.0,
+            maxScrollExtent: 800.0,
+            pixels: 120.0,
+            viewportDimension: 500.0,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: listContext,
+          scrollDelta: 32.0,
+          dragDetails: DragUpdateDetails(globalPosition: Offset.zero),
+        ).dispatch(listContext);
+        expect(backend.calls, contains('startScrollTexture'));
+
+        // Toggle back off -> stops active scroll texture immediately and persists.
+        await tester.tap(scrollGlassTitle);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          container.read(creativePlatformPrefsProvider).scrollGlassHapticsEnabled,
+          isFalse,
+        );
+        expect(InstrumentHaptics.instance.scrollGlassHapticsEnabled, isFalse);
+        expect(stored.getBool('creative_scroll_glass_haptics'), isFalse);
+        expect(backend.calls, contains('stopScrollTexture'));
+      },
+    );
+
+    testWidgets(
       'Live Signal Monitor is hidden when off and visible with all 7 channels when subtle or reactive',
       (WidgetTester tester) async {
         // Off -> hidden
@@ -324,7 +506,25 @@ void main() {
             reason: 'Layout overflow in mode=$mode',
           );
 
-          // Scroll all the way down to ensure the bottom monitor rows also render without overflow.
+          // Scroll all the way down to ensure Frosted-Glass Scroll and bottom monitor rows render cleanly.
+          await tester.scrollUntilVisible(
+            find.text('Frosted-Glass Scroll'),
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          final scrollGlassRow = find
+              .ancestor(
+                of: find.text('Frosted-Glass Scroll'),
+                matching: find.byType(InkWell),
+              )
+              .first;
+          expect(
+            tester.getSize(scrollGlassRow).height,
+            greaterThanOrEqualTo(48.0),
+            reason: 'Frosted-Glass Scroll row below 48dp in mode=$mode',
+          );
+
           await tester.drag(find.byType(ListView), const Offset(0, -1000));
           await tester.pumpAndSettle();
           expect(

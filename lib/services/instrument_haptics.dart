@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:workout_app/providers/ambient_environment_provider.dart';
 
 /// User-configurable haptic feedback intensity mode.
@@ -119,6 +120,18 @@ abstract class InstrumentHapticsBackend {
     double intensityScale = 1.0,
     HapticFallback? fallback,
   });
+
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  });
+
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  });
+
+  Future<void> stopScrollTexture();
 }
 
 /// Safe no-op backend used on Android/macOS/Web until native backends land.
@@ -162,6 +175,21 @@ class NoopInstrumentHapticsBackend implements InstrumentHapticsBackend {
     double intensityScale = 1.0,
     HapticFallback? fallback,
   }) async {}
+
+  @override
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> stopScrollTexture() async {}
 }
 
 /// iOS `MethodChannel` backend talking to `InstrumentHapticsPlugin.swift`.
@@ -270,6 +298,66 @@ class MethodChannelInstrumentHapticsBackend implements InstrumentHapticsBackend 
       if (fallback != null) 'fallback': fallback.toMap(),
     });
   }
+
+  @override
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) {
+    return _invokeSafe('startScrollTexture', <String, Object?>{
+      'intensity': intensity.clamp(0.0, 1.0),
+      'sharpness': sharpness.clamp(0.0, 1.0),
+    });
+  }
+
+  @override
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) {
+    return _invokeSafe('updateScrollTexture', <String, Object?>{
+      'intensity': intensity.clamp(0.0, 1.0),
+      'sharpness': sharpness.clamp(0.0, 1.0),
+    });
+  }
+
+  @override
+  Future<void> stopScrollTexture() => _invokeSafe('stopScrollTexture');
+}
+
+/// Physical regime for continuous frosted-glass scroll haptics.
+enum ScrollGlassPhase { idle, drag, inertia, overscroll }
+
+/// Immutable snapshot produced by [InstrumentHaptics.computeScrollGlassFrame].
+@immutable
+class ScrollGlassFrame {
+  final ScrollGlassPhase phase;
+  final double intensity;
+  final double sharpness;
+  final double velocityEma;
+  final bool active;
+  final bool shouldFireSlipStick;
+  final double slipStickIntensity;
+  final double slipStickSharpness;
+
+  const ScrollGlassFrame({
+    required this.phase,
+    required this.intensity,
+    required this.sharpness,
+    required this.velocityEma,
+    required this.active,
+    this.shouldFireSlipStick = false,
+    this.slipStickIntensity = 0.0,
+    this.slipStickSharpness = 0.0,
+  });
+
+  static const ScrollGlassFrame idle = ScrollGlassFrame(
+    phase: ScrollGlassPhase.idle,
+    intensity: 0.0,
+    sharpness: 0.0,
+    velocityEma: 0.0,
+    active: false,
+  );
 }
 
 /// Centralized semantic tactile engine for the Adaptive Training Instrument.
@@ -288,6 +376,29 @@ class InstrumentHaptics {
   static const Duration defaultScrubThrottle = Duration(milliseconds: 40);
   static const Duration defaultRefreshTickThrottle = Duration(milliseconds: 38);
   static const Duration defaultAutoDeriveThrottle = Duration(milliseconds: 80);
+  static const Duration defaultScrollUpdateThrottle = Duration(milliseconds: 16);
+  static const Duration defaultSlipStickCooldown = Duration(milliseconds: 48);
+  static const double bottomVacuumArmDistancePx = 120.0;
+  static const double bottomVacuumDeadzone = 0.12;
+  static const double bottomVacuumUnlatchThreshold = 0.80;
+  static const Duration defaultVacuumTickThrottle = Duration(milliseconds: 42);
+  static const List<double> bottomVacuumThresholds = <double>[
+    0.22,
+    0.36,
+    0.50,
+    0.64,
+    0.78,
+    0.92,
+  ];
+  static const double scrollDeadzonePxPerSec = 95.0;
+  static const double _scrollVelocityNormRange = 2400.0;
+  static const double _scrollVelocityMaxPxPerSec = 6000.0;
+  static const double _scrollMinDtSeconds = 0.004;
+  static const double _scrollMaxDtSeconds = 0.25;
+  static const double _scrollOverscrollThresholdPx = 0.5;
+  static const double _scrollOverscrollNormPx = 120.0;
+  static const double _scrollUpdateEpsilon = 0.004;
+  static const double _defaultSlipStickStepPx = 62.0;
   static const double _subtleIntensityScale = 0.55;
 
   static InstrumentHaptics instance = InstrumentHaptics();
@@ -297,12 +408,28 @@ class InstrumentHaptics {
   AppHapticsMode _mode;
   bool _reducedMotion = false;
   bool _isLiveExecution = false;
+  bool _scrollGlassHapticsEnabled = false;
+  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+  bool _isRefreshPullActive = false;
+  bool _scrollTextureActive = false;
+  double _scrollVelocityEma = 0.0;
+  double _slipStickAccumPx = 0.0;
+  double _lastSentScrollIntensity = -1.0;
+  double _lastSentScrollSharpness = -1.0;
+  DateTime? _lastScrollSampleTime;
+  DateTime? _lastScrollUpdateSent;
+  DateTime? _lastSlipStickSent;
+  double _nextSlipStickStepPx = _defaultSlipStickStepPx;
+  math.Random _slipStickRandom = math.Random();
   final Map<String, DateTime> _lastFiredByKey = <String, DateTime>{};
   String? _lastChartSpotKey;
   TrainingEnvironmentState? _lastEnvironmentState;
   bool _horizonArmed = true;
   bool _audioKickArmed = true;
   bool _audioGrowlArmed = true;
+  int _bottomVacuumLastTickCount = 0;
+  bool _bottomVacuumLatched = false;
+  double _bottomVacuumAccumOverscroll = 0.0;
 
   InstrumentHaptics({
     InstrumentHapticsBackend? backend,
@@ -322,9 +449,16 @@ class InstrumentHaptics {
   AppHapticsMode get mode => _mode;
   bool get reducedMotion => _reducedMotion;
   bool get isLiveExecution => _isLiveExecution;
+  bool get scrollGlassHapticsEnabled => _scrollGlassHapticsEnabled;
 
   void setMode(AppHapticsMode mode) {
     _mode = mode;
+    if (!_allowScrollGlass) {
+      stopScrollTexture();
+    }
+    if (!_allowBottomVacuum) {
+      _resetBottomVacuumState();
+    }
   }
 
   void syncEnvironment({bool? reducedMotion, bool? isLiveExecution}) {
@@ -333,6 +467,36 @@ class InstrumentHaptics {
     }
     if (isLiveExecution != null) {
       _isLiveExecution = isLiveExecution;
+    }
+    if (!_allowScrollGlass) {
+      stopScrollTexture();
+    }
+    if (!_allowBottomVacuum) {
+      _resetBottomVacuumState();
+    }
+  }
+
+  void setScrollGlassHapticsEnabled(bool enabled) {
+    _scrollGlassHapticsEnabled = enabled;
+    if (!enabled) {
+      stopScrollTexture();
+    }
+  }
+
+  void setLifecycleState(AppLifecycleState state) {
+    _lifecycleState = state;
+    if (state != AppLifecycleState.resumed) {
+      stopScrollTexture();
+    }
+    if (!_allowBottomVacuum) {
+      _resetBottomVacuumState();
+    }
+  }
+
+  void setRefreshPullActive(bool active) {
+    _isRefreshPullActive = active;
+    if (active) {
+      stopScrollTexture();
     }
   }
 
@@ -344,18 +508,38 @@ class InstrumentHaptics {
     AppHapticsMode? mode,
     bool? reducedMotion,
     bool? isLiveExecution,
+    bool? scrollGlassHapticsEnabled,
+    AppLifecycleState? lifecycleState,
+    bool? refreshPullActive,
+    math.Random? slipStickRandom,
   }) {
     if (backend != null) _backend = backend;
     if (clock != null) _clock = clock;
     if (mode != null) _mode = mode;
     if (reducedMotion != null) _reducedMotion = reducedMotion;
     if (isLiveExecution != null) _isLiveExecution = isLiveExecution;
+    if (scrollGlassHapticsEnabled != null) {
+      _scrollGlassHapticsEnabled = scrollGlassHapticsEnabled;
+    }
+    if (lifecycleState != null) _lifecycleState = lifecycleState;
+    if (refreshPullActive != null) _isRefreshPullActive = refreshPullActive;
+    if (slipStickRandom != null) _slipStickRandom = slipStickRandom;
     _lastFiredByKey.clear();
     _lastChartSpotKey = null;
     _lastEnvironmentState = null;
     _horizonArmed = true;
     _audioKickArmed = true;
     _audioGrowlArmed = true;
+    _scrollTextureActive = false;
+    _scrollVelocityEma = 0.0;
+    _slipStickAccumPx = 0.0;
+    _lastSentScrollIntensity = -1.0;
+    _lastSentScrollSharpness = -1.0;
+    _lastScrollSampleTime = null;
+    _lastScrollUpdateSent = null;
+    _lastSlipStickSent = null;
+    _nextSlipStickStepPx = _defaultSlipStickStepPx;
+    _resetBottomVacuumState();
   }
 
   @visibleForTesting
@@ -365,12 +549,26 @@ class InstrumentHaptics {
     _mode = AppHapticsMode.instrument;
     _reducedMotion = false;
     _isLiveExecution = false;
+    _scrollGlassHapticsEnabled = false;
+    _lifecycleState = AppLifecycleState.resumed;
+    _isRefreshPullActive = false;
+    _scrollTextureActive = false;
+    _scrollVelocityEma = 0.0;
+    _slipStickAccumPx = 0.0;
+    _lastSentScrollIntensity = -1.0;
+    _lastSentScrollSharpness = -1.0;
+    _lastScrollSampleTime = null;
+    _lastScrollUpdateSent = null;
+    _lastSlipStickSent = null;
+    _nextSlipStickStepPx = _defaultSlipStickStepPx;
+    _slipStickRandom = math.Random();
     _lastFiredByKey.clear();
     _lastChartSpotKey = null;
     _lastEnvironmentState = null;
     _horizonArmed = true;
     _audioKickArmed = true;
     _audioGrowlArmed = true;
+    _resetBottomVacuumState();
   }
 
   // ---------------------------------------------------------------------------
@@ -418,6 +616,121 @@ class InstrumentHaptics {
     final clamped = score.clamp(0, 10);
     return (0.30 + 0.055 * clamped).clamp(0.30, 0.85);
   }
+
+  /// Pure deterministic physics mapper for continuous frosted-glass scroll
+  /// haptics. Distance-based slip-stick accumulation, cooldown, and jitter
+  /// live inside [handleScrollNotification].
+  static ScrollGlassFrame computeScrollGlassFrame({
+    required double deltaPixels,
+    required double dtSeconds,
+    required bool isDragging,
+    required double overscrollPixels,
+    required bool isRefreshPullActive,
+    required double velocityEmaPxPerSec,
+  }) {
+    final safePrev =
+        velocityEmaPxPerSec.isFinite && velocityEmaPxPerSec > 0.0
+            ? velocityEmaPxPerSec
+            : 0.0;
+    final safeDelta = deltaPixels.isFinite ? deltaPixels.abs() : 0.0;
+    final safeOverscroll =
+        overscrollPixels.isFinite ? overscrollPixels.abs() : 0.0;
+
+    double vPrev = safePrev;
+    final double vInst;
+    if (!dtSeconds.isFinite || dtSeconds <= 0.0) {
+      vInst = 0.0;
+    } else if (dtSeconds > _scrollMaxDtSeconds) {
+      vPrev = 0.0;
+      vInst = (safeDelta / _scrollMaxDtSeconds)
+          .clamp(0.0, _scrollVelocityMaxPxPerSec);
+    } else {
+      final clampedDt = dtSeconds.clamp(
+        _scrollMinDtSeconds,
+        _scrollMaxDtSeconds,
+      );
+      vInst = (safeDelta / clampedDt).clamp(0.0, _scrollVelocityMaxPxPerSec);
+    }
+
+    final alpha = isDragging ? 0.35 : 0.20;
+    final velocityEma = alpha * vInst + (1.0 - alpha) * vPrev;
+
+    if (safeOverscroll > _scrollOverscrollThresholdPx) {
+      if (isRefreshPullActive) {
+        return ScrollGlassFrame.idle;
+      }
+      final s = (safeOverscroll / _scrollOverscrollNormPx).clamp(0.0, 1.0);
+      return ScrollGlassFrame(
+        phase: ScrollGlassPhase.overscroll,
+        intensity: (0.030 + 0.080 * s).clamp(0.0, 1.0),
+        sharpness: (0.94 + 0.06 * s).clamp(0.0, 1.0),
+        velocityEma: velocityEma,
+        active: true,
+      );
+    }
+
+    if (velocityEma < scrollDeadzonePxPerSec) {
+      return ScrollGlassFrame(
+        phase: ScrollGlassPhase.idle,
+        intensity: 0.0,
+        sharpness: 0.0,
+        velocityEma: velocityEma,
+        active: false,
+      );
+    }
+
+    final u = ((velocityEma - scrollDeadzonePxPerSec) /
+            _scrollVelocityNormRange)
+        .clamp(0.0, 1.0);
+    final e = math.pow(u, 1.15).toDouble();
+
+    if (isDragging) {
+      return ScrollGlassFrame(
+        phase: ScrollGlassPhase.drag,
+        intensity: (0.025 + 0.070 * e).clamp(0.0, 1.0),
+        sharpness: (0.92 + 0.08 * e).clamp(0.0, 1.0),
+        velocityEma: velocityEma,
+        active: true,
+        slipStickIntensity: (0.050 + 0.070 * e).clamp(0.0, 1.0),
+        slipStickSharpness: (0.92 + 0.08 * e).clamp(0.0, 1.0),
+      );
+    }
+
+    return ScrollGlassFrame(
+      phase: ScrollGlassPhase.inertia,
+      intensity: (0.015 + 0.040 * e).clamp(0.0, 1.0),
+      sharpness: (0.88 + 0.10 * e).clamp(0.0, 1.0),
+      velocityEma: velocityEma,
+      active: true,
+    );
+  }
+
+  /// Pure deterministic mapping for bottom overscroll vacuum-release suction
+  /// ticks. Sharpness descends (`0.90 -> 0.38`) while intensity rises gently
+  /// (`0.045 -> 0.140`) across `(bottomVacuumDeadzone, 1.00]`.
+  static ({double intensity, double sharpness}) computeBottomVacuumCue(
+    double progress,
+  ) {
+    final u = ((progress - bottomVacuumDeadzone) / (1.0 - bottomVacuumDeadzone))
+        .clamp(0.0, 1.0);
+    return (
+      intensity: (0.045 + 0.095 * u).clamp(0.0, 1.0), // 0.045 -> 0.140
+      sharpness: (0.90 - 0.52 * u).clamp(0.0, 1.0), // 0.90 -> 0.38 (descending!)
+    );
+  }
+
+  bool get _allowScrollGlass =>
+      _scrollGlassHapticsEnabled &&
+      _mode == AppHapticsMode.instrument &&
+      !_reducedMotion &&
+      !_isLiveExecution &&
+      _lifecycleState == AppLifecycleState.resumed;
+
+  bool get _allowBottomVacuum =>
+      _mode == AppHapticsMode.instrument &&
+      !_reducedMotion &&
+      !_isLiveExecution &&
+      _lifecycleState == AppLifecycleState.resumed;
 
   // ---------------------------------------------------------------------------
   // Internal Gating & Dispatch
@@ -1475,5 +1788,323 @@ class InstrumentHaptics {
         ),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wave 5 — Opt-In Continuous Frosted-Glass Scroll Texture
+  // ---------------------------------------------------------------------------
+
+  /// Immediately stops any active continuous frosted-glass scroll texture and
+  /// resets velocity, distance, and throttle state. Idempotent when idle.
+  void stopScrollTexture() {
+    _scrollVelocityEma = 0.0;
+    _slipStickAccumPx = 0.0;
+    _lastSentScrollIntensity = -1.0;
+    _lastSentScrollSharpness = -1.0;
+    _lastScrollSampleTime = null;
+    _lastScrollUpdateSent = null;
+    _lastSlipStickSent = null;
+    _nextSlipStickStepPx = _defaultSlipStickStepPx;
+    if (_scrollTextureActive) {
+      _scrollTextureActive = false;
+      _fire(_backend.stopScrollTexture());
+    }
+  }
+
+  void _resetBottomVacuumState() {
+    _bottomVacuumLastTickCount = 0;
+    _bottomVacuumLatched = false;
+    _bottomVacuumAccumOverscroll = 0.0;
+  }
+
+  void _emitBottomVacuumPop() {
+    _fire(
+      _backend.pattern(
+        events: const <HapticEvent>[
+          HapticEvent.transient(
+            timeSeconds: 0.0,
+            intensity: 0.085,
+            sharpness: 0.28,
+          ),
+          HapticEvent.transient(
+            timeSeconds: 0.042,
+            intensity: 0.050,
+            sharpness: 0.18,
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _countBottomVacuumThresholds(double progress) {
+    var count = 0;
+    for (final threshold in bottomVacuumThresholds) {
+      if (threshold <= progress) {
+        count++;
+      } else {
+        break;
+      }
+    }
+    return count;
+  }
+
+  void _handleBottomVacuumOverscroll({
+    required double overscrollPx,
+    required bool isDragging,
+  }) {
+    if (!_allowBottomVacuum) {
+      _resetBottomVacuumState();
+      return;
+    }
+
+    stopScrollTexture();
+
+    final progress = (overscrollPx / bottomVacuumArmDistancePx).clamp(
+      0.0,
+      1.25,
+    );
+
+    if (!isDragging) {
+      if (_bottomVacuumLatched) {
+        _emitBottomVacuumPop();
+        _resetBottomVacuumState();
+      } else if (progress <= 0.05) {
+        _resetBottomVacuumState();
+      }
+      return;
+    }
+
+    if (_bottomVacuumLatched && progress < bottomVacuumUnlatchThreshold) {
+      _bottomVacuumLatched = false;
+      _bottomVacuumLastTickCount = _countBottomVacuumThresholds(progress);
+      _fire(_backend.transient(intensity: 0.045, sharpness: 0.24));
+      if (progress <= 0.05) {
+        _resetBottomVacuumState();
+      }
+      return;
+    }
+
+    if (progress <= bottomVacuumDeadzone) {
+      if (progress <= 0.05) {
+        _bottomVacuumLastTickCount = 0;
+      }
+      return;
+    }
+
+    if (progress >= 1.00) {
+      if (!_bottomVacuumLatched) {
+        _bottomVacuumLatched = true;
+        _bottomVacuumLastTickCount = bottomVacuumThresholds.length;
+        _fire(_backend.transient(intensity: 0.18, sharpness: 0.36));
+      }
+      return;
+    }
+
+    if (!_bottomVacuumLatched) {
+      final count = _countBottomVacuumThresholds(progress);
+      if (count > _bottomVacuumLastTickCount) {
+        _bottomVacuumLastTickCount = count;
+        if (!_shouldThrottle('bottom_vacuum_tick', defaultVacuumTickThrottle)) {
+          final cue = computeBottomVacuumCue(bottomVacuumThresholds[count - 1]);
+          _fire(
+            _backend.transient(
+              intensity: cue.intensity,
+              sharpness: cue.sharpness,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  /// Processes vertical [ScrollNotification] events and routes bottom overscroll
+  /// through the pure-tactile vacuum-release FSM, while driving the opt-in
+  /// continuous frosted-glass Core Haptics texture during normal scrolling.
+  void handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollMetricsNotification) return;
+    final metrics = notification.metrics;
+    if (metrics.axis != Axis.vertical) return;
+    if (metrics.maxScrollExtent <= metrics.minScrollExtent) return;
+
+    if (!_allowScrollGlass && !_allowBottomVacuum) {
+      stopScrollTexture();
+      _resetBottomVacuumState();
+      return;
+    }
+
+    if (notification is ScrollEndNotification) {
+      if (_bottomVacuumLatched && _allowBottomVacuum) {
+        _emitBottomVacuumPop();
+      }
+      _resetBottomVacuumState();
+      stopScrollTexture();
+      return;
+    }
+
+    if (notification is UserScrollNotification) {
+      return;
+    }
+
+    if (notification is ScrollStartNotification) {
+      _lastScrollSampleTime = _clock();
+      _slipStickAccumPx = 0.0;
+      _bottomVacuumAccumOverscroll = 0.0;
+      return;
+    }
+
+    final double deltaPixels;
+    final bool isDragging;
+    final double overscrollPixels;
+
+    if (notification is ScrollUpdateNotification) {
+      if (metrics.pixels > metrics.maxScrollExtent) {
+        _handleBottomVacuumOverscroll(
+          overscrollPx: metrics.pixels - metrics.maxScrollExtent,
+          isDragging: notification.dragDetails != null,
+        );
+        return;
+      }
+
+      if (_bottomVacuumLatched ||
+          _bottomVacuumAccumOverscroll > 0.0 ||
+          _bottomVacuumLastTickCount > 0) {
+        if (_bottomVacuumLatched && _allowBottomVacuum) {
+          _emitBottomVacuumPop();
+        }
+        _resetBottomVacuumState();
+      }
+
+      if (!_allowScrollGlass) {
+        stopScrollTexture();
+        return;
+      }
+
+      deltaPixels = notification.scrollDelta ?? 0.0;
+      isDragging = notification.dragDetails != null;
+      if (metrics.pixels < metrics.minScrollExtent) {
+        overscrollPixels = metrics.minScrollExtent - metrics.pixels;
+        if (_isRefreshPullActive) {
+          stopScrollTexture();
+          return;
+        }
+      } else {
+        overscrollPixels = 0.0;
+      }
+    } else if (notification is OverscrollNotification) {
+      if (notification.overscroll > 0) {
+        if (notification.dragDetails != null) {
+          _bottomVacuumAccumOverscroll += notification.overscroll;
+          _handleBottomVacuumOverscroll(
+            overscrollPx: _bottomVacuumAccumOverscroll,
+            isDragging: true,
+          );
+        } else {
+          _handleBottomVacuumOverscroll(
+            overscrollPx: _bottomVacuumAccumOverscroll,
+            isDragging: false,
+          );
+        }
+        return;
+      }
+
+      if (_bottomVacuumLatched ||
+          _bottomVacuumAccumOverscroll > 0.0 ||
+          _bottomVacuumLastTickCount > 0) {
+        _resetBottomVacuumState();
+      }
+
+      if (!_allowScrollGlass) {
+        stopScrollTexture();
+        return;
+      }
+
+      deltaPixels = 0.0;
+      isDragging = notification.dragDetails != null;
+      overscrollPixels = notification.overscroll;
+      if (_isRefreshPullActive && notification.overscroll < 0) {
+        stopScrollTexture();
+        return;
+      }
+    } else {
+      return;
+    }
+
+    final now = _clock();
+    final dtSeconds = _lastScrollSampleTime == null
+        ? 0.016
+        : now.difference(_lastScrollSampleTime!).inMicroseconds / 1000000.0;
+    _lastScrollSampleTime = now;
+
+    final frame = computeScrollGlassFrame(
+      deltaPixels: deltaPixels,
+      dtSeconds: dtSeconds,
+      isDragging: isDragging,
+      overscrollPixels: overscrollPixels,
+      isRefreshPullActive: _isRefreshPullActive,
+      velocityEmaPxPerSec: _scrollVelocityEma,
+    );
+    _scrollVelocityEma = frame.velocityEma;
+
+    if (!frame.active) {
+      stopScrollTexture();
+      return;
+    }
+
+    if (!_scrollTextureActive) {
+      _scrollTextureActive = true;
+      _lastScrollUpdateSent = now;
+      _lastSentScrollIntensity = frame.intensity;
+      _lastSentScrollSharpness = frame.sharpness;
+      _fire(
+        _backend.startScrollTexture(
+          intensity: frame.intensity,
+          sharpness: frame.sharpness,
+        ),
+      );
+    } else {
+      final elapsedEnough = _lastScrollUpdateSent == null ||
+          now.difference(_lastScrollUpdateSent!) >= defaultScrollUpdateThrottle;
+      final deltaI = (frame.intensity - _lastSentScrollIntensity).abs();
+      final deltaS = (frame.sharpness - _lastSentScrollSharpness).abs();
+      if (elapsedEnough &&
+          (deltaI >= _scrollUpdateEpsilon || deltaS >= _scrollUpdateEpsilon)) {
+        _lastScrollUpdateSent = now;
+        _lastSentScrollIntensity = frame.intensity;
+        _lastSentScrollSharpness = frame.sharpness;
+        _fire(
+          _backend.updateScrollTexture(
+            intensity: frame.intensity,
+            sharpness: frame.sharpness,
+          ),
+        );
+      }
+    }
+
+    if (frame.phase == ScrollGlassPhase.drag) {
+      _slipStickAccumPx += deltaPixels.abs();
+      if (_slipStickAccumPx >= _nextSlipStickStepPx) {
+        final cooldownElapsed = _lastSlipStickSent == null ||
+            now.difference(_lastSlipStickSent!) >= defaultSlipStickCooldown;
+        if (cooldownElapsed) {
+          _slipStickAccumPx = 0.0;
+          _lastSlipStickSent = now;
+          final u = ((frame.velocityEma - scrollDeadzonePxPerSec) /
+                  _scrollVelocityNormRange)
+              .clamp(0.0, 1.0);
+          final e = math.pow(u, 1.15).toDouble();
+          _nextSlipStickStepPx = (44.0 + 48.0 * (1.0 - e)) *
+              (0.65 + 0.80 * _slipStickRandom.nextDouble());
+          // Omit UIKit fallback so non-Core-Haptics iOS stays silent on scroll.
+          _fire(
+            _backend.transient(
+              intensity: frame.slipStickIntensity,
+              sharpness: frame.slipStickSharpness,
+            ),
+          );
+        }
+      }
+    } else {
+      _slipStickAccumPx = 0.0;
+    }
   }
 }

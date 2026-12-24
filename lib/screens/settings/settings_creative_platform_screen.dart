@@ -286,6 +286,18 @@ class SettingsCreativePlatformScreen extends ConsumerWidget {
                         .setAudioHaptics(v);
                   },
                 ),
+                const _Hairline(),
+                _CreativeToggleRow(
+                  title: l10n.settingsScrollGlassHapticsTitle,
+                  subtitle: l10n.settingsScrollGlassHapticsSubtitle,
+                  value: creativePrefs.scrollGlassHapticsEnabled,
+                  onChanged: (v) {
+                    InstrumentHaptics.instance.switchToggled(value: v);
+                    ref
+                        .read(creativePlatformPrefsProvider.notifier)
+                        .setScrollGlassHaptics(v);
+                  },
+                ),
               ],
             ),
             if (acousticAuraMode != AppAcousticAuraMode.off) ...[

@@ -6108,6 +6108,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sync bass kicks & growl grit with tactile pulses';
 
   @override
+  String get settingsScrollGlassHapticsTitle => 'Frosted-Glass Scroll';
+
+  @override
+  String get settingsScrollGlassHapticsSubtitle =>
+      'Ceramic friction & inertia glide during vertical scroll';
+
+  @override
   String get settingsCreativeLiveSignalEyebrow => 'LIVE SIGNAL';
 
   @override
