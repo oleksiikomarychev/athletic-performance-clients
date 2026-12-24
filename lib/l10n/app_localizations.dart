@@ -10556,6 +10556,18 @@ abstract class AppLocalizations {
   /// **'Sync bass kicks & growl grit with tactile pulses'**
   String get settingsAudioHapticsSubtitle;
 
+  /// No description provided for @settingsScrollGlassHapticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosted-Glass Scroll'**
+  String get settingsScrollGlassHapticsTitle;
+
+  /// No description provided for @settingsScrollGlassHapticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ceramic friction & inertia glide during vertical scroll'**
+  String get settingsScrollGlassHapticsSubtitle;
+
   /// No description provided for @settingsCreativeLiveSignalEyebrow.
   ///
   /// In en, this message translates to:

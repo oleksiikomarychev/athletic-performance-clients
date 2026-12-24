@@ -6137,6 +6137,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Синхронізувати бас-бочки та хрип із тактильними імпульсами';
 
   @override
+  String get settingsScrollGlassHapticsTitle => 'Скрол матового скла';
+
+  @override
+  String get settingsScrollGlassHapticsSubtitle =>
+      'Керамічне тертя та інерційне ковзання при скролі';
+
+  @override
   String get settingsCreativeLiveSignalEyebrow => 'ЖИВИЙ СИГНАЛ';
 
   @override

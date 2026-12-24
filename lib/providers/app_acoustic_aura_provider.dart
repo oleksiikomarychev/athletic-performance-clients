@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_app/services/instrument_audio.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 
 const _acousticAuraModeKey = 'app_acoustic_aura_mode';
 const _audioColorShiftKey = 'creative_audio_color_shift';
 const _audioRimGlowKey = 'creative_audio_rim_glow';
 const _audioHapticsKey = 'creative_audio_haptics';
+const _scrollGlassHapticsKey = 'creative_scroll_glass_haptics';
 
 final appAcousticAuraModeProvider =
     StateNotifierProvider<AppAcousticAuraModeController, AppAcousticAuraMode>((
@@ -82,22 +84,27 @@ class CreativePlatformPrefs {
   final bool audioColorShiftEnabled;
   final bool audioRimGlowEnabled;
   final bool audioHapticsEnabled;
+  final bool scrollGlassHapticsEnabled;
 
   const CreativePlatformPrefs({
     this.audioColorShiftEnabled = true,
     this.audioRimGlowEnabled = true,
     this.audioHapticsEnabled = false,
+    this.scrollGlassHapticsEnabled = false,
   });
 
   CreativePlatformPrefs copyWith({
     bool? audioColorShiftEnabled,
     bool? audioRimGlowEnabled,
     bool? audioHapticsEnabled,
+    bool? scrollGlassHapticsEnabled,
   }) => CreativePlatformPrefs(
     audioColorShiftEnabled:
         audioColorShiftEnabled ?? this.audioColorShiftEnabled,
     audioRimGlowEnabled: audioRimGlowEnabled ?? this.audioRimGlowEnabled,
     audioHapticsEnabled: audioHapticsEnabled ?? this.audioHapticsEnabled,
+    scrollGlassHapticsEnabled:
+        scrollGlassHapticsEnabled ?? this.scrollGlassHapticsEnabled,
   );
 }
 
@@ -126,6 +133,7 @@ class CreativePlatformPrefsController
       audioColorShiftEnabled: prefs.getBool(_audioColorShiftKey) ?? true,
       audioRimGlowEnabled: prefs.getBool(_audioRimGlowKey) ?? true,
       audioHapticsEnabled: prefs.getBool(_audioHapticsKey) ?? false,
+      scrollGlassHapticsEnabled: prefs.getBool(_scrollGlassHapticsKey) ?? false,
     );
   }
 
@@ -134,6 +142,9 @@ class CreativePlatformPrefsController
       colorShiftEnabled: p.audioColorShiftEnabled,
       rimGlowEnabled: p.audioRimGlowEnabled,
       audioHapticsEnabled: p.audioHapticsEnabled,
+    );
+    InstrumentHaptics.instance.setScrollGlassHapticsEnabled(
+      p.scrollGlassHapticsEnabled,
     );
   }
 
@@ -165,5 +176,12 @@ class CreativePlatformPrefsController
     _sync(state);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_audioHapticsKey, value);
+  }
+
+  Future<void> setScrollGlassHaptics(bool value) async {
+    state = state.copyWith(scrollGlassHapticsEnabled: value);
+    _sync(state);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_scrollGlassHapticsKey, value);
   }
 }

@@ -58,6 +58,21 @@ class _RecordingHapticsBackend implements InstrumentHapticsBackend {
       'transient:${intensity.toStringAsFixed(2)}:${sharpness.toStringAsFixed(2)}',
     );
   }
+
+  @override
+  Future<void> startScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> updateScrollTexture({
+    required double intensity,
+    required double sharpness,
+  }) async {}
+
+  @override
+  Future<void> stopScrollTexture() async {}
 }
 
 void main() {

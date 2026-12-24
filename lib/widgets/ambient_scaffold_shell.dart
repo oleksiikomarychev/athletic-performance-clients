@@ -439,7 +439,14 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
   }
 
   @override
+  void deactivate() {
+    InstrumentHaptics.instance.stopScrollTexture();
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
+    InstrumentHaptics.instance.stopScrollTexture();
     _stage?.deactivate(this);
     super.dispose();
   }
@@ -513,6 +520,14 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
               )
             : widget.body;
 
+    final Widget scrollListenedBody = NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        InstrumentHaptics.instance.handleScrollNotification(notification);
+        return false;
+      },
+      child: bodyContent,
+    );
+
     return Scaffold(
       backgroundColor: canvasColor,
       extendBody: widget.extendBody,
@@ -522,7 +537,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation: widget.floatingActionButtonLocation,
       body: isHosted
-          ? bodyContent
+          ? scrollListenedBody
           : Stack(
               fit: StackFit.expand,
               children: [
@@ -537,7 +552,7 @@ class _AmbientScaffoldShellState extends State<AmbientScaffoldShell> {
                     isStorm: isStorm,
                     reducedMotion: reducedMotion,
                   ),
-                bodyContent,
+                scrollListenedBody,
               ],
             ),
     );

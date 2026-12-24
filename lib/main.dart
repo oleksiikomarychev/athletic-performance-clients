@@ -88,6 +88,9 @@ Future<void> main() async {
     rimGlowEnabled: initialCreativePlatformPrefs.audioRimGlowEnabled,
     audioHapticsEnabled: initialCreativePlatformPrefs.audioHapticsEnabled,
   );
+  InstrumentHaptics.instance.setScrollGlassHapticsEnabled(
+    initialCreativePlatformPrefs.scrollGlassHapticsEnabled,
+  );
   InstrumentAudio.instance.setMode(initialAcousticAuraMode);
   runApp(
     ProviderScope(
@@ -147,6 +150,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     final initialState = WidgetsBinding.instance.lifecycleState;
     if (initialState != null) {
+      InstrumentHaptics.instance.setLifecycleState(initialState);
       InstrumentParallax.instance.setLifecycleState(initialState);
       InstrumentAudio.instance.setLifecycleState(initialState);
     }
@@ -160,6 +164,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    InstrumentHaptics.instance.setLifecycleState(state);
     InstrumentParallax.instance.setLifecycleState(state);
     InstrumentAudio.instance.setLifecycleState(state);
   }

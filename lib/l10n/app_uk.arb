@@ -2718,6 +2718,8 @@
   "settingsAudioRimGlowSubtitle": "Підсвічування граней скляних карток у ритм піків",
   "settingsAudioHapticsTitle": "Акустичні хаптики",
   "settingsAudioHapticsSubtitle": "Синхронізувати бас-бочки та хрип із тактильними імпульсами",
+  "settingsScrollGlassHapticsTitle": "Скрол матового скла",
+  "settingsScrollGlassHapticsSubtitle": "Керамічне тертя та інерційне ковзання при скролі",
   "settingsCreativeLiveSignalEyebrow": "ЖИВИЙ СИГНАЛ",
   "settingsCreativeLiveSignalTitle": "Спектральний монітор",
   "settingsCreativeSignalIdleHint": "Увімкніть звук поруч, щоб бачити рівні в реальному часі",

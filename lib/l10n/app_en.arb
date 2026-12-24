@@ -2727,6 +2727,8 @@
   "settingsAudioRimGlowSubtitle": "Pulse glass card bevels with live sound peaks",
   "settingsAudioHapticsTitle": "Audio Haptics",
   "settingsAudioHapticsSubtitle": "Sync bass kicks & growl grit with tactile pulses",
+  "settingsScrollGlassHapticsTitle": "Frosted-Glass Scroll",
+  "settingsScrollGlassHapticsSubtitle": "Ceramic friction & inertia glide during vertical scroll",
   "settingsCreativeLiveSignalEyebrow": "LIVE SIGNAL",
   "settingsCreativeLiveSignalTitle": "Spectral Monitor",
   "settingsCreativeSignalIdleHint": "Play audio nearby to inspect live levels",
