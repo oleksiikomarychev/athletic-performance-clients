@@ -12,6 +12,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
@@ -32,6 +33,8 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   List<String> _muscleGroups = [];
   String? _selectedMuscleGroup;
   bool _loadingMuscles = false;
+  List<ExerciseDefinition> _lastExercises = const [];
+  bool _isRefreshing = false;
 
   @override
   void initState() {
@@ -313,17 +316,33 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: () async {
-              ref.read(paginatedExercisesProvider.notifier).refresh(
-                muscleGroups: _selectedMuscleGroup != null
-                    ? [_selectedMuscleGroup!]
-                    : null,
-              );
+              if (mounted) {
+                setState(() {
+                  _lastExercises = ref
+                      .read(paginatedExercisesProvider)
+                      .exercises;
+                  _isRefreshing = true;
+                });
+              }
+              try {
+                await ref
+                    .read(paginatedExercisesProvider.notifier)
+                    .refresh(
+                      muscleGroups: _selectedMuscleGroup != null
+                          ? [_selectedMuscleGroup!]
+                          : null,
+                    );
+              } finally {
+                if (mounted) {
+                  setState(() => _isRefreshing = false);
+                }
+              }
             },
             child: ListView(
               controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: InstrumentRefreshIndicator.scrollPhysics,
               padding: EdgeInsets.fromLTRB(
                 0,
                 topInset + 8,
@@ -367,14 +386,18 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     PaginatedExercisesState state,
     AppLocalizations l10n,
   ) {
-    if (state.exercises.isEmpty && state.isLoading) {
+    final displayedExercises = (_isRefreshing && state.exercises.isEmpty)
+        ? _lastExercises
+        : state.exercises;
+
+    if (displayedExercises.isEmpty && state.isLoading && !_isRefreshing) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
         child: LoadingIndicator(),
       );
     }
 
-    if (state.exercises.isEmpty && !state.isLoading) {
+    if (displayedExercises.isEmpty && (!state.isLoading || _isRefreshing)) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: EmptyState(
@@ -399,6 +422,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
       children: [
         InstrumentSurface(
           tier: GlassTier.card,
+          enableTilt: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -413,7 +437,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                           Text(
                             _selectedMuscleGroup != null
                                 ? 'FILTER · ${_selectedMuscleGroup!.toUpperCase()}'
-                                : 'EXERCISE CATALOG · ${state.exercises.length}',
+                                : 'EXERCISE CATALOG · ${displayedExercises.length}',
                             style: InstrumentTheme.microLabel(
                               context,
                               color: instrument.workingAura,
@@ -437,42 +461,42 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                 ),
               ),
               Container(height: 1, color: instrument.hairlineBorder),
-              for (int i = 0; i < state.exercises.length; i++) ...[
+              for (int i = 0; i < displayedExercises.length; i++) ...[
                 if (i > 0)
                   Container(height: 1, color: instrument.hairlineBorder),
                 _ExerciseCatalogRow(
-                  exercise: state.exercises[i],
+                  exercise: displayedExercises[i],
                   l10n: l10n,
-                  onTap: state.exercises[i].id != null
+                  onTap: displayedExercises[i].id != null
                       ? () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => ExerciseDetailScreen(
-                                exerciseId: state.exercises[i].id!,
+                                exerciseId: displayedExercises[i].id!,
                               ),
                             ),
                           );
                         }
                       : null,
                   onDelete: () =>
-                      _confirmAndDeleteExercise(state.exercises[i], l10n),
+                      _confirmAndDeleteExercise(displayedExercises[i], l10n),
                 ),
               ],
             ],
           ),
         ),
-        if (state.isLoading)
+        if (state.isLoading && !_isRefreshing)
           const Padding(
             padding: EdgeInsets.all(16),
             child: LoadingIndicator(),
           ),
-        if (state.exercises.isNotEmpty)
+        if (displayedExercises.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               AppLocalizations.of(
                 context,
-              ).exerciseListLoadedCount(state.exercises.length.toString()),
+              ).exerciseListLoadedCount(displayedExercises.length.toString()),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,

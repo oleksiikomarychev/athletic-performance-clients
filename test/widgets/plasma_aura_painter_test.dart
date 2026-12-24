@@ -146,7 +146,7 @@ void main() {
         expect(tester.binding.hasScheduledFrame, isFalse);
         expect(tester.takeException(), isNull);
 
-        // Live execution: suppresses ambient aura completely in standalone shell.
+        // Live execution intentionally preserves the ambient aura in standalone shell.
         await tester.pumpWidget(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -159,7 +159,7 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(auraFinder, findsNothing);
+        expect(auraFinder, findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

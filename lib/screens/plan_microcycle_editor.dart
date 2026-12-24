@@ -346,6 +346,7 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
     final pw = _editing.planWorkouts[wIdx];
     return InstrumentSurface(
       tier: GlassTier.card,
+      enableTilt: false,
       borderRadius: const BorderRadius.all(Radius.circular(18)),
       child: ExpansionTile(
         shape: const Border(),

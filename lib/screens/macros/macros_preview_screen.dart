@@ -259,6 +259,7 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
               if (missing.isNotEmpty) ...[
                 InstrumentSurface(
                   tier: GlassTier.card,
+                  enableTilt: false,
                   padding: const EdgeInsets.all(16),
                   accentColor: instrument.moderateEffortColor,
                   child: Column(

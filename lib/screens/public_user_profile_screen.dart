@@ -18,6 +18,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/coach_rating_display.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/profile_sections.dart';
@@ -50,7 +51,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
             title: initialName ?? l10n.profileTitle,
             onTitleTap: openChat,
           ),
-          body: RefreshIndicator(
+          body: InstrumentRefreshIndicator(
             onRefresh: () async {
               ref.invalidate(publicUserProfileProvider(userId));
               ref.invalidate(publicProfileAggregatesProvider(userId));
@@ -74,6 +75,8 @@ class PublicUserProfileScreen extends ConsumerWidget {
               ]);
             },
             child: profileAsync.when(
+              skipLoadingOnRefresh: true,
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _buildErrorState(context, ref, error),
               data: (profile) {
@@ -165,7 +168,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
         : null;
 
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: InstrumentRefreshIndicator.scrollPhysics,
       padding: EdgeInsets.fromLTRB(
         dims.pagePadding,
         AmbientScaffoldShell.topContentInset(context),
@@ -293,6 +296,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                 padding: EdgeInsets.only(top: dims.sectionGap),
                 child: InstrumentSurface(
                   tier: GlassTier.card,
+                  enableTilt: false,
                   borderRadius: BorderRadius.circular(18),
                   padding: EdgeInsets.all(dims.cardPadding),
                   child: Column(

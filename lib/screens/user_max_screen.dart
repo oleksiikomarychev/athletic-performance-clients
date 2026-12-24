@@ -382,7 +382,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
       });
 
     return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: InstrumentRefreshIndicator.scrollPhysics,
       padding: EdgeInsets.all(dimensions.pagePadding),
       itemCount: entries.length,
       separatorBuilder: (_, __) => SizedBox(height: dimensions.rowGap),
@@ -496,6 +496,15 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
               future: _futureMaxes,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
+                  if (_hasLoadedMaxes) {
+                    return _lastMaxes.isEmpty
+                        ? EmptyState(
+                            icon: Icons.fitness_center,
+                            title: l10n.noMaxesSavedTitle,
+                            description: l10n.addFirstMaxWeightDescription,
+                          )
+                        : _buildGroupedList(_lastMaxes);
+                  }
                   return const LoadingIndicator();
                 }
 

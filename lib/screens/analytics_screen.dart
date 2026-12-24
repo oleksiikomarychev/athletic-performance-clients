@@ -163,7 +163,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final colors = theme.colorScheme;
     final dimensions = UiDimensions.of(context);
 
-    if (_loadingPlan) {
+    if (_loadingPlan && _planId == null) {
       return const LoadingIndicator();
     }
 
@@ -179,12 +179,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
     final isTrendMode = _metricX == _metricY;
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.all(dimensions.pagePadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return CustomScrollView(
+      physics: InstrumentRefreshIndicator.scrollPhysics,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.all(dimensions.pagePadding),
+          sliver: SliverList.list(
+            children: [
           InstrumentSurface(
             tier: GlassTier.card,
             padding: EdgeInsets.all(dimensions.cardPadding),
@@ -459,8 +460,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ],
             ),
           ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

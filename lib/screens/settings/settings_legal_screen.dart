@@ -487,6 +487,7 @@ class _LegalSectionModule extends StatelessWidget {
 
     return InstrumentSurface(
       tier: GlassTier.card,
+      enableTilt: false,
       accentColor: isWarning ? instrument.peakEffortColor : null,
       borderRadius: const BorderRadius.all(Radius.circular(20)),
       padding: EdgeInsets.all(dims.cardPadding + 2),

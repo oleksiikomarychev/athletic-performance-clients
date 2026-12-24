@@ -26,6 +26,7 @@ import 'package:workout_app/providers/interface_maker_provider.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/plan_detail/plan_instrument_widgets.dart';
@@ -292,6 +293,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
   String? _variantsError;
   StreamSubscription<dynamic>? _variantsSub;
   StreamSubscription<dynamic>? _planSub;
+  Completer<void>? _planRefreshCompleter;
 
   Future<Map<String, dynamic>> _waitPlanTask({
     required String taskId,
@@ -576,12 +578,34 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
 
   @override
   void dispose() {
+    _completePlanRefresh();
     _variantsSub?.cancel();
     _planSub?.cancel();
     super.dispose();
   }
 
-  void _subscribePlanById(int planId) {
+  void _completePlanRefresh([Completer<void>? target]) {
+    final completer = target ?? _planRefreshCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+    if (target == null || identical(_planRefreshCompleter, target)) {
+      _planRefreshCompleter = null;
+    }
+  }
+
+  Future<void> _refreshPlan() {
+    _completePlanRefresh();
+    final completer = Completer<void>();
+    _planRefreshCompleter = completer;
+    _subscribePlanById(_currentPlan.id, refreshCompleter: completer);
+    return completer.future;
+  }
+
+  void _subscribePlanById(int planId, {Completer<void>? refreshCompleter}) {
+    if (refreshCompleter == null) {
+      _completePlanRefresh();
+    }
     _planSub?.cancel();
     setState(() => _changingVariant = true);
 
@@ -595,14 +619,19 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
         )
         .listen(
           (data) {
-            if (!mounted) return;
+            if (!mounted) {
+              _completePlanRefresh(refreshCompleter);
+              return;
+            }
             if (data is Map<String, dynamic>) {
               final full = CalendarPlan.fromJson(data);
               _variantCache[planId] = full;
               _setPlan(full);
             }
+            _completePlanRefresh(refreshCompleter);
           },
           onError: (e) {
+            _completePlanRefresh(refreshCompleter);
             if (!mounted) return;
             showAppSnackBar(
               context,
@@ -611,6 +640,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
             );
           },
           onDone: () {
+            _completePlanRefresh(refreshCompleter);
             if (mounted) setState(() => _changingVariant = false);
           },
         );
@@ -1345,23 +1375,31 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                       _buildOverflowMenu(ref),
                     ],
                   ),
-                  body: RefreshIndicator(
-                    onRefresh: () async => _subscribePlanById(_currentPlan.id),
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        0,
-                        AmbientScaffoldShell.topContentInset(context, extra: 6),
-                        0,
-                        MediaQuery.paddingOf(context).bottom + 28,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (_deletingPlan) const LinearProgressIndicator(),
-                          ...interfaceConfig.visibleModules.map(buildModule),
-                        ],
-                      ),
+                  body: InstrumentRefreshIndicator(
+                    onRefresh: _refreshPlan,
+                    child: CustomScrollView(
+                      physics: InstrumentRefreshIndicator.scrollPhysics,
+                      slivers: [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            0,
+                            AmbientScaffoldShell.topContentInset(
+                              context,
+                              extra: 6,
+                            ),
+                            0,
+                            MediaQuery.paddingOf(context).bottom + 28,
+                          ),
+                          sliver: SliverList.list(
+                            children: [
+                              if (_deletingPlan) const LinearProgressIndicator(),
+                              ...interfaceConfig.visibleModules.map(
+                                buildModule,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

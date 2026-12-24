@@ -16,6 +16,7 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
@@ -83,6 +84,8 @@ class MyCoachesScreen extends ConsumerWidget {
             ],
           ),
           body: asyncLinks.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) => Center(
               child: Padding(
@@ -107,17 +110,30 @@ class MyCoachesScreen extends ConsumerWidget {
                   ),
                 );
               }
-              return RefreshIndicator(
+              return InstrumentRefreshIndicator(
                 onRefresh: () async {
-                  final refreshedLinks = await ref.refresh(
-                    myCoachesProvider.future,
-                  );
-                  for (final link in refreshedLinks) {
-                    ref.invalidate(coachSubscriptionStatusProvider(link.id));
-                  }
+                  try {
+                    final refreshedLinks = await ref.refresh(
+                      myCoachesProvider.future,
+                    );
+                    if (refreshedLinks.isNotEmpty) {
+                      await Future.wait<void>(
+                        refreshedLinks.map((link) {
+                          ref.invalidate(
+                            coachSubscriptionStatusProvider(link.id),
+                          );
+                          return ref
+                              .read(
+                                coachSubscriptionStatusProvider(link.id).future,
+                              )
+                              .then<void>((_) {}, onError: (_, __) {});
+                        }),
+                      );
+                    }
+                  } catch (_) {}
                 },
                 child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: InstrumentRefreshIndicator.scrollPhysics,
                   padding: EdgeInsets.fromLTRB(
                     dims.pagePadding,
                     AmbientScaffoldShell.topContentInset(context),
@@ -255,6 +271,8 @@ class MyCoachesScreen extends ConsumerWidget {
                                 ],
                                 const SizedBox(height: 6),
                                 subscriptionAsync.when(
+                                  skipLoadingOnRefresh: true,
+                                  skipLoadingOnReload: true,
                                   loading: () => Text(
                                     l10n.myCoachesSubscriptionLoading,
                                     style: theme.textTheme.bodySmall?.copyWith(

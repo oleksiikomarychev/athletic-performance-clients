@@ -170,6 +170,7 @@ class _ExerciseSelectionScreenState
                             )
                           : InstrumentSurface(
                               tier: GlassTier.card,
+                              enableTilt: false,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [

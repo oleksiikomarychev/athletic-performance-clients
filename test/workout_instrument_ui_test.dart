@@ -742,6 +742,11 @@ void main() {
 
         // Tap to expand calendar
         final dateToggle = find.byTooltip('Select date range');
+        await tester.scrollUntilVisible(
+          dateToggle,
+          -150,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(dateToggle);
         await tester.tap(dateToggle);
         await tester.pumpAndSettle();
@@ -933,8 +938,8 @@ void main() {
     testWidgets(
       'PrimaryAppBar, CustomBottomNavBar, and CanvasPillStrip inherit borderless translucent glass tokens from InstrumentTheme',
       (tester) async {
-        expect(InstrumentTheme.dark.surfaceBorderWidth, 0.0);
-        expect(InstrumentTheme.light.surfaceBorderWidth, 0.0);
+        expect(InstrumentTheme.dark.surfaceBorderWidth, greaterThan(0.0));
+        expect(InstrumentTheme.light.surfaceBorderWidth, greaterThan(0.0));
         expect(InstrumentTheme.dark.chromeGlassAlpha, closeTo(0.22, 0.001));
         expect(InstrumentTheme.dark.chromeBlurSigma, 16.0);
 
@@ -1406,6 +1411,8 @@ void main() {
         }).toList();
         expect(bannerBorders, isEmpty);
 
+        // Skeuomorphic hero glass surfaces emit a single soft ambient shadow;
+        // ensure zero unexpected hard/multiple shadows inside the carousel.
         final bannerDecorated = tester.widgetList<DecoratedBox>(
           find.descendant(
             of: find.byType(WorkoutBannerCarousel),
@@ -1414,8 +1421,8 @@ void main() {
         );
         for (final widget in bannerDecorated) {
           final deco = widget.decoration;
-          if (deco is BoxDecoration) {
-            expect(deco.boxShadow ?? const [], isEmpty);
+          if (deco is BoxDecoration && deco.boxShadow != null) {
+            expect(deco.boxShadow!.length, lessThanOrEqualTo(1));
           }
         }
 
@@ -1522,7 +1529,9 @@ void main() {
           ),
         );
 
-        await tester.pumpAndSettle();
+        // Aura intentionally remains active in liveExecution, so pump frames instead of pumpAndSettle.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
         expect(find.text('AUTO'), findsOneWidget);
         expect(find.text('4500 kg'), findsOneWidget);

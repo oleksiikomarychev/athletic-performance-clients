@@ -14,6 +14,7 @@ import 'package:workout_app/services/service_locator.dart' as sl;
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/responsive_container.dart';
@@ -285,13 +286,13 @@ class _MessagesInboxScreenState extends ConsumerState<MessagesInboxScreen> {
       );
     }
 
-    return RefreshIndicator(
+    return InstrumentRefreshIndicator(
       onRefresh: () => _loadChannels(showSpinner: false),
       child: ResponsiveContainer(
         maxWidth: Breakpoints.maxContentWidthNarrow,
         child: _channels.isEmpty
             ? ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: InstrumentRefreshIndicator.scrollPhysics,
                 padding: EdgeInsets.fromLTRB(
                   dims.pagePadding,
                   AmbientScaffoldShell.topContentInset(context) + 32,
@@ -311,7 +312,7 @@ class _MessagesInboxScreenState extends ConsumerState<MessagesInboxScreen> {
                 ],
               )
             : ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: InstrumentRefreshIndicator.scrollPhysics,
                 padding: EdgeInsets.fromLTRB(
                   dims.pagePadding,
                   AmbientScaffoldShell.topContentInset(context),

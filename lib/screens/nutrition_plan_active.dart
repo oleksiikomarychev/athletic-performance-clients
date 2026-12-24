@@ -891,6 +891,7 @@ class _NutritionSectionCard extends StatelessWidget {
 
     return InstrumentSurface(
       tier: GlassTier.card,
+      enableTilt: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

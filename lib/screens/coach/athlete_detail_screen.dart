@@ -16,6 +16,7 @@ import 'package:workout_app/services/user_analytics_service.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/plan_analytics_chart.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -135,6 +136,8 @@ class AthleteDetailScreen extends ConsumerWidget {
             ],
           ),
           body: asyncData.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) {
               final isCoachProRequired =
@@ -215,15 +218,17 @@ class AthleteDetailScreen extends ConsumerWidget {
                   ? df.format(details.lastWorkoutAt!.toLocal())
                   : '—';
 
-              return RefreshIndicator(
+              return InstrumentRefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(athleteDetailedAnalyticsProvider(athleteId));
-                  await ref.read(
-                    athleteDetailedAnalyticsProvider(athleteId).future,
-                  );
+                  try {
+                    await ref.read(
+                      athleteDetailedAnalyticsProvider(athleteId).future,
+                    );
+                  } catch (_) {}
                 },
                 child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: InstrumentRefreshIndicator.scrollPhysics,
                   padding: EdgeInsets.fromLTRB(
                     dims.pagePadding,
                     AmbientScaffoldShell.topContentInset(context),
@@ -395,6 +400,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       InstrumentSurface(
                         tier: GlassTier.card,
+                        enableTilt: false,
                         borderRadius: BorderRadius.circular(22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

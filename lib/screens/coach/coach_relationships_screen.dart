@@ -21,6 +21,7 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_metric_matrix.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/interface_maker_sheet.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
@@ -97,6 +98,8 @@ class CoachRelationshipsScreen extends ConsumerWidget {
             ],
           ),
           body: asyncLinks.when(
+            skipLoadingOnRefresh: true,
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) => Center(
               child: Padding(
@@ -117,10 +120,15 @@ class CoachRelationshipsScreen extends ConsumerWidget {
                         .where((l) => l.status.toLowerCase() == filter)
                         .toList();
 
-              return RefreshIndicator(
-                onRefresh: () => ref.refresh(coachRelationshipsProvider.future),
+              return InstrumentRefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(coachRelationshipsProvider);
+                  try {
+                    await ref.read(coachRelationshipsProvider.future);
+                  } catch (_) {}
+                },
                 child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: InstrumentRefreshIndicator.scrollPhysics,
                   padding: EdgeInsets.fromLTRB(
                     0,
                     AmbientScaffoldShell.topContentInset(context),

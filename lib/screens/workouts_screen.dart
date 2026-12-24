@@ -753,9 +753,7 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
               maxWidth: Breakpoints.maxContentWidthWide,
               child: CustomScrollView(
                 controller: _scrollController,
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
+                physics: InstrumentRefreshIndicator.scrollPhysics,
                 slivers: [
                   SliverPadding(
                     padding: EdgeInsets.only(

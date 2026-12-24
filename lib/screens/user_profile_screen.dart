@@ -209,12 +209,16 @@ class UserProfileScreen extends ConsumerWidget {
               }
             },
             child: profileAsync.when(
+              skipLoadingOnRefresh: true,
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _buildErrorState(context, ref, error),
               data: (profile) {
                 return ref
                     .watch(profileAggregatesProvider)
                     .when(
+                      skipLoadingOnRefresh: true,
+                      skipLoadingOnReload: true,
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
                       error: (error, _) => _buildErrorState(context, ref, error),
@@ -309,6 +313,7 @@ class UserProfileScreen extends ConsumerWidget {
   void _invalidateAllProfileProviders(WidgetRef ref) {
     ref.invalidate(userProfileProvider);
     ref.invalidate(profileAggregatesProvider);
+    ref.invalidate(completedSessionsProviderFamily(null));
     ref.invalidate(completedSessionsProvider);
     ref.invalidate(profileWorkoutHistoryAnalyticsProvider);
   }
@@ -367,72 +372,59 @@ class UserProfileScreen extends ConsumerWidget {
       );
     }
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        children: [
-          SizedBox(
-            height: AmbientScaffoldShell.topContentInset(context, extra: 12),
+    Widget wrapSection(Widget child) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
+            child: child,
           ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: dimensions.pagePadding,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ProfileHeroHeaderCard(
-                      profile: profile,
-                      stats: stats,
-                      user: user,
-                      onEditProfile: () =>
-                          _showEditProfileDialog(context, ref, user, profile),
-                      onAvatarTool: openAvatarTool,
-                    ),
-                    SizedBox(height: dimensions.sectionGap),
-                    _buildCoachingShortcutsCard(context),
-                    SizedBox(height: dimensions.sectionGap),
-                    _buildTrainingHubCard(context),
-                    if (sectionPrefs.showWorkoutAnalytics) ...[
-                      SizedBox(height: dimensions.sectionGap),
-                      const _UserHistoryAnalyticsSection(),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+        ),
+      );
+    }
+
+    return CustomScrollView(
+      physics: InstrumentRefreshIndicator.scrollPhysics,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(
+            top: AmbientScaffoldShell.topContentInset(context, extra: 12),
+            bottom: MediaQuery.paddingOf(context).bottom + 24,
           ),
-          SizedBox(height: dimensions.sectionGap),
-          if (sectionPrefs.showActivityChart) ...[
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-                  child: _buildActivitySection(context, stats),
+          sliver: SliverList.list(
+            children: [
+              wrapSection(
+                _ProfileHeroHeaderCard(
+                  profile: profile,
+                  stats: stats,
+                  user: user,
+                  onEditProfile: () =>
+                      _showEditProfileDialog(context, ref, user, profile),
+                  onAvatarTool: openAvatarTool,
                 ),
               ),
-            ),
-            SizedBox(height: dimensions.sectionGap),
-          ],
-          if (sectionPrefs.showWorkoutHistory) ...[
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: dimensions.pagePadding),
-                  child: _buildCompletedWorkouts(context, ref),
-                ),
-              ),
-            ),
-            SizedBox(height: dimensions.sectionGap),
-          ],
-          SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
-        ],
-      ),
+              SizedBox(height: dimensions.sectionGap),
+              wrapSection(_buildCoachingShortcutsCard(context)),
+              SizedBox(height: dimensions.sectionGap),
+              wrapSection(_buildTrainingHubCard(context)),
+              if (sectionPrefs.showWorkoutAnalytics) ...[
+                SizedBox(height: dimensions.sectionGap),
+                wrapSection(const _UserHistoryAnalyticsSection()),
+              ],
+              SizedBox(height: dimensions.sectionGap),
+              if (sectionPrefs.showActivityChart) ...[
+                wrapSection(_buildActivitySection(context, stats)),
+                SizedBox(height: dimensions.sectionGap),
+              ],
+              if (sectionPrefs.showWorkoutHistory) ...[
+                wrapSection(_buildCompletedWorkouts(context, ref)),
+                SizedBox(height: dimensions.sectionGap),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
