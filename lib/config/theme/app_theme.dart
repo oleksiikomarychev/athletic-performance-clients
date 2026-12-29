@@ -7,11 +7,21 @@ import 'ui_dimensions.dart';
 
 class AppTheme {
   static TextTheme _configuredTextTheme(TextTheme base, double factor) {
-    TextStyle? styled(TextStyle? style, String fontFamily) {
+    TextStyle? styled(
+      TextStyle? style,
+      String fontFamily, {
+      double? minFontSize,
+    }) {
       if (style == null) return null;
+      final scaled = style.fontSize == null ? null : style.fontSize! * factor;
+      final fontSize = scaled == null
+          ? null
+          : (minFontSize != null && scaled < minFontSize
+                ? minFontSize
+                : scaled);
       return style.copyWith(
         fontFamily: fontFamily,
-        fontSize: style.fontSize == null ? null : style.fontSize! * factor,
+        fontSize: fontSize,
       );
     }
 
@@ -39,10 +49,22 @@ class AppTheme {
       titleSmall: styled(base.titleSmall, AppTypography.displayFontFamily),
       bodyLarge: styled(base.bodyLarge, AppTypography.bodyFontFamily),
       bodyMedium: styled(base.bodyMedium, AppTypography.bodyFontFamily),
-      bodySmall: styled(base.bodySmall, AppTypography.bodyFontFamily),
+      bodySmall: styled(
+        base.bodySmall,
+        AppTypography.bodyFontFamily,
+        minFontSize: 11.0,
+      ),
       labelLarge: styled(base.labelLarge, AppTypography.bodyFontFamily),
-      labelMedium: styled(base.labelMedium, AppTypography.bodyFontFamily),
-      labelSmall: styled(base.labelSmall, AppTypography.bodyFontFamily),
+      labelMedium: styled(
+        base.labelMedium,
+        AppTypography.bodyFontFamily,
+        minFontSize: 11.0,
+      ),
+      labelSmall: styled(
+        base.labelSmall,
+        AppTypography.bodyFontFamily,
+        minFontSize: 11.0,
+      ),
     );
   }
 
@@ -128,7 +150,7 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: _configuredTextTheme(
         baseTextTheme,
-        density == UiDensity.compact ? 0.88 : 0.92,
+        density == UiDensity.compact ? 0.94 : 1.0,
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(

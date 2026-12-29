@@ -373,7 +373,11 @@ void main() {
         ),
       );
       await onlineService
-          .getExerciseDefinitionsSWRWithMeta(limit: 50, offset: 0)
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 0,
+            catalogTiers: const ['core'],
+          )
           .drain<void>();
 
       final offlineService = ExerciseService(
@@ -390,6 +394,192 @@ void main() {
       expect(notifier.state.isLoading, isFalse);
       expect(notifier.state.offset, 1);
       expect(notifier.state.hasMore, isFalse);
+    });
+  });
+
+  group('ExerciseService catalog query params & batch lookup', () {
+    test('serializes catalogTiers and omits include_instructions by default', () async {
+      final capturedParams = <Map<String, String>>[];
+      final service = ExerciseService(
+        createClient(
+          MockClient((request) async {
+            capturedParams.add(Map<String, String>.from(request.url.queryParameters));
+            return http.Response(jsonEncode([exerciseJson(1, 'Bench Press')]), 200);
+          }),
+        ),
+      );
+
+      await service.getExerciseDefinitions(
+        limit: 50,
+        offset: 0,
+        catalogTiers: const ['core'],
+      );
+      await service.getExerciseDefinitions(
+        limit: 50,
+        offset: 0,
+        catalogTiers: const ['core', 'custom'],
+        includeInstructions: true,
+      );
+      await service.getExerciseDefinitions(
+        limit: 50,
+        offset: 0,
+        catalogTiers: null,
+        includeInstructions: false,
+      );
+
+      expect(capturedParams[0], {
+        'limit': '50',
+        'offset': '0',
+        'catalog_tier': 'core',
+      });
+      expect(capturedParams[0].containsKey('include_instructions'), isFalse);
+
+      expect(capturedParams[1], {
+        'limit': '50',
+        'offset': '0',
+        'catalog_tier': 'core,custom',
+        'include_instructions': 'true',
+      });
+
+      expect(capturedParams[2], {'limit': '50', 'offset': '0'});
+      expect(capturedParams[2].containsKey('catalog_tier'), isFalse);
+      expect(capturedParams[2].containsKey('include_instructions'), isFalse);
+    });
+
+    test('core page 0 is pinned (3600s TTL); extended, includeInstructions, and page >0 are unpinned (600s)', () async {
+      final smallStore = LocalCacheStore.forTesting(prefs, maxEntries: 3);
+      final service = ExerciseService(
+        createClient(
+          MockClient((request) async {
+            return http.Response(jsonEncode([exerciseJson(1, 'Bench Press')]), 200);
+          }),
+          store: smallStore,
+        ),
+      );
+
+      await service
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 0,
+            catalogTiers: const ['core'],
+          )
+          .drain<void>();
+      await service
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 0,
+            catalogTiers: const ['core'],
+            includeInstructions: true,
+          )
+          .drain<void>();
+      await service
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 0,
+            catalogTiers: const ['extended'],
+          )
+          .drain<void>();
+      await service
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 50,
+            catalogTiers: const ['core'],
+          )
+          .drain<void>();
+
+      final coreKey = cacheKeyFor(
+        '/${ApiConfig.exerciseDefinitionsEndpoint}?catalog_tier=core&limit=50&offset=0',
+      );
+      final instrKey = cacheKeyFor(
+        '/${ApiConfig.exerciseDefinitionsEndpoint}?catalog_tier=core&include_instructions=true&limit=50&offset=0',
+      );
+      final extendedKey = cacheKeyFor(
+        '/${ApiConfig.exerciseDefinitionsEndpoint}?catalog_tier=extended&limit=50&offset=0',
+      );
+      final page2Key = cacheKeyFor(
+        '/${ApiConfig.exerciseDefinitionsEndpoint}?catalog_tier=core&limit=50&offset=50',
+      );
+
+      final coreRaw = jsonDecode(prefs.getString(coreKey)!) as Map<String, dynamic>;
+      final extendedRaw = jsonDecode(prefs.getString(extendedKey)!) as Map<String, dynamic>;
+      final page2Raw = jsonDecode(prefs.getString(page2Key)!) as Map<String, dynamic>;
+
+      expect(coreRaw['ttlSeconds'], 3600);
+      expect(extendedRaw['ttlSeconds'], 600);
+      expect(page2Raw['ttlSeconds'], 600);
+      // With maxEntries=3 and core page 0 pinned, oldest unpinned entry (instrKey) is evicted.
+      expect(prefs.getString(coreKey), isNotNull);
+      expect(prefs.getString(instrKey), isNull);
+    });
+
+    test('free-text search with catalogTiers bypasses persistent cache and sends exact query', () async {
+      final service = ExerciseService(
+        createClient(
+          MockClient((request) async {
+            expect(request.url.queryParameters['search'], 'squat');
+            expect(request.url.queryParameters.containsKey('catalog_tier'), isFalse);
+            expect(request.url.queryParameters.containsKey('include_instructions'), isFalse);
+            return http.Response(jsonEncode([exerciseJson(10, 'Back Squat')]), 200);
+          }),
+        ),
+      );
+
+      final snapshots = await service
+          .getExerciseDefinitionsSWRWithMeta(
+            limit: 50,
+            offset: 0,
+            search: 'squat',
+            catalogTiers: null,
+          )
+          .toList();
+
+      expect(snapshots, hasLength(1));
+      expect(snapshots.single.fromCache, isFalse);
+      expect(snapshots.single.data.single.name, 'Back Squat');
+      expect(prefs.getKeys().where((k) => k.startsWith('cache:v1:')), isEmpty);
+    });
+
+    test('getExercisesByIds deduplicates and chunks requests by 200', () async {
+      final chunkSizes = <int>[];
+      final seenRequestedIds = <int>[];
+
+      final service = ExerciseService(
+        createClient(
+          MockClient((request) async {
+            expect(request.url.path, '/${ApiConfig.exerciseDefinitionsEndpoint}');
+            final idsParam = request.url.queryParameters['ids'] ?? '';
+            final ids = idsParam.isEmpty
+                ? <int>[]
+                : idsParam.split(',').map(int.parse).toList();
+            chunkSizes.add(ids.length);
+            seenRequestedIds.addAll(ids);
+            return http.Response(
+              jsonEncode([
+                for (final id in ids) exerciseJson(id, 'Exercise $id'),
+              ]),
+              200,
+            );
+          }),
+        ),
+      );
+
+      final empty = await service.getExercisesByIds(const []);
+      expect(empty, isEmpty);
+      expect(chunkSizes, isEmpty);
+
+      // 450 unique IDs plus duplicates from 1..50 -> 500 raw IDs -> 3 chunks: 200, 200, 50.
+      final rawIds = [
+        for (var i = 1; i <= 450; i++) i,
+        for (var i = 1; i <= 50; i++) i,
+      ];
+      final results = await service.getExercisesByIds(rawIds);
+
+      expect(chunkSizes, [200, 200, 50]);
+      expect(seenRequestedIds, hasLength(450));
+      expect(seenRequestedIds.toSet(), hasLength(450));
+      expect(results, hasLength(450));
+      expect(results.first.id, 1);
+      expect(results.last.id, 450);
     });
   });
 }

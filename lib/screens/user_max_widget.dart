@@ -49,10 +49,6 @@ class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
   }
 
   Future<void> _pickExercise() async {
-    final exerciseService = ref.read(exerciseServiceProvider);
-    await exerciseService.getExerciseDefinitions();
-    if (!mounted) return;
-
     final selected = await Navigator.of(context).push<ExerciseDefinition>(
       MaterialPageRoute(builder: (_) => const ExerciseSelectionScreen()),
     );
@@ -60,7 +56,9 @@ class _UserMaxWidgetState extends ConsumerState<UserMaxWidget> {
     if (selected != null && mounted) {
       setState(() {
         _selectedExercise = selected;
-        _exerciseNameController.text = selected.name;
+        _exerciseNameController.text = selected.localizedName(
+          Localizations.localeOf(context),
+        );
       });
     }
   }

@@ -402,7 +402,7 @@ class _MacrosPreviewScreenState extends ConsumerState<MacrosPreviewScreen> {
                     ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: instrument.successColor,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -544,7 +544,7 @@ class _MacroDiffGroupCard extends StatelessWidget {
                     "${names?.exerciseNames[p['exercise_id']] ?? '#${p['exercise_id']}'} · "
                     "${(p['set_id'] as int? ?? 0) < 0 ? AppLocalizations.of(context).macroPreviewInstanceNewSet((p['instance_id'] ?? '').toString()) : AppLocalizations.of(context).macroPreviewInstanceSet((p['instance_id'] ?? '').toString(), (p['set_id'] ?? '').toString())}",
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -587,7 +587,7 @@ class _MacroDiffGroupCard extends StatelessWidget {
                       ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: instrument.successColor,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     )
@@ -596,7 +596,7 @@ class _MacroDiffGroupCard extends StatelessWidget {
                       AppLocalizations.of(context).macroPreviewDeleteSet,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: instrument.peakEffortColor,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                 ],

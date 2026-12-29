@@ -316,7 +316,7 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
                                         formattedDate,
                                         style: theme.textTheme.bodyLarge
                                             ?.copyWith(
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                               fontFeatures: const [
                                                 FontFeature.tabularFigures(),
                                               ],
@@ -357,7 +357,7 @@ class _NutritionPlanCreateState extends State<NutritionPlanCreate> {
                               Text(
                                 '#$_workoutId',
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
                                   ],
@@ -626,7 +626,7 @@ class _SelectedEntryRow extends StatelessWidget {
                 Text(
                   item['name']?.toString() ?? 'Unknown',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -683,7 +683,7 @@ class _CatalogItemRow extends StatelessWidget {
                   Text(
                     item['name']?.toString() ?? 'Unknown',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 2),

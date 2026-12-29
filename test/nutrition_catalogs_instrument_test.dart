@@ -61,6 +61,11 @@ class _FakeExerciseService extends ExerciseService {
     String? search,
     List<String>? muscleGroups,
     List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
   }) async {
     if (muscleGroups != null && muscleGroups.isNotEmpty) {
       return definitions
@@ -80,11 +85,8 @@ class _StubPaginatedNotifier extends PaginatedExercisesNotifier {
   _StubPaginatedNotifier(super.service, this.seed);
 
   @override
-  Future<void> refresh({
-    String? search,
-    List<String>? muscleGroups,
-    List<String>? equipment,
-  }) async {
+  Future<void> refresh({ExerciseCatalogFilter? filter}) async {
+    final muscleGroups = filter?.muscleGroups;
     final filtered = (muscleGroups != null && muscleGroups.isNotEmpty)
         ? seed.where((e) => muscleGroups.contains(e.muscleGroup)).toList()
         : seed;
@@ -92,6 +94,7 @@ class _StubPaginatedNotifier extends PaginatedExercisesNotifier {
       exercises: filtered,
       isLoading: false,
       hasMore: false,
+      activeFilter: filter ?? state.activeFilter,
     );
   }
 }
@@ -260,7 +263,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(AmbientScaffoldShell), findsOneWidget);
-        expect(find.byType(CanvasPillStrip), findsOneWidget);
+        expect(find.byType(CanvasPillStrip), findsNWidgets(2));
         expect(find.byType(FilterChip), findsNothing);
         expect(find.byType(FloatingActionButton), findsNothing);
         expect(find.byType(Card), findsNothing);

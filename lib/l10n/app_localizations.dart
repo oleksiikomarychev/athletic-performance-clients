@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @macroActionTargetHelp.
   ///
   /// In en, this message translates to:
-  /// **'If target is not specified — action applies to all exercises of selected workouts.'**
+  /// **'If target is not specified, action applies to all exercises of selected workouts.'**
   String get macroActionTargetHelp;
 
   /// No description provided for @macroConditionGreater.
@@ -5318,7 +5318,7 @@ abstract class AppLocalizations {
   /// No description provided for @applyPlanNoExactMatchHint.
   ///
   /// In en, this message translates to:
-  /// **'No exact exercise match — showing all your User Maxes:'**
+  /// **'No exact exercise match. Showing all your User Maxes:'**
   String get applyPlanNoExactMatchHint;
 
   /// No description provided for @applyPlanWorkingWeightsHeader.
@@ -6229,7 +6229,7 @@ abstract class AppLocalizations {
   /// No description provided for @macroTriggerHintReadiness.
   ///
   /// In en, this message translates to:
-  /// **'Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts — deload mesocycle. Use holds_for for consecutive rules.'**
+  /// **'Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts: deload mesocycle. Use holds_for for consecutive rules.'**
   String get macroTriggerHintReadiness;
 
   /// No description provided for @macroTriggerHintSessionRpe.
@@ -6319,13 +6319,13 @@ abstract class AppLocalizations {
   /// No description provided for @macroCondNoteStagnates.
   ///
   /// In en, this message translates to:
-  /// **'Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n — integer (windows), epsilon_percent — percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).'**
+  /// **'Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n: integer (windows), epsilon_percent: percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).'**
   String get macroCondNoteStagnates;
 
   /// No description provided for @macroCondNoteDeviates.
   ///
   /// In en, this message translates to:
-  /// **'Trend (deviation): compares latest value to n-window average.\nFormat: n — integer, value_percent — threshold %, direction — positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).'**
+  /// **'Trend (deviation): compares latest value to n-window average.\nFormat: n: integer, value_percent: threshold %, direction: positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).'**
   String get macroCondNoteDeviates;
 
   /// No description provided for @macroActHelpAdjustWeight.
@@ -9625,13 +9625,13 @@ abstract class AppLocalizations {
   /// No description provided for @myCoachesApprovedPayBefore.
   ///
   /// In en, this message translates to:
-  /// **'Approved by coach — pay before {date} to activate'**
+  /// **'Approved by coach. Pay before {date} to activate'**
   String myCoachesApprovedPayBefore(String date);
 
   /// No description provided for @myCoachesApprovedCompletePayment.
   ///
   /// In en, this message translates to:
-  /// **'Approved by coach — complete payment to activate'**
+  /// **'Approved by coach. Complete payment to activate'**
   String get myCoachesApprovedCompletePayment;
 
   /// No description provided for @myCoachesSubscriptionLoading.
@@ -10711,6 +10711,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile unavailable offline'**
   String get settingsProfileOfflineInline;
+
+  /// No description provided for @exerciseScopeCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get exerciseScopeCore;
+
+  /// No description provided for @exerciseScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exerciseScopeAll;
+
+  /// No description provided for @exerciseMuscleCardio.
+  ///
+  /// In en, this message translates to:
+  /// **'Cardio'**
+  String get exerciseMuscleCardio;
+
+  /// No description provided for @exerciseSearchAllTiersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching entire catalog'**
+  String get exerciseSearchAllTiersHint;
+
+  /// No description provided for @exerciseSearchClearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get exerciseSearchClearTooltip;
+
+  /// No description provided for @exerciseCatalogTierHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog tier'**
+  String get exerciseCatalogTierHeader;
+
+  /// No description provided for @exerciseTierCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get exerciseTierCore;
+
+  /// No description provided for @exerciseTierExtended.
+  ///
+  /// In en, this message translates to:
+  /// **'Extended'**
+  String get exerciseTierExtended;
+
+  /// No description provided for @exerciseTierCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get exerciseTierCustom;
+
+  /// No description provided for @exerciseDetailInstructionsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'TECHNIQUE'**
+  String get exerciseDetailInstructionsEyebrow;
+
+  /// No description provided for @exerciseDetailInstructionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get exerciseDetailInstructionsTitle;
+
+  /// No description provided for @exerciseDetailStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step-by-step'**
+  String get exerciseDetailStepsTitle;
+
+  /// No description provided for @exerciseMediaShowAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Play GIF'**
+  String get exerciseMediaShowAnimation;
+
+  /// No description provided for @exerciseMediaShowPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show preview'**
+  String get exerciseMediaShowPreview;
+
+  /// No description provided for @exerciseMediaFailedLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load media'**
+  String get exerciseMediaFailedLoad;
+
+  /// No description provided for @exerciseDetailLoadingParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading base movement...'**
+  String get exerciseDetailLoadingParent;
+
+  /// No description provided for @exerciseListSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises, muscles, aliases'**
+  String get exerciseListSearchHint;
+
+  /// No description provided for @exerciseSelectionDirectoryCoreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'CORE · {count}'**
+  String exerciseSelectionDirectoryCoreCount(String count);
+
+  /// No description provided for @exerciseSelectionDirectoryAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL · {count}'**
+  String exerciseSelectionDirectoryAllCount(String count);
+
+  /// No description provided for @exerciseSelectionDirectorySearchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'RESULTS · {count}'**
+  String exerciseSelectionDirectorySearchCount(String count);
+
+  /// No description provided for @heroNoUpcomingWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming workouts'**
+  String get heroNoUpcomingWorkouts;
+
+  /// No description provided for @heroStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get heroStatusCancelled;
+
+  /// No description provided for @heroStatusNextInPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Next in plan'**
+  String get heroStatusNextInPlan;
+
+  /// No description provided for @heroDateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get heroDateReady;
+
+  /// No description provided for @heroDateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get heroDateToday;
+
+  /// No description provided for @bannerPageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner {current} of {total}'**
+  String bannerPageSemantics(int current, int total);
+
+  /// No description provided for @legalManageProfileDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profile & account deletion (Settings → General)'**
+  String get legalManageProfileDeleteAccount;
+
+  /// No description provided for @paywallUpgradeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade Plan'**
+  String get paywallUpgradeTitle;
+
+  /// No description provided for @paywallCoachAiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach & AI'**
+  String get paywallCoachAiBadge;
+
+  /// No description provided for @paywallPersonalAiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal AI'**
+  String get paywallPersonalAiBadge;
+
+  /// No description provided for @paywallCoachProSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited active athletes + full personal & coach AI tools'**
+  String get paywallCoachProSubtitle;
+
+  /// No description provided for @paywallAiSubscribeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full personal AI chat, training plan generation, mass-edit & avatars'**
+  String get paywallAiSubscribeSubtitle;
+
+  /// No description provided for @paywallCoachProBenefitAthletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited active athletes in CRM (beyond 3 free slots)'**
+  String get paywallCoachProBenefitAthletes;
+
+  /// No description provided for @paywallCoachProBenefitAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Coach AI portfolio & athlete plan assistant'**
+  String get paywallCoachProBenefitAssistant;
+
+  /// No description provided for @paywallCoachProBenefitIncludesAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes all AISubscribe personal AI features'**
+  String get paywallCoachProBenefitIncludesAi;
+
+  /// No description provided for @paywallCoachProBenefitCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'0% platform commission on your coaching sessions'**
+  String get paywallCoachProBenefitCommission;
+
+  /// No description provided for @paywallAiBenefitChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Expanded monthly AI coach chat & tool assistant'**
+  String get paywallAiBenefitChat;
+
+  /// No description provided for @paywallAiBenefitPlanGen.
+  ///
+  /// In en, this message translates to:
+  /// **'AI training plan generation & rationale'**
+  String get paywallAiBenefitPlanGen;
+
+  /// No description provided for @paywallAiBenefitMassEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'AI mass-edit & smart schedule adjustments'**
+  String get paywallAiBenefitMassEdit;
+
+  /// No description provided for @paywallAiBenefitAvatars.
+  ///
+  /// In en, this message translates to:
+  /// **'AI avatar generation'**
+  String get paywallAiBenefitAvatars;
+
+  /// No description provided for @paywallContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {plan}'**
+  String paywallContinueWith(String plan);
+
+  /// No description provided for @paywallRestorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Purchases'**
+  String get paywallRestorePurchases;
+
+  /// No description provided for @paywallAutoRenewDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current billing period in your App Store or Google Play account settings.'**
+  String get paywallAutoRenewDisclaimer;
+
+  /// No description provided for @paywallNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app purchases are not configured in this build yet. Connect App Store / Google Play RevenueCat keys to enable checkout.'**
+  String get paywallNotConfigured;
+
+  /// No description provided for @paywallPurchaseNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase was not completed.'**
+  String get paywallPurchaseNotCompleted;
+
+  /// No description provided for @paywallPurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete purchase: {error}'**
+  String paywallPurchaseFailed(String error);
+
+  /// No description provided for @paywallRestoreNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No active subscription found to restore.'**
+  String get paywallRestoreNotFound;
+
+  /// No description provided for @paywallRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: {error}'**
+  String paywallRestoreFailed(String error);
+
+  /// Sentence-case label for the Coaches navigation tab and metric cell
+  ///
+  /// In en, this message translates to:
+  /// **'Coaches'**
+  String get navCoaches;
+
+  /// Button label prompting coach to upgrade to CoachPro
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to CoachPro'**
+  String get athleteDetailUpgradeCoachPro;
+
+  /// Paywall reason shown when an athlete slot is soft-frozen
+  ///
+  /// In en, this message translates to:
+  /// **'Renew CoachPro to unlock all active athletes beyond the 3 free slots.'**
+  String get athleteDetailRenewCoachProReason;
+
+  /// Error snackbar shown when submitting a coach review fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to submit review: {error}'**
+  String reviewSubmitFailed(String error);
 }
 
 class _AppLocalizationsDelegate

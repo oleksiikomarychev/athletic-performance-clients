@@ -15,8 +15,10 @@ import 'package:workout_app/models/applied_calendar_plan.dart';
 import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/service_locator.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
@@ -304,7 +306,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     return AssistantChatHost(
       contextBuilder: _buildChatContext,
       builder: (context, openChat) {
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.analyticsPlanTitle(_planName ?? ''),
             onTitleTap: openChat,
@@ -324,11 +326,23 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final dimensions = UiDimensions.of(context);
 
     if (_loadingPlan && _planId == null) {
-      return const LoadingIndicator();
+      return Padding(
+        padding: EdgeInsets.only(
+          top: AmbientScaffoldShell.topContentInset(context),
+          bottom: AmbientScaffoldShell.bottomContentInset(context),
+        ),
+        child: const LoadingIndicator(),
+      );
     }
 
     if (_error != null && _planId == null) {
-      return ErrorMessage(message: _error!, onRetry: _loadActivePlan);
+      return Padding(
+        padding: EdgeInsets.only(
+          top: AmbientScaffoldShell.topContentInset(context),
+          bottom: AmbientScaffoldShell.bottomContentInset(context),
+        ),
+        child: ErrorMessage(message: _error!, onRetry: _loadActivePlan),
+      );
     }
 
     final rangeLabel = (_rangeStart != null && _rangeEnd != null)
@@ -343,7 +357,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       physics: InstrumentRefreshIndicator.scrollPhysics,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.all(dimensions.pagePadding),
+          padding: EdgeInsets.fromLTRB(
+            dimensions.pagePadding,
+            AmbientScaffoldShell.topContentInset(context),
+            dimensions.pagePadding,
+            AmbientScaffoldShell.bottomContentInset(context),
+          ),
           sliver: SliverList.list(
             children: [
           if (_isOfflineFallback) ...[
@@ -453,48 +472,53 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                   ],
                 ),
-                AnimatedSize(
-                  duration: InstrumentMotion.effectiveDuration(
-                    context,
-                    InstrumentMotion.routeDuration,
-                  ),
-                  curve: InstrumentMotion.routeCurve,
-                  alignment: Alignment.topCenter,
-                  child: _datePickerExpanded
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: TableCalendar<dynamic>(
-                            firstDay: DateTime.utc(2020, 1, 1),
-                            lastDay: DateTime.utc(2100, 12, 31),
-                            focusedDay: _focusedDay,
-                            calendarFormat: CalendarFormat.month,
-                            availableCalendarFormats: {
-                              CalendarFormat.month: l10n.calendarMonthLabel,
-                            },
-                            headerStyle: const HeaderStyle(
-                              formatButtonVisible: false,
-                              titleCentered: true,
+                Builder(
+                  builder: (context) {
+                    final calendarChild = _datePickerExpanded
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: TableCalendar<dynamic>(
+                              firstDay: DateTime.utc(2020, 1, 1),
+                              lastDay: DateTime.utc(2100, 12, 31),
+                              focusedDay: _focusedDay,
+                              calendarFormat: CalendarFormat.month,
+                              availableCalendarFormats: {
+                                CalendarFormat.month: l10n.calendarMonthLabel,
+                              },
+                              headerStyle: const HeaderStyle(
+                                formatButtonVisible: false,
+                                titleCentered: true,
+                              ),
+                              locale: locale,
+                              rangeSelectionMode: _rangeSelectionMode,
+                              rangeStartDay: _rangeStart,
+                              rangeEndDay: _rangeEnd,
+                              onRangeSelected: (start, end, focusedDay) {
+                                setState(() {
+                                  _focusedDay = focusedDay;
+                                  _rangeStart = start;
+                                  _rangeEnd = end;
+                                  _rangeSelectionMode =
+                                      RangeSelectionMode.toggledOn;
+                                });
+                                if (start != null && end != null) {
+                                  _fetch();
+                                }
+                              },
+                              onPageChanged: (fd) => _focusedDay = fd,
                             ),
-                            locale: locale,
-                            rangeSelectionMode: _rangeSelectionMode,
-                            rangeStartDay: _rangeStart,
-                            rangeEndDay: _rangeEnd,
-                            onRangeSelected: (start, end, focusedDay) {
-                              setState(() {
-                                _focusedDay = focusedDay;
-                                _rangeStart = start;
-                                _rangeEnd = end;
-                                _rangeSelectionMode =
-                                    RangeSelectionMode.toggledOn;
-                              });
-                              if (start != null && end != null) {
-                                _fetch();
-                              }
-                            },
-                            onPageChanged: (fd) => _focusedDay = fd,
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                          )
+                        : const SizedBox.shrink();
+                    if (MediaQuery.disableAnimationsOf(context)) {
+                      return calendarChild;
+                    }
+                    return AnimatedSize(
+                      duration: InstrumentMotion.routeDuration,
+                      curve: InstrumentMotion.routeCurve,
+                      alignment: Alignment.topCenter,
+                      child: calendarChild,
+                    );
+                  },
                 ),
               ],
             ),
@@ -513,7 +537,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       child: Text(
                         isTrendMode
                             ? l10n.primaryMetricTrendHeader
-                            : '${l10n.axisY.toUpperCase()} VS ${l10n.axisX.toUpperCase()}',
+                            : '${l10n.axisY} vs ${l10n.axisX}',
                         style: InstrumentTheme.microLabel(context),
                       ),
                     ),
@@ -544,10 +568,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       for (final m in _metrics)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(_metricLabel(m)),
+                          child: _buildMetricPillChip(
+                            label: _metricLabel(m),
                             selected: _metricY == m,
-                            onSelected: (_) {
+                            onSelected: () {
                               setState(() {
                                 if (isTrendMode) {
                                   _metricX = m;
@@ -563,7 +587,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  l10n.analyticsAxisTimelineSuffix(l10n.axisX.toUpperCase()),
+                  l10n.analyticsAxisTimelineSuffix(l10n.axisX),
                   style: InstrumentTheme.microLabel(context),
                 ),
                 const SizedBox(height: 6),
@@ -573,10 +597,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(l10n.trendLabel),
+                        child: _buildMetricPillChip(
+                          label: l10n.trendLabel,
                           selected: _metricX == _metricY,
-                          onSelected: (_) {
+                          onSelected: () {
                             setState(() => _metricX = _metricY);
                             _fetch();
                           },
@@ -586,10 +610,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         if (m != _metricY)
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(_metricLabel(m)),
+                            child: _buildMetricPillChip(
+                              label: _metricLabel(m),
                               selected: _metricX == m,
-                              onSelected: (_) {
+                              onSelected: () {
                                 setState(() => _metricX = m);
                                 _fetch();
                               },
@@ -638,6 +662,20 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     );
   }
 
+  /// Borderless obsidian/ice styled metric pill selector.
+  Widget _buildMetricPillChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelected,
+  }) {
+    return InstrumentSelectablePill(
+      label: label,
+      selected: selected,
+      bordered: false,
+      onTap: onSelected,
+    );
+  }
+
   String _metricLabel(String m) {
     final l10n = AppLocalizations.of(context);
     switch (m) {
@@ -671,10 +709,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
     final axisStyle = InstrumentTheme.tabular(
       theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10,
+            fontSize: 11,
             color: scheme.onSurfaceVariant,
           ) ??
-          TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
 
     if (mx == my) {
@@ -724,6 +762,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
+                reservedSize: 24,
                 interval: 1,
                 getTitlesWidget: (value, meta) {
                   final idx = value.toInt();
@@ -744,7 +783,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 42,
+                reservedSize: 46,
                 getTitlesWidget: (value, meta) => SideTitleWidget(
                   meta: meta,
                   child: Text(value.toStringAsFixed(0), style: axisStyle),
@@ -792,7 +831,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     InstrumentTheme.tabular(
                       TextStyle(
                         color: scheme.onInverseSurface,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
                       ),
                     ),
@@ -877,7 +916,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
+              reservedSize: 30,
               getTitlesWidget: (value, meta) => SideTitleWidget(
                 meta: meta,
                 child: Text(value.toStringAsFixed(1), style: axisStyle),
@@ -887,7 +926,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              reservedSize: 44,
               getTitlesWidget: (value, meta) => SideTitleWidget(
                 meta: meta,
                 child: Text(value.toStringAsFixed(1), style: axisStyle),

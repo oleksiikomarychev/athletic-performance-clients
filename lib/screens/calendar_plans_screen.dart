@@ -19,6 +19,7 @@ import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/scroll_depth_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/providers/plan_catalog_provider.dart';
+import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/config/api_config.dart';
 import 'package:workout_app/widgets/plan_catalog_filters.dart';
@@ -627,29 +628,144 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                                                       const EdgeInsets.only(
                                                         right: 6,
                                                       ),
-                                                  child: InputChip(
-                                                    label: Text(
-                                                      catalogFilterLabel(
-                                                        facet.key,
-                                                        value,
-                                                        l10n,
-                                                      ),
-                                                    ),
-                                                    onDeleted: () {
-                                                      final next = {
-                                                        for (final e
-                                                            in catalog
-                                                                .filters
-                                                                .entries)
-                                                          e.key: {...e.value},
-                                                      };
-                                                      next[facet.key]!.remove(
-                                                        value,
+                                                  child: Builder(
+                                                    builder: (context) {
+                                                      final theme = Theme.of(
+                                                        context,
                                                       );
-                                                      _measuredExpandedHeaderHeight =
-                                                          null;
-                                                      controller.setFilters(
-                                                        next,
+                                                      final scheme =
+                                                          theme.colorScheme;
+                                                      final instrument =
+                                                          InstrumentTheme.of(
+                                                            context,
+                                                          );
+                                                      final isDark =
+                                                          theme.brightness ==
+                                                          Brightness.dark;
+                                                      final label =
+                                                          catalogFilterLabel(
+                                                            facet.key,
+                                                            value,
+                                                            l10n,
+                                                          );
+                                                      final fillColor = isDark
+                                                          ? InstrumentPalette
+                                                                .obsidianSlotHigh
+                                                                .withValues(
+                                                                  alpha: 0.78,
+                                                                )
+                                                          : scheme
+                                                                .surfaceContainerHigh
+                                                                .withValues(
+                                                                  alpha: 0.72,
+                                                                );
+                                                      void removeFilter() {
+                                                        InstrumentHaptics
+                                                            .instance
+                                                            .pillTap();
+                                                        final next = {
+                                                          for (final e
+                                                              in catalog
+                                                                  .filters
+                                                                  .entries)
+                                                            e.key: {...e.value},
+                                                        };
+                                                        next[facet.key]!.remove(
+                                                          value,
+                                                        );
+                                                        _measuredExpandedHeaderHeight =
+                                                            null;
+                                                        controller.setFilters(
+                                                          next,
+                                                        );
+                                                      }
+
+                                                      return Semantics(
+                                                        button: true,
+                                                        label:
+                                                            '$label, ${l10n.delete}',
+                                                        child: Material(
+                                                          color: Colors
+                                                              .transparent,
+                                                          child: InkWell(
+                                                            onTap: removeFilter,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  999,
+                                                                ),
+                                                            child: ConstrainedBox(
+                                                              constraints:
+                                                                  const BoxConstraints(
+                                                                    minHeight:
+                                                                        48,
+                                                                  ),
+                                                              child: Center(
+                                                                widthFactor:
+                                                                    1.0,
+                                                                child: Container(
+                                                                  padding:
+                                                                      const EdgeInsets.fromLTRB(
+                                                                        14,
+                                                                        8,
+                                                                        10,
+                                                                        8,
+                                                                      ),
+                                                                  decoration: BoxDecoration(
+                                                                    color:
+                                                                        fillColor,
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                          999,
+                                                                        ),
+                                                                    border:
+                                                                        instrument.surfaceBorderWidth >
+                                                                            0
+                                                                        ? Border.all(
+                                                                            color: isDark
+                                                                                ? instrument.hairlineBorder
+                                                                                : scheme.outlineVariant.withValues(
+                                                                                    alpha: 0.60,
+                                                                                  ),
+                                                                            width:
+                                                                                instrument.surfaceBorderWidth,
+                                                                          )
+                                                                        : null,
+                                                                  ),
+                                                                  child: Row(
+                                                                    mainAxisSize:
+                                                                        MainAxisSize
+                                                                            .min,
+                                                                    children: [
+                                                                      Text(
+                                                                        label,
+                                                                        style: InstrumentTheme.tabular(
+                                                                          (theme.textTheme.labelMedium ??
+                                                                                  const TextStyle())
+                                                                              .copyWith(
+                                                                                color: scheme.onSurface,
+                                                                                fontWeight: FontWeight.w500,
+                                                                              ),
+                                                                        ),
+                                                                      ),
+                                                                      const SizedBox(
+                                                                        width:
+                                                                            6,
+                                                                      ),
+                                                                      Icon(
+                                                                        Icons
+                                                                            .close_rounded,
+                                                                        size:
+                                                                            16,
+                                                                        color: scheme
+                                                                            .onSurfaceVariant,
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
                                                       );
                                                     },
                                                   ),
@@ -696,7 +812,7 @@ class _CalendarPlansScreenState extends ConsumerState<CalendarPlansScreen> {
                                                   color: theme
                                                       .colorScheme
                                                       .onSurfaceVariant,
-                                                  fontWeight: FontWeight.w600,
+                                                  fontWeight: FontWeight.w500,
                                                 ) ??
                                                 const TextStyle(fontSize: 12),
                                           ),

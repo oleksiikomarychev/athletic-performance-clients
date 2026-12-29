@@ -297,7 +297,7 @@ class UserProfileScreen extends ConsumerWidget {
       context: context,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black.withValues(
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? 0.68 : 0.44,
       ),
       transitionDuration: MediaQuery.disableAnimationsOf(context)
@@ -543,7 +543,7 @@ class UserProfileScreen extends ConsumerWidget {
                 child: Text(
                   title,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -754,7 +754,7 @@ class UserProfileScreen extends ConsumerWidget {
                   TextStyle(
                     fontSize: 12,
                     color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -856,7 +856,7 @@ class UserProfileScreen extends ConsumerWidget {
                     TextStyle(
                       fontSize: 14,
                       color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -1001,7 +1001,7 @@ class _ProfileHeroHeaderCard extends StatelessWidget {
                       initial,
                       style: TextStyle(
                         fontSize: radius * 0.68,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: instrument.workingAura,
                       ),
                     )
@@ -1119,7 +1119,7 @@ class _ProfileHeroHeaderCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.35,
               height: 1.15,
               color: scheme.onSurface,
@@ -1148,7 +1148,7 @@ class _ProfileHeroHeaderCard extends StatelessWidget {
               InstrumentTheme.microLabel(
                 context,
                 color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
-              ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+              ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -1245,7 +1245,7 @@ class _ProfileHeroHeaderCard extends StatelessWidget {
                               color: instrument.workingAura.withValues(
                                 alpha: isDark ? 0.92 : 0.95,
                               ),
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                       ),
                     ),
@@ -1464,12 +1464,12 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 6),
           child: Text(
-            label.toUpperCase(),
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: InstrumentTheme.microLabel(context).copyWith(
-              fontSize: 10,
-              letterSpacing: 0.6,
+              fontSize: 11,
+              letterSpacing: 0.25,
             ),
           ),
         ),
@@ -1533,7 +1533,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
         borderRadius: BorderRadius.circular(14),
         style: theme.textTheme.bodyMedium?.copyWith(
           color: scheme.onSurface,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
         decoration: _fieldDecoration(context),
         items: items,
@@ -1555,10 +1555,10 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final textStyle = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurface,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
     );
     final numericStyle = InstrumentTheme.tabular(
-      textStyle ?? TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
+      textStyle ?? TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w500),
     );
 
     return InstrumentDialog(
@@ -1810,9 +1810,29 @@ class _UserHistoryAnalyticsSectionState
     if (hasMetaExercises || _hasLoadedFallbackExercises) return;
     _hasLoadedFallbackExercises = true;
     try {
-      final defs = await ref
-          .read(sl.exerciseServiceProvider)
-          .getExerciseDefinitions(limit: 500);
+      final explicitIds = <int>{};
+      final metaIds = meta?['exercise_ids'] ?? meta?['available_exercise_ids'];
+      if (metaIds is Iterable) {
+        for (final raw in metaIds) {
+          if (raw is int) {
+            explicitIds.add(raw);
+          } else if (raw is String) {
+            final parsed = int.tryParse(raw);
+            if (parsed != null) explicitIds.add(parsed);
+          }
+        }
+      }
+      for (final series in _seriesConfigs) {
+        explicitIds.addAll(series.exerciseIds);
+      }
+
+      final exSvc = ref.read(sl.exerciseServiceProvider);
+      final defs = explicitIds.isNotEmpty
+          ? await exSvc.getExercisesByIds(explicitIds.toList())
+          : await exSvc.getExerciseDefinitions(
+              catalogTiers: const ['core'],
+              limit: 500,
+            );
       if (!mounted) return;
       final map = <int, String>{};
       for (final def in defs) {
@@ -2141,7 +2161,7 @@ class _UserHistoryAnalyticsSectionState
                   const SizedBox(height: 10),
                   Text(
                     title,
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w500),
                   ),
                   if (header != null) ...[
                     const SizedBox(height: 6),
@@ -2434,25 +2454,105 @@ class _UserHistoryAnalyticsSectionState
                 runSpacing: 6,
                 children: [
                   for (final s in _seriesConfigs)
-                    InputChip(
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-                      label: Text(
-                        _seriesLabel(s, meta),
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      onPressed: () {
-                        InstrumentHaptics.instance.pillTap();
-                        _openSeriesEditor(resp, initial: s);
-                      },
-                      onDeleted: () {
-                        InstrumentHaptics.instance.itemDeleted();
-                        setState(() {
-                          _seriesConfigs.removeWhere((e) => e.id == s.id);
-                          _ensureDefaultSeries();
-                        });
-                        _syncAnalyticsLayers();
+                    Builder(
+                      builder: (context) {
+                        final theme = Theme.of(context);
+                        final scheme = theme.colorScheme;
+                        final isDark = theme.brightness == Brightness.dark;
+                        final label = _seriesLabel(s, meta);
+                        final fillColor = isDark
+                            ? InstrumentPalette.obsidianSlotHigh.withValues(
+                                alpha: 0.78,
+                              )
+                            : scheme.surfaceContainerHigh.withValues(
+                                alpha: 0.72,
+                              );
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: fillColor,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Semantics(
+                                button: true,
+                                label: label,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      InstrumentHaptics.instance.pillTap();
+                                      _openSeriesEditor(resp, initial: s);
+                                    },
+                                    borderRadius: const BorderRadius.horizontal(
+                                      left: Radius.circular(999),
+                                    ),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 48,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          14,
+                                          8,
+                                          6,
+                                          8,
+                                        ),
+                                        child: Center(
+                                          widthFactor: 1.0,
+                                          child: Text(
+                                            label,
+                                            style: InstrumentTheme.tabular(
+                                              (theme.textTheme.labelMedium ??
+                                                      const TextStyle())
+                                                  .copyWith(
+                                                    color: scheme.onSurface,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Semantics(
+                                button: true,
+                                label: '$label, ${l10n.delete}',
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      InstrumentHaptics.instance.itemDeleted();
+                                      setState(() {
+                                        _seriesConfigs.removeWhere(
+                                          (e) => e.id == s.id,
+                                        );
+                                        _ensureDefaultSeries();
+                                      });
+                                      _syncAnalyticsLayers();
+                                    },
+                                    borderRadius: const BorderRadius.horizontal(
+                                      right: Radius.circular(999),
+                                    ),
+                                    child: SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
                       },
                     ),
                 ],
@@ -2668,7 +2768,7 @@ class _AvatarGeneratorSheetState extends ConsumerState<_AvatarGeneratorSheet> {
               child: Text(
                 l10n.profileGenerateAvatarTitle,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurface,
                 ),
               ),

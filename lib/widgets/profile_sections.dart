@@ -125,7 +125,7 @@ class ProfileActivitySection extends StatelessWidget {
                   style: InstrumentTheme.tabular(
                     (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
                       color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -256,7 +256,7 @@ class _WorkoutCard extends StatelessWidget {
                       (theme.textTheme.bodyMedium ?? const TextStyle())
                           .copyWith(
                             color: scheme.onSurface,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                     ),
                   ),

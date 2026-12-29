@@ -96,7 +96,7 @@ void main() {
     expect(api.queries.last['goals'], ['strength']);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.byType(InputChip), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsNothing);
     await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
     expect(api.queries.last.containsKey('goals'), false);
@@ -107,8 +107,7 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(api.queries.last['goals'], ['strength']);
-    final chip = tester.widget<InputChip>(find.byType(InputChip));
-    chip.onDeleted!();
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     expect(api.queries.last.containsKey('goals'), false);
     expect(tester.takeException(), isNull);

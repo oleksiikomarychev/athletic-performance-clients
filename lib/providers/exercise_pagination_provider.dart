@@ -3,6 +3,66 @@ import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/services/exercise_service.dart';
 import 'package:workout_app/services/service_locator.dart';
 
+class ExerciseCatalogFilter {
+  final String? search;
+  final List<String>? muscleGroups;
+  final List<String>? equipment;
+  final List<String>? equipmentDetails;
+  final List<String>? movementTypes;
+  final List<String>? regions;
+  final bool includeAllTiers;
+
+  const ExerciseCatalogFilter({
+    this.search,
+    this.muscleGroups,
+    this.equipment,
+    this.equipmentDetails,
+    this.movementTypes,
+    this.regions,
+    this.includeAllTiers = false,
+  });
+
+  String? get normalizedSearch {
+    final s = search?.trim();
+    return (s == null || s.isEmpty) ? null : s;
+  }
+
+  bool get hasSearch => normalizedSearch != null;
+
+  List<String>? get effectiveCatalogTiers =>
+      (hasSearch || includeAllTiers) ? null : const ['core'];
+
+  ExerciseCatalogFilter copyWith({
+    String? search,
+    bool clearSearch = false,
+    List<String>? muscleGroups,
+    bool clearMuscleGroups = false,
+    List<String>? equipment,
+    bool clearEquipment = false,
+    List<String>? equipmentDetails,
+    bool clearEquipmentDetails = false,
+    List<String>? movementTypes,
+    bool clearMovementTypes = false,
+    List<String>? regions,
+    bool clearRegions = false,
+    bool? includeAllTiers,
+  }) {
+    return ExerciseCatalogFilter(
+      search: clearSearch ? null : (search ?? this.search),
+      muscleGroups:
+          clearMuscleGroups ? null : (muscleGroups ?? this.muscleGroups),
+      equipment: clearEquipment ? null : (equipment ?? this.equipment),
+      equipmentDetails: clearEquipmentDetails
+          ? null
+          : (equipmentDetails ?? this.equipmentDetails),
+      movementTypes:
+          clearMovementTypes ? null : (movementTypes ?? this.movementTypes),
+      regions: clearRegions ? null : (regions ?? this.regions),
+      includeAllTiers: includeAllTiers ?? this.includeAllTiers,
+    );
+  }
+}
+
 class PaginatedExercisesState {
   final List<ExerciseDefinition> exercises;
   final bool isLoading;
@@ -12,6 +72,7 @@ class PaginatedExercisesState {
   final int offset;
   final bool isOfflineFallback;
   final DateTime? savedAt;
+  final ExerciseCatalogFilter activeFilter;
 
   const PaginatedExercisesState({
     this.exercises = const [],
@@ -22,6 +83,7 @@ class PaginatedExercisesState {
     this.offset = 0,
     this.isOfflineFallback = false,
     this.savedAt,
+    this.activeFilter = const ExerciseCatalogFilter(),
   });
 
   PaginatedExercisesState copyWith({
@@ -35,6 +97,7 @@ class PaginatedExercisesState {
     bool? isOfflineFallback,
     DateTime? savedAt,
     bool clearSavedAt = false,
+    ExerciseCatalogFilter? activeFilter,
   }) {
     return PaginatedExercisesState(
       exercises: exercises ?? this.exercises,
@@ -45,6 +108,7 @@ class PaginatedExercisesState {
       offset: offset ?? this.offset,
       isOfflineFallback: isOfflineFallback ?? this.isOfflineFallback,
       savedAt: clearSavedAt ? null : (savedAt ?? this.savedAt),
+      activeFilter: activeFilter ?? this.activeFilter,
     );
   }
 }
@@ -55,17 +119,14 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
 
   PaginatedExercisesNotifier(this._service) : super(const PaginatedExercisesState());
 
-  Future<void> loadMore({
-    String? search,
-    List<String>? muscleGroups,
-    List<String>? equipment,
-  }) async {
+  Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore) return;
 
     final token = ++_requestToken;
     final limit = state.limit;
     final offset = state.offset;
-    final hasSearch = search != null && search.trim().isNotEmpty;
+    final filter = state.activeFilter;
+    final hasSearch = filter.hasSearch;
 
     state = state.copyWith(
       isLoading: true,
@@ -80,8 +141,14 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
         await for (final snapshot in _service.getExerciseDefinitionsSWRWithMeta(
           limit: limit,
           offset: 0,
-          muscleGroups: muscleGroups,
-          equipment: equipment,
+          search: filter.normalizedSearch,
+          muscleGroups: filter.muscleGroups,
+          equipment: filter.equipment,
+          equipmentDetails: filter.equipmentDetails,
+          movementTypes: filter.movementTypes,
+          regions: filter.regions,
+          catalogTiers: filter.effectiveCatalogTiers,
+          includeInstructions: false,
         )) {
           if (!mounted || token != _requestToken) return;
           receivedAny = true;
@@ -116,14 +183,30 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
       final newExercises = await _service.getExerciseDefinitions(
         limit: limit,
         offset: offset,
-        search: search,
-        muscleGroups: muscleGroups,
-        equipment: equipment,
+        search: filter.normalizedSearch,
+        muscleGroups: filter.muscleGroups,
+        equipment: filter.equipment,
+        equipmentDetails: filter.equipmentDetails,
+        movementTypes: filter.movementTypes,
+        regions: filter.regions,
+        catalogTiers: filter.effectiveCatalogTiers,
+        includeInstructions: false,
       );
 
       if (!mounted || token != _requestToken) return;
       final hasMore = newExercises.length >= limit;
-      final allExercises = [...state.exercises, ...newExercises];
+      final seenIds = <int>{
+        for (final item in state.exercises)
+          if (item.id != null) item.id!,
+      };
+      final appended = <ExerciseDefinition>[];
+      for (final item in newExercises) {
+        final id = item.id;
+        if (id == null || seenIds.add(id)) {
+          appended.add(item);
+        }
+      }
+      final allExercises = [...state.exercises, ...appended];
 
       state = state.copyWith(
         exercises: allExercises,
@@ -142,19 +225,12 @@ class PaginatedExercisesNotifier extends StateNotifier<PaginatedExercisesState> 
     }
   }
 
-  Future<void> refresh({
-    String? search,
-    List<String>? muscleGroups,
-    List<String>? equipment,
-  }) async {
+  Future<void> refresh({ExerciseCatalogFilter? filter}) async {
+    final nextFilter = filter ?? state.activeFilter;
     ++_requestToken;
-    state = const PaginatedExercisesState();
+    state = PaginatedExercisesState(activeFilter: nextFilter);
 
-    await loadMore(
-      search: search,
-      muscleGroups: muscleGroups,
-      equipment: equipment,
-    );
+    await loadMore();
   }
 
   void clear() {
@@ -208,6 +284,7 @@ class ExerciseSearchNotifier extends StateNotifier<ExerciseSearchState> {
       final results = await _service.getExerciseDefinitions(
         limit: 20,
         search: query,
+        catalogTiers: null,
       );
 
       state = state.copyWith(
@@ -238,7 +315,10 @@ class ExercisesNotifier
   Future<void> loadExercises() async {
     state = const AsyncValue.loading();
     try {
-      final exercises = await _exerciseService.getExerciseDefinitions();
+      final exercises = await _exerciseService.getExerciseDefinitions(
+        catalogTiers: const ['core'],
+        limit: 500,
+      );
       state = AsyncValue.data(exercises);
     } catch (e, stackTrace) {
       state = AsyncValue.error(e, stackTrace);

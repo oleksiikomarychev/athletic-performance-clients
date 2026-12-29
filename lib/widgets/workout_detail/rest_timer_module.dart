@@ -322,7 +322,7 @@ class RestTimerModule extends StatelessWidget {
           final countdownStyle = InstrumentTheme.tabular(
             (theme.textTheme.headlineMedium ?? const TextStyle(fontSize: 28))
                 .copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
               color: isFinished ? instrument.successColor : scheme.onSurface,
             ),

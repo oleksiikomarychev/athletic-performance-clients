@@ -174,7 +174,7 @@ class _PlanCatalogFiltersState extends ConsumerState<PlanCatalogFilters> {
                       (theme.textTheme.labelLarge ?? const TextStyle())
                           .copyWith(
                             color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                     ),
                   ),

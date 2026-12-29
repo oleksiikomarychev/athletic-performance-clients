@@ -221,7 +221,7 @@ class _MatrixCell extends StatelessWidget {
     final valueStyle = InstrumentTheme.tabular(
       (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 14)).copyWith(
         fontSize: valueFontSize,
-        fontWeight: valueFontSize != null ? FontWeight.w800 : FontWeight.w700,
+        fontWeight: FontWeight.w700,
         color: valueColor,
         letterSpacing: valueFontSize != null ? -0.4 : -0.2,
       ),
@@ -239,7 +239,12 @@ class _MatrixCell extends StatelessWidget {
             style: InstrumentTheme.microLabel(
               context,
               color: labelColor,
-            ).copyWith(fontSize: 9.5, letterSpacing: 0.55, height: 1.2),
+            ).copyWith(
+              fontSize: 11.0,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.2,
+              height: 1.2,
+            ),
           ),
         ),
         if (data.isAutoDerived) ...[
@@ -249,7 +254,7 @@ class _MatrixCell extends StatelessWidget {
             style: InstrumentTheme.microLabel(
               context,
               color: instrument.derivedColor,
-            ).copyWith(fontSize: 8.5),
+            ).copyWith(fontSize: 10.0, letterSpacing: 0.2),
           ),
         ],
       ],
@@ -303,11 +308,11 @@ class _MatrixCell extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: InstrumentTheme.tabular(
                             theme.textTheme.labelSmall?.copyWith(
-                                  fontSize: 10,
+                                  fontSize: 11.0,
                                   color: scheme.onSurfaceVariant,
                                 ) ??
                                 TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11.0,
                                   color: scheme.onSurfaceVariant,
                                 ),
                           ),

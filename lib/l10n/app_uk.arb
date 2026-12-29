@@ -107,7 +107,7 @@
   "macroActionShiftForward": "Зсунути вперед",
   "macroActionSkipConflict": "Пропустити конфлікт",
   "macroActionTarget": "Ціль",
-  "macroActionTargetHelp": "Якщо ціль не вказана — дія застосовується до всіх вправ вибраних тренувань.",
+  "macroActionTargetHelp": "Якщо ціль не вказана, дія застосовується до всіх вправ вибраних тренувань.",
   "macroConditionGreater": "більше >",
   "macroConditionLess": "менше <",
   "macroConditionEqual": "рівно =",
@@ -1464,7 +1464,7 @@
   "applyPlanSelectedCount": "Обрано: {count}",
   "applyPlanRecentButton": "Останні",
   "applyPlanNoMaxesHint": "Немає збережених максимумів для вправ у плані. Додайте 1RM вище.",
-  "applyPlanNoExactMatchHint": "Точного збігу вправ немає — показано всі ваші User Max:",
+  "applyPlanNoExactMatchHint": "Точного збігу вправ немає. Показано всі ваші User Max:",
   "applyPlanWorkingWeightsHeader": "РОЗРАХУНОК РОБОЧИХ ВАГ",
   "applyPlanComputeWeights": "Обчислювати ваги",
   "applyPlanComputeWeightsSubtitle": "Автопідбір за % від обраного максимуму",
@@ -1615,28 +1615,28 @@
   "macroTriggerHelpTrend": "Тренд зміни показників (зростання/падіння) за останні N вікон.",
   "macroTriggerHelpRpeDelta": "Відхилення RPE від планового за підходами (факт − план). Використовується для авторегулювання.",
   "macroTriggerHelpRepsDelta": "Відхилення повторів від планових за підходами (факт − план). Для правил щодо недовиконання/перевиконання.",
-  "macroTriggerHintReadiness": "Числова оцінка готовності (1–10). За замовчуванням null; заповнюється після тренування. Кейс: < 6 тримається 5 тренувань поспіль — делоад мезоцикл. Для правил поспіль використовуйте holds_for.",
+  "macroTriggerHintReadiness": "Числова оцінка готовності (1–10). За замовчуванням null; заповнюється після тренування. Кейс: < 6 тримається 5 тренувань поспіль: делоад мезоцикл. Для правил поспіль використовуйте holds_for.",
   "macroTriggerHintSessionRpe": "RPE сесії: число 1–10. Для правил поспіль використовуйте оператор holds_for.",
   "macroTriggerHintReps": "Загальне число повторень (ціле). Можна обмежити конкретними вправами нижче.",
   "macroTriggerHintE1rm": "Оцінка 1ПМ (кг). Порівнюйте числом або використовуйте тренд-оператори в умовах.",
   "macroTriggerHintTrend": "Для трендів використовуйте оператори: stagnates_for (n, epsilon_percent) або deviates_from_avg (n, value_percent, direction).",
-  "macroTriggerHintRpeDelta": "ΔRPE = факт − план (може бути відʼємним). Для тренувань поспіль — holds_for, для підходів поспіль — holds_for_sets.",
+  "macroTriggerHintRpeDelta": "ΔRPE = факт − план (може бути відʼємним). Для тренувань поспіль: holds_for, для підходів поспіль: holds_for_sets.",
   "macroTriggerHintRepsDelta": "Δповторів = факт − план (ціле, може бути відʼємним). Для перевірки всередині тренування використовуйте holds_for_sets.",
   "macroTriggerSelectExercisesHint": "Ця метрика застосовується до обраних вправ. Оберіть одну або кілька.",
   "macroCondHelpCompare": "Порівняння з числом. Введіть значення (ціле або дробове), напр. 10 або -2.5.",
   "macroCondHelpInRange": "Перевіряє, що значення УСЕРЕДИНІ діапазону (включно). Введіть два числа; порядок не важливий.",
   "macroCondHelpOutOfRange": "Перевіряє, що значення ПОЗА діапазоном (включно з межами). Введіть два числа.",
   "macroCondHelpStagnates": "Стагнація: останні n вікон вкладаються в коридор шириною epsilon_percent (%). Вкажіть n та epsilon_percent.",
-  "macroCondHelpDeviates": "Відхилення від середнього за n вікон. value_percent — поріг у %, direction — напрямок (опціонально).",
+  "macroCondHelpDeviates": "Відхилення від середнього за n вікон. value_percent: поріг у %, direction: напрямок (опціонально).",
   "macroCondHelpHoldsWorkouts": "Поспіль N тренувань: relation (>, <, >=, <=, ==, !=, у діапазоні, поза діапазоном) застосовується N разів поспіль.",
   "macroCondHelpHoldsSets": "Поспіль N підходів усередині тренування: для кожної пари план/факт за підходом застосовується relation до дельти.",
-  "macroCondNoteStagnates": "Тренд (стагнація): беруться останні n значень метрики та порівнюється ширина діапазону з epsilon_percent (%).\nФормат: n — ціле (вікна), epsilon_percent — число у відсотках.\nПриклад: n=5, epsilon_percent=1.0 (зміна ≤ 1% за 5 вікон).",
-  "macroCondNoteDeviates": "Тренд (відхилення): порівнюється останнє значення із середнім за n вікон.\nФормат: n — ціле, value_percent — поріг у %, direction — positive/negative (опціонально).\nПриклад: n=5, value_percent=3, direction=\"negative\" (падіння ≥ 3%).",
-  "macroActHelpAdjustWeight": "Змінює вагу та/або інтенсивність на заданий %: позитивне — збільшити, негативне — зменшити. Приклад: -2.5 знизить вагу на 2.5%.",
-  "macroActHelpAdjustReps": "Змінює кількість повторень на ±N: позитивне — додати повтор(и), негативне — прибрати.",
+  "macroCondNoteStagnates": "Тренд (стагнація): беруться останні n значень метрики та порівнюється ширина діапазону з epsilon_percent (%).\nФормат: n: ціле (вікна), epsilon_percent: число у відсотках.\nПриклад: n=5, epsilon_percent=1.0 (зміна ≤ 1% за 5 вікон).",
+  "macroCondNoteDeviates": "Тренд (відхилення): порівнюється останнє значення із середнім за n вікон.\nФормат: n: ціле, value_percent: поріг у %, direction: positive/negative (опціонально).\nПриклад: n=5, value_percent=3, direction=\"negative\" (падіння ≥ 3%).",
+  "macroActHelpAdjustWeight": "Змінює вагу та/або інтенсивність на заданий %: позитивне збільшує, негативне зменшує. Приклад: -2.5 знизить вагу на 2.5%.",
+  "macroActHelpAdjustReps": "Змінює кількість повторень на ±N: позитивне додає повтор(и), негативне прибирає.",
   "macroActHelpAdjustWeightRpe": "Підганяє інтенсивність/вагу до цільового RPE (1–10), зберігаючи поточні повтори. Використовує RPE-таблицю.",
   "macroActHelpAdjustRepsRpe": "Підбирає повтори під цільовий RPE (1–10) при фіксованій інтенсивності (якщо задано). Використовує RPE-таблицю.",
-  "macroActHelpAdjustSets": "Додає або видаляє підходи: позитивне — додати (клонується останній сет), негативне — видалити з кінця.",
+  "macroActHelpAdjustSets": "Додає або видаляє підходи: позитивне додає (клонується останній сет), негативне видаляє з кінця.",
   "macroActHelpInjectTemplate": "Впроваджує мезоцикл з наявного шаблону за його ID. Можна вказати розміщення та стратегію конфліктів.",
   "macroActHelpInjectExisting": "Впроваджує вже наявний мезоцикл за його ID з бази. Вкажіть ідентифікатор та розміщення.",
   "macroActHelpInjectCustom": "Створює мезоцикл вручну: тривалість у тижнях, довжина мікроцикла в днях, вихідні дні та теги фокусу.",
@@ -2310,7 +2310,7 @@
       }
     }
   },
-  "myCoachesApprovedPayBefore": "Схвалено тренером — оплатіть до {date}, щоб активувати",
+  "myCoachesApprovedPayBefore": "Схвалено тренером. Оплатіть до {date}, щоб активувати",
   "@myCoachesApprovedPayBefore": {
     "placeholders": {
       "date": {
@@ -2318,7 +2318,7 @@
       }
     }
   },
-  "myCoachesApprovedCompletePayment": "Схвалено тренером — завершіть оплату для активації",
+  "myCoachesApprovedCompletePayment": "Схвалено тренером. Завершіть оплату для активації",
   "myCoachesSubscriptionLoading": "Підписка: завантаження...",
   "myCoachesSubscriptionError": "Помилка підписки: {error}",
   "@myCoachesSubscriptionError": {
@@ -2750,5 +2750,126 @@
   },
   "offlineSnapshotNoTime": "Офлайн-знімок",
   "offlineSnapshotRetryTooltip": "Повторити",
-  "settingsProfileOfflineInline": "Профіль недоступний офлайн"
+  "settingsProfileOfflineInline": "Профіль недоступний офлайн",
+  "exerciseScopeCore": "Основні",
+  "exerciseScopeAll": "Усі",
+  "exerciseMuscleCardio": "Кардіо",
+  "exerciseSearchAllTiersHint": "Пошук по всьому каталогу",
+  "exerciseSearchClearTooltip": "Очистити пошук",
+  "exerciseCatalogTierHeader": "Рівень каталогу",
+  "exerciseTierCore": "Основне",
+  "exerciseTierExtended": "Розширене",
+  "exerciseTierCustom": "Власне",
+  "exerciseDetailInstructionsEyebrow": "ТЕХНІКА",
+  "exerciseDetailInstructionsTitle": "Інструкції",
+  "exerciseDetailStepsTitle": "Кроки виконання",
+  "exerciseMediaShowAnimation": "Показати GIF",
+  "exerciseMediaShowPreview": "Показати фото",
+  "exerciseMediaFailedLoad": "Не вдалося завантажити медіа",
+  "exerciseDetailLoadingParent": "Завантаження базової вправи...",
+  "exerciseListSearchHint": "Пошук вправ, м'язів, синонімів",
+  "exerciseSelectionDirectoryCoreCount": "ОСНОВНІ · {count}",
+  "@exerciseSelectionDirectoryCoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectoryAllCount": "УСІ · {count}",
+  "@exerciseSelectionDirectoryAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectorySearchCount": "РЕЗУЛЬТАТИ · {count}",
+  "@exerciseSelectionDirectorySearchCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "heroNoUpcomingWorkouts": "Немає запланованих тренувань",
+  "heroStatusCancelled": "Скасовано",
+  "heroStatusNextInPlan": "Наступне в плані",
+  "heroDateReady": "Готово",
+  "heroDateToday": "Сьогодні",
+  "bannerPageSemantics": "Банер {current} з {total}",
+  "@bannerPageSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "legalManageProfileDeleteAccount": "Керування профілем і видалення акаунта (Налаштування → Загальні)",
+  "paywallUpgradeTitle": "Оновити тариф",
+  "paywallCoachAiBadge": "Тренер і AI",
+  "paywallPersonalAiBadge": "Особистий AI",
+  "paywallCoachProSubtitle": "Необмежена кількість активних атлетів + повні особисті та тренерські AI-інструменти",
+  "paywallAiSubscribeSubtitle": "Повний особистий AI-чат, генерація планів, масове редагування та аватари",
+  "paywallCoachProBenefitAthletes": "Необмежена кількість активних атлетів у CRM (понад 3 безкоштовні слоти)",
+  "paywallCoachProBenefitAssistant": "Повний AI-асистент портфоліо тренера та планів атлетів",
+  "paywallCoachProBenefitIncludesAi": "Включає всі особисті AI-функції AISubscribe",
+  "paywallCoachProBenefitCommission": "0% комісія платформи за ваші коучинг-сесії",
+  "paywallAiBenefitChat": "Розширений щомісячний ліміт AI-чату та інструментів",
+  "paywallAiBenefitPlanGen": "AI-генерація тренувальних планів із поясненням",
+  "paywallAiBenefitMassEdit": "AI масове редагування та розумне коригування розкладу",
+  "paywallAiBenefitAvatars": "AI-генерація аватарів",
+  "paywallContinueWith": "Продовжити з {plan}",
+  "@paywallContinueWith": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallRestorePurchases": "Відновити покупки",
+  "paywallAutoRenewDisclaimer": "Підписка продовжується автоматично, якщо її не скасувати щонайменше за 24 години до завершення поточного періоду в налаштуваннях App Store або Google Play.",
+  "paywallNotConfigured": "Вбудовані покупки ще не налаштовано в цій збірці. Підключіть ключі RevenueCat (App Store / Google Play), щоб увімкнути оплату.",
+  "paywallPurchaseNotCompleted": "Покупку не завершено.",
+  "paywallPurchaseFailed": "Не вдалося завершити покупку: {error}",
+  "@paywallPurchaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallRestoreNotFound": "Активну підписку для відновлення не знайдено.",
+  "paywallRestoreFailed": "Не вдалося відновити покупки: {error}",
+  "@paywallRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "navCoaches": "Тренери",
+  "@navCoaches": {
+    "description": "Sentence-case label for the Coaches navigation tab and metric cell"
+  },
+  "athleteDetailUpgradeCoachPro": "Перейти на CoachPro",
+  "@athleteDetailUpgradeCoachPro": {
+    "description": "Button label prompting coach to upgrade to CoachPro"
+  },
+  "athleteDetailRenewCoachProReason": "Поновіть CoachPro, щоб відкрити всіх активних атлетів понад 3 безкоштовні слоти.",
+  "@athleteDetailRenewCoachProReason": {
+    "description": "Paywall reason shown when an athlete slot is soft-frozen"
+  },
+  "reviewSubmitFailed": "Не вдалося надіслати відгук: {error}",
+  "@reviewSubmitFailed": {
+    "description": "Error snackbar shown when submitting a coach review fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

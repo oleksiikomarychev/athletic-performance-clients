@@ -134,7 +134,7 @@ class _CanvasPill extends StatelessWidget {
                           color: fgColor,
                           fontWeight: item.selected
                               ? FontWeight.w700
-                              : FontWeight.w600,
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -287,7 +287,7 @@ class InterfaceMakerSheet extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),

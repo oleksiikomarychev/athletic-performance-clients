@@ -241,7 +241,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         (theme.textTheme.bodyMedium ?? const TextStyle())
                             .copyWith(
                           fontWeight:
-                              highlight ? FontWeight.w800 : FontWeight.w600,
+                              highlight ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ),
@@ -374,7 +374,7 @@ class _UserMaxScreenState extends ConsumerState<UserMaxScreen> {
                         style: InstrumentTheme.tabular(
                           (theme.textTheme.titleMedium ?? const TextStyle())
                               .copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: colors.primary,
                           ),
                         ),

@@ -11,6 +11,7 @@ import 'package:workout_app/services/mesocycle_service.dart';
 import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/screens/exercise_selection_screen.dart';
 import 'package:workout_app/screens/plan_microcycle_editor.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
@@ -101,10 +102,11 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     ExerciseDefinition? target;
     String? error;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     await showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
+      barrierColor: theme.colorScheme.scrim.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
@@ -637,7 +639,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.planEditorTitle(plan.name),
             onTitleTap: openChat,
@@ -664,7 +666,13 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
             ],
           ),
           body: Padding(
-            padding: EdgeInsets.all(dimensions.densePagePadding),
+            padding: EdgeInsets.fromLTRB(
+              dimensions.densePagePadding,
+              AmbientScaffoldShell.topContentInset(context),
+              dimensions.densePagePadding,
+              MediaQuery.paddingOf(context).bottom +
+                  dimensions.densePagePadding,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -858,7 +866,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                                 title: Text(
                                   micro.name,
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 subtitle: Text(
@@ -1063,10 +1071,11 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
       ..sort((a, b) => (unique[a] ?? '').toLowerCase().compareTo((unique[b] ?? '').toLowerCase()));
     Set<int> selectedExerciseIds = exerciseIdsSorted.toSet();
 
-    final isDarkMass = Theme.of(context).brightness == Brightness.dark;
+    final themeMass = Theme.of(context);
+    final isDarkMass = themeMass.brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: isDarkMass ? 0.68 : 0.44),
+      barrierColor: themeMass.colorScheme.scrim.withValues(alpha: isDarkMass ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);
@@ -1368,10 +1377,11 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
         default: return FixStrategy.none;
       }
     }();
-    final isDarkPreview = Theme.of(context).brightness == Brightness.dark;
+    final themePreview = Theme.of(context);
+    final isDarkPreview = themePreview.brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: isDarkPreview ? 0.68 : 0.44),
+      barrierColor: themePreview.colorScheme.scrim.withValues(alpha: isDarkPreview ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final l10n = AppLocalizations.of(ctx);

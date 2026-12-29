@@ -2374,9 +2374,7 @@ class _WorkoutDetailContentState extends State<_WorkoutDetailContent> {
                         onPressed: _showAddExerciseDialog,
                         style: FilledButton.styleFrom(
                           backgroundColor: accent,
-                          foregroundColor: accent.computeLuminance() > 0.45
-                              ? const Color(0xFF0A0E14)
-                              : Colors.white,
+                          foregroundColor: InstrumentTheme.onAccentColor(accent),
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(999),

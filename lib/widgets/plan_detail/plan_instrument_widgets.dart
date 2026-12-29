@@ -208,7 +208,7 @@ class PlanPassportCard extends StatelessWidget {
                     plan.name,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontSize: 21,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.4,
                     ),
                   ),
@@ -263,7 +263,7 @@ class PlanPassportCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurface,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -302,7 +302,7 @@ class PlanPassportCard extends StatelessWidget {
                           child: Text(
                             'Public template',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: colors.onSurface,
                             ),
                           ),

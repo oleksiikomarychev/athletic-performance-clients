@@ -9,6 +9,7 @@ import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/mesocycle_service.dart';
 import 'package:workout_app/models/exercise_definition.dart';
 import 'package:workout_app/screens/exercise_selection_screen.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
@@ -237,7 +238,7 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.microEditorTitle(_editing.name),
             onTitleTap: openChat,
@@ -277,7 +278,12 @@ class _PlanMicrocycleEditorState extends State<PlanMicrocycleEditor> {
             ],
           ),
           body: Padding(
-            padding: EdgeInsets.all(dimensions.pagePadding),
+            padding: EdgeInsets.fromLTRB(
+              dimensions.pagePadding,
+              AmbientScaffoldShell.topContentInset(context),
+              dimensions.pagePadding,
+              MediaQuery.paddingOf(context).bottom + dimensions.pagePadding,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -41,6 +41,24 @@ mixin _$ExerciseDefinition {
   @JsonKey(name: 'gif_url')
   String? get gifUrl => throw _privateConstructorUsedError;
   double? get oneRepMax => throw _privateConstructorUsedError;
+  @JsonKey(name: 'name_i18n')
+  Map<String, String>? get nameI18n => throw _privateConstructorUsedError;
+  List<String>? get aliases => throw _privateConstructorUsedError;
+  @JsonKey(name: 'equipment_detail')
+  String? get equipmentDetail => throw _privateConstructorUsedError;
+  @JsonKey(name: 'catalog_tier')
+  String? get catalogTier => throw _privateConstructorUsedError;
+  String? get attribution => throw _privateConstructorUsedError;
+  Map<String, String>? get instructions => throw _privateConstructorUsedError;
+  @JsonKey(name: 'instruction_steps')
+  Map<String, List<String>>? get instructionSteps =>
+      throw _privateConstructorUsedError;
+  @JsonKey(name: 'external_source')
+  String? get externalSource => throw _privateConstructorUsedError;
+  @JsonKey(name: 'external_id')
+  String? get externalId => throw _privateConstructorUsedError;
+  @JsonKey(name: 'media_id')
+  String? get mediaId => throw _privateConstructorUsedError;
 
   /// Serializes this ExerciseDefinition to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -72,6 +90,17 @@ abstract class $ExerciseDefinitionCopyWith<$Res> {
     @JsonKey(name: 'image_url') String? imageUrl,
     @JsonKey(name: 'gif_url') String? gifUrl,
     double? oneRepMax,
+    @JsonKey(name: 'name_i18n') Map<String, String>? nameI18n,
+    List<String>? aliases,
+    @JsonKey(name: 'equipment_detail') String? equipmentDetail,
+    @JsonKey(name: 'catalog_tier') String? catalogTier,
+    String? attribution,
+    Map<String, String>? instructions,
+    @JsonKey(name: 'instruction_steps')
+    Map<String, List<String>>? instructionSteps,
+    @JsonKey(name: 'external_source') String? externalSource,
+    @JsonKey(name: 'external_id') String? externalId,
+    @JsonKey(name: 'media_id') String? mediaId,
   });
 }
 
@@ -102,6 +131,16 @@ class _$ExerciseDefinitionCopyWithImpl<$Res, $Val extends ExerciseDefinition>
     Object? imageUrl = freezed,
     Object? gifUrl = freezed,
     Object? oneRepMax = freezed,
+    Object? nameI18n = freezed,
+    Object? aliases = freezed,
+    Object? equipmentDetail = freezed,
+    Object? catalogTier = freezed,
+    Object? attribution = freezed,
+    Object? instructions = freezed,
+    Object? instructionSteps = freezed,
+    Object? externalSource = freezed,
+    Object? externalId = freezed,
+    Object? mediaId = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -153,6 +192,46 @@ class _$ExerciseDefinitionCopyWithImpl<$Res, $Val extends ExerciseDefinition>
                 ? _value.oneRepMax
                 : oneRepMax // ignore: cast_nullable_to_non_nullable
                       as double?,
+            nameI18n: freezed == nameI18n
+                ? _value.nameI18n
+                : nameI18n // ignore: cast_nullable_to_non_nullable
+                      as Map<String, String>?,
+            aliases: freezed == aliases
+                ? _value.aliases
+                : aliases // ignore: cast_nullable_to_non_nullable
+                      as List<String>?,
+            equipmentDetail: freezed == equipmentDetail
+                ? _value.equipmentDetail
+                : equipmentDetail // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            catalogTier: freezed == catalogTier
+                ? _value.catalogTier
+                : catalogTier // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            attribution: freezed == attribution
+                ? _value.attribution
+                : attribution // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            instructions: freezed == instructions
+                ? _value.instructions
+                : instructions // ignore: cast_nullable_to_non_nullable
+                      as Map<String, String>?,
+            instructionSteps: freezed == instructionSteps
+                ? _value.instructionSteps
+                : instructionSteps // ignore: cast_nullable_to_non_nullable
+                      as Map<String, List<String>>?,
+            externalSource: freezed == externalSource
+                ? _value.externalSource
+                : externalSource // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            externalId: freezed == externalId
+                ? _value.externalId
+                : externalId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            mediaId: freezed == mediaId
+                ? _value.mediaId
+                : mediaId // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -181,6 +260,17 @@ abstract class _$$ExerciseDefinitionImplCopyWith<$Res>
     @JsonKey(name: 'image_url') String? imageUrl,
     @JsonKey(name: 'gif_url') String? gifUrl,
     double? oneRepMax,
+    @JsonKey(name: 'name_i18n') Map<String, String>? nameI18n,
+    List<String>? aliases,
+    @JsonKey(name: 'equipment_detail') String? equipmentDetail,
+    @JsonKey(name: 'catalog_tier') String? catalogTier,
+    String? attribution,
+    Map<String, String>? instructions,
+    @JsonKey(name: 'instruction_steps')
+    Map<String, List<String>>? instructionSteps,
+    @JsonKey(name: 'external_source') String? externalSource,
+    @JsonKey(name: 'external_id') String? externalId,
+    @JsonKey(name: 'media_id') String? mediaId,
   });
 }
 
@@ -210,6 +300,16 @@ class __$$ExerciseDefinitionImplCopyWithImpl<$Res>
     Object? imageUrl = freezed,
     Object? gifUrl = freezed,
     Object? oneRepMax = freezed,
+    Object? nameI18n = freezed,
+    Object? aliases = freezed,
+    Object? equipmentDetail = freezed,
+    Object? catalogTier = freezed,
+    Object? attribution = freezed,
+    Object? instructions = freezed,
+    Object? instructionSteps = freezed,
+    Object? externalSource = freezed,
+    Object? externalId = freezed,
+    Object? mediaId = freezed,
   }) {
     return _then(
       _$ExerciseDefinitionImpl(
@@ -261,6 +361,46 @@ class __$$ExerciseDefinitionImplCopyWithImpl<$Res>
             ? _value.oneRepMax
             : oneRepMax // ignore: cast_nullable_to_non_nullable
                   as double?,
+        nameI18n: freezed == nameI18n
+            ? _value._nameI18n
+            : nameI18n // ignore: cast_nullable_to_non_nullable
+                  as Map<String, String>?,
+        aliases: freezed == aliases
+            ? _value._aliases
+            : aliases // ignore: cast_nullable_to_non_nullable
+                  as List<String>?,
+        equipmentDetail: freezed == equipmentDetail
+            ? _value.equipmentDetail
+            : equipmentDetail // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        catalogTier: freezed == catalogTier
+            ? _value.catalogTier
+            : catalogTier // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        attribution: freezed == attribution
+            ? _value.attribution
+            : attribution // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        instructions: freezed == instructions
+            ? _value._instructions
+            : instructions // ignore: cast_nullable_to_non_nullable
+                  as Map<String, String>?,
+        instructionSteps: freezed == instructionSteps
+            ? _value._instructionSteps
+            : instructionSteps // ignore: cast_nullable_to_non_nullable
+                  as Map<String, List<String>>?,
+        externalSource: freezed == externalSource
+            ? _value.externalSource
+            : externalSource // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        externalId: freezed == externalId
+            ? _value.externalId
+            : externalId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        mediaId: freezed == mediaId
+            ? _value.mediaId
+            : mediaId // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -268,7 +408,7 @@ class __$$ExerciseDefinitionImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
+class _$ExerciseDefinitionImpl extends _ExerciseDefinition {
   const _$ExerciseDefinitionImpl({
     this.id,
     required this.name,
@@ -282,8 +422,24 @@ class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
     @JsonKey(name: 'image_url') this.imageUrl,
     @JsonKey(name: 'gif_url') this.gifUrl,
     this.oneRepMax,
+    @JsonKey(name: 'name_i18n') final Map<String, String>? nameI18n,
+    final List<String>? aliases,
+    @JsonKey(name: 'equipment_detail') this.equipmentDetail,
+    @JsonKey(name: 'catalog_tier') this.catalogTier,
+    this.attribution,
+    final Map<String, String>? instructions,
+    @JsonKey(name: 'instruction_steps')
+    final Map<String, List<String>>? instructionSteps,
+    @JsonKey(name: 'external_source') this.externalSource,
+    @JsonKey(name: 'external_id') this.externalId,
+    @JsonKey(name: 'media_id') this.mediaId,
   }) : _targetMuscles = targetMuscles,
-       _synergistMuscles = synergistMuscles;
+       _synergistMuscles = synergistMuscles,
+       _nameI18n = nameI18n,
+       _aliases = aliases,
+       _instructions = instructions,
+       _instructionSteps = instructionSteps,
+       super._();
 
   factory _$ExerciseDefinitionImpl.fromJson(Map<String, dynamic> json) =>
       _$$ExerciseDefinitionImplFromJson(json);
@@ -337,10 +493,69 @@ class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
   final String? gifUrl;
   @override
   final double? oneRepMax;
+  final Map<String, String>? _nameI18n;
+  @override
+  @JsonKey(name: 'name_i18n')
+  Map<String, String>? get nameI18n {
+    final value = _nameI18n;
+    if (value == null) return null;
+    if (_nameI18n is EqualUnmodifiableMapView) return _nameI18n;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
+  final List<String>? _aliases;
+  @override
+  List<String>? get aliases {
+    final value = _aliases;
+    if (value == null) return null;
+    if (_aliases is EqualUnmodifiableListView) return _aliases;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  @override
+  @JsonKey(name: 'equipment_detail')
+  final String? equipmentDetail;
+  @override
+  @JsonKey(name: 'catalog_tier')
+  final String? catalogTier;
+  @override
+  final String? attribution;
+  final Map<String, String>? _instructions;
+  @override
+  Map<String, String>? get instructions {
+    final value = _instructions;
+    if (value == null) return null;
+    if (_instructions is EqualUnmodifiableMapView) return _instructions;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
+  final Map<String, List<String>>? _instructionSteps;
+  @override
+  @JsonKey(name: 'instruction_steps')
+  Map<String, List<String>>? get instructionSteps {
+    final value = _instructionSteps;
+    if (value == null) return null;
+    if (_instructionSteps is EqualUnmodifiableMapView) return _instructionSteps;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
+  @override
+  @JsonKey(name: 'external_source')
+  final String? externalSource;
+  @override
+  @JsonKey(name: 'external_id')
+  final String? externalId;
+  @override
+  @JsonKey(name: 'media_id')
+  final String? mediaId;
 
   @override
   String toString() {
-    return 'ExerciseDefinition(id: $id, name: $name, muscleGroup: $muscleGroup, equipment: $equipment, targetMuscles: $targetMuscles, synergistMuscles: $synergistMuscles, movementType: $movementType, region: $region, rootExerciseId: $rootExerciseId, imageUrl: $imageUrl, gifUrl: $gifUrl, oneRepMax: $oneRepMax)';
+    return 'ExerciseDefinition(id: $id, name: $name, muscleGroup: $muscleGroup, equipment: $equipment, targetMuscles: $targetMuscles, synergistMuscles: $synergistMuscles, movementType: $movementType, region: $region, rootExerciseId: $rootExerciseId, imageUrl: $imageUrl, gifUrl: $gifUrl, oneRepMax: $oneRepMax, nameI18n: $nameI18n, aliases: $aliases, equipmentDetail: $equipmentDetail, catalogTier: $catalogTier, attribution: $attribution, instructions: $instructions, instructionSteps: $instructionSteps, externalSource: $externalSource, externalId: $externalId, mediaId: $mediaId)';
   }
 
   @override
@@ -371,12 +586,33 @@ class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
                 other.imageUrl == imageUrl) &&
             (identical(other.gifUrl, gifUrl) || other.gifUrl == gifUrl) &&
             (identical(other.oneRepMax, oneRepMax) ||
-                other.oneRepMax == oneRepMax));
+                other.oneRepMax == oneRepMax) &&
+            const DeepCollectionEquality().equals(other._nameI18n, _nameI18n) &&
+            const DeepCollectionEquality().equals(other._aliases, _aliases) &&
+            (identical(other.equipmentDetail, equipmentDetail) ||
+                other.equipmentDetail == equipmentDetail) &&
+            (identical(other.catalogTier, catalogTier) ||
+                other.catalogTier == catalogTier) &&
+            (identical(other.attribution, attribution) ||
+                other.attribution == attribution) &&
+            const DeepCollectionEquality().equals(
+              other._instructions,
+              _instructions,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._instructionSteps,
+              _instructionSteps,
+            ) &&
+            (identical(other.externalSource, externalSource) ||
+                other.externalSource == externalSource) &&
+            (identical(other.externalId, externalId) ||
+                other.externalId == externalId) &&
+            (identical(other.mediaId, mediaId) || other.mediaId == mediaId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     runtimeType,
     id,
     name,
@@ -390,7 +626,17 @@ class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
     imageUrl,
     gifUrl,
     oneRepMax,
-  );
+    const DeepCollectionEquality().hash(_nameI18n),
+    const DeepCollectionEquality().hash(_aliases),
+    equipmentDetail,
+    catalogTier,
+    attribution,
+    const DeepCollectionEquality().hash(_instructions),
+    const DeepCollectionEquality().hash(_instructionSteps),
+    externalSource,
+    externalId,
+    mediaId,
+  ]);
 
   /// Create a copy of ExerciseDefinition
   /// with the given fields replaced by the non-null parameter values.
@@ -409,7 +655,7 @@ class _$ExerciseDefinitionImpl implements _ExerciseDefinition {
   }
 }
 
-abstract class _ExerciseDefinition implements ExerciseDefinition {
+abstract class _ExerciseDefinition extends ExerciseDefinition {
   const factory _ExerciseDefinition({
     final int? id,
     required final String name,
@@ -423,7 +669,19 @@ abstract class _ExerciseDefinition implements ExerciseDefinition {
     @JsonKey(name: 'image_url') final String? imageUrl,
     @JsonKey(name: 'gif_url') final String? gifUrl,
     final double? oneRepMax,
+    @JsonKey(name: 'name_i18n') final Map<String, String>? nameI18n,
+    final List<String>? aliases,
+    @JsonKey(name: 'equipment_detail') final String? equipmentDetail,
+    @JsonKey(name: 'catalog_tier') final String? catalogTier,
+    final String? attribution,
+    final Map<String, String>? instructions,
+    @JsonKey(name: 'instruction_steps')
+    final Map<String, List<String>>? instructionSteps,
+    @JsonKey(name: 'external_source') final String? externalSource,
+    @JsonKey(name: 'external_id') final String? externalId,
+    @JsonKey(name: 'media_id') final String? mediaId,
   }) = _$ExerciseDefinitionImpl;
+  const _ExerciseDefinition._() : super._();
 
   factory _ExerciseDefinition.fromJson(Map<String, dynamic> json) =
       _$ExerciseDefinitionImpl.fromJson;
@@ -460,6 +718,33 @@ abstract class _ExerciseDefinition implements ExerciseDefinition {
   String? get gifUrl;
   @override
   double? get oneRepMax;
+  @override
+  @JsonKey(name: 'name_i18n')
+  Map<String, String>? get nameI18n;
+  @override
+  List<String>? get aliases;
+  @override
+  @JsonKey(name: 'equipment_detail')
+  String? get equipmentDetail;
+  @override
+  @JsonKey(name: 'catalog_tier')
+  String? get catalogTier;
+  @override
+  String? get attribution;
+  @override
+  Map<String, String>? get instructions;
+  @override
+  @JsonKey(name: 'instruction_steps')
+  Map<String, List<String>>? get instructionSteps;
+  @override
+  @JsonKey(name: 'external_source')
+  String? get externalSource;
+  @override
+  @JsonKey(name: 'external_id')
+  String? get externalId;
+  @override
+  @JsonKey(name: 'media_id')
+  String? get mediaId;
 
   /// Create a copy of ExerciseDefinition
   /// with the given fields replaced by the non-null parameter values.

@@ -177,7 +177,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                               initialTier: PaywallTier.coachPro,
                               trigger: 'soft_freeze',
                               reasonMessage:
-                                  'Renew CoachPro to unlock all active athletes beyond the 3 free slots.',
+                                  l10n.athleteDetailRenewCoachProReason,
                             );
                             if (upgraded) {
                               ref.invalidate(
@@ -185,7 +185,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                               );
                             }
                           },
-                          child: const Text('Upgrade to CoachPro'),
+                          child: Text(l10n.athleteDetailUpgradeCoachPro),
                         ),
                       ],
                     ),
@@ -439,7 +439,7 @@ class AthleteDetailScreen extends ConsumerWidget {
                                               (theme.textTheme.titleSmall ??
                                                       const TextStyle())
                                                   .copyWith(
-                                                    fontWeight: FontWeight.w600,
+                                                    fontWeight: FontWeight.w500,
                                                   ),
                                             ),
                                           ),
@@ -594,12 +594,12 @@ class _RpeMiniChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 36,
+              reservedSize: 40,
               interval: 25,
               getTitlesWidget: (value, meta) => Text(
                 '${value.toInt()}%',
                 style: InstrumentTheme.tabular(
-                  TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                  TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                 ),
               ),
             ),
@@ -613,11 +613,11 @@ class _RpeMiniChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 22,
+              reservedSize: 24,
               getTitlesWidget: (value, meta) => Text(
                 value.toInt().toString(),
                 style: InstrumentTheme.tabular(
-                  TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                  TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                 ),
               ),
             ),

@@ -320,7 +320,7 @@ class _NutritionSessionCard extends StatelessWidget {
                 l10n.entriesCount(entries.length),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

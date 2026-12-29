@@ -7,6 +7,8 @@ import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 
 class BottomNavBarItem {
+  /// Retained for NavigationRail / API parity; the mobile dock intentionally
+  /// renders text-only chrome.
   final IconData icon;
   final String label;
   final String? activeLabel;
@@ -41,8 +43,8 @@ class CustomBottomNavBar extends StatefulWidget {
     this.elevation = 8.0,
     this.height = kBottomNavigationBarHeight,
     this.iconSize = 24.0,
-    this.selectedFontSize = 11.5,
-    this.unselectedFontSize = 11.5,
+    this.selectedFontSize = 12.0,
+    this.unselectedFontSize = 12.0,
     this.animationDuration = const Duration(milliseconds: 200),
     this.animationCurve = Curves.easeInOut,
     this.pagePosition,
@@ -221,7 +223,7 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     final activeAccent = instrument.workingAura;
     final Color textColor = isSelected
         ? activeAccent
-        : instrument.chromeMutedForegroundColor.withValues(alpha: 0.72);
+        : instrument.chromeMutedForegroundColor;
     final baseStyle = textTheme.labelSmall ?? const TextStyle();
 
     return Material(

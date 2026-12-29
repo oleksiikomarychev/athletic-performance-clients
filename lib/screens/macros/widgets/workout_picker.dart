@@ -302,7 +302,7 @@ class _WorkoutPickerSheetState extends ConsumerState<_WorkoutPickerSheet> {
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: sel
                                         ? FontWeight.w700
-                                        : FontWeight.w600,
+                                        : FontWeight.w500,
                                     color: sel
                                         ? instrument.workingAura
                                         : scheme.onSurface,
@@ -427,7 +427,7 @@ class _WorkoutListBody extends StatelessWidget {
                       Text(
                         w.name,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 2),

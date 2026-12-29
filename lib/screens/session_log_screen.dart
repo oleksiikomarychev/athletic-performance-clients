@@ -360,9 +360,9 @@ class _InfoRow extends StatelessWidget {
     );
     final valueStyle = InstrumentTheme.tabular(
       theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ) ??
-          const TextStyle(fontWeight: FontWeight.w600),
+          const TextStyle(fontWeight: FontWeight.w500),
     );
 
     return Padding(

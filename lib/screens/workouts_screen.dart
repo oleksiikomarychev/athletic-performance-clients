@@ -326,10 +326,11 @@ class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
     final notesController = TextEditingController();
     bool startNow = false;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     await showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
+      barrierColor: theme.colorScheme.scrim.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) {
           final l10n = AppLocalizations.of(ctx);

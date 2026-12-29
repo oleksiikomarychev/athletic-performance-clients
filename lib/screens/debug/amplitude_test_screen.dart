@@ -194,7 +194,7 @@ class _AmplitudeTestScreenState extends State<AmplitudeTestScreen> {
                   Text(
                     'Amplitude Analytics Test',
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),

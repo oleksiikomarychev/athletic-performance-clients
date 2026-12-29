@@ -53,6 +53,31 @@ class RecordingApi extends Fake implements ApiClient {
   }) async {
     return macros;
   }
+
+  @override
+  Stream<SwrSnapshot<dynamic>> getSWRWithMeta(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    required int ttlSeconds,
+    List<String> groups = const [],
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+    bool pinned = false,
+    Duration timeout = const Duration(seconds: 10),
+  }) async* {
+    yield SwrSnapshot<dynamic>(
+      data: macros,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+      savedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<void> invalidateCacheGroups(Iterable<String> groups) async {}
+
   @override
   Future<dynamic> post(
     String endpoint,

@@ -17,6 +17,7 @@ import 'package:workout_app/services/api_client.dart';
 import 'package:workout_app/services/local_cache_store.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 
 void main() {
@@ -161,6 +162,7 @@ void main() {
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
+            disableAnimations: true,
           ),
           child: child!,
         ),
@@ -397,7 +399,8 @@ void main() {
         tester.element(find.byType(AnalyticsScreen)),
       );
       await tester.tap(
-        find.widgetWithText(ChoiceChip, l10n.metricEffortRpe).first,
+        find.widgetWithText(InstrumentSelectablePill, l10n.metricEffortRpe)
+            .first,
       );
       await tester.pumpAndSettle();
 
@@ -416,7 +419,9 @@ void main() {
       );
 
       // Switch to uncached "kpsh" filter — must show ErrorMessage, not stale 8.5.
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.metricKpsh).first);
+      await tester.tap(
+        find.widgetWithText(InstrumentSelectablePill, l10n.metricKpsh).first,
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(ErrorMessage), findsOneWidget);

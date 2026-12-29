@@ -105,7 +105,7 @@ class UserProfileView extends StatelessWidget {
                       initial,
                       style: TextStyle(
                         fontSize: dims.avatarRadius * 0.7,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: instrument.workingAura,
                       ),
                     )
@@ -406,7 +406,7 @@ class UserProfileView extends StatelessWidget {
             value,
             style: InstrumentTheme.tabular(
               (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: accentColor ?? scheme.onSurface,
               ),
             ),

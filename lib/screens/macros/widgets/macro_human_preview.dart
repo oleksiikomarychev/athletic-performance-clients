@@ -41,7 +41,7 @@ class MacroHumanPreview extends ConsumerWidget {
         Text(
           main,
           style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: scheme.onSurface,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

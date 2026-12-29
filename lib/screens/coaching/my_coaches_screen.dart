@@ -328,7 +328,7 @@ class MyCoachesScreen extends ConsumerWidget {
                                             : l10n.myCoachesApprovedCompletePayment),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: instrument.workingAura,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ],
@@ -372,7 +372,7 @@ class MyCoachesScreen extends ConsumerWidget {
                                                   ? instrument.successColor
                                                   : scheme.onSurfaceVariant,
                                               fontWeight: active
-                                                  ? FontWeight.w600
+                                                  ? FontWeight.w500
                                                   : FontWeight.w400,
                                             ),
                                       ),

@@ -20,6 +20,29 @@ extension PaywallTierEntitlement on PaywallTier {
       };
 }
 
+/// Localized pricing info fetched from store offerings.
+@immutable
+class TierOfferingPrice {
+  final String priceString;
+  final String? periodLabel;
+
+  const TierOfferingPrice({
+    required this.priceString,
+    this.periodLabel,
+  });
+
+  String get formatted =>
+      (periodLabel != null && periodLabel!.isNotEmpty)
+          ? '$priceString / $periodLabel'
+          : priceString;
+}
+
+/// Optional capability interface for store adapters that can query localized
+/// offering prices without breaking existing `implements IapStoreAdapter` fakes.
+abstract interface class IapOfferingPriceProvider {
+  Future<TierOfferingPrice?> getLocalizedPrice(PaywallTier tier);
+}
+
 /// Port for store IAP SDK integration (RevenueCat `purchases_flutter` + `purchases_ui_flutter`).
 abstract class IapStoreAdapter {
   bool get isConfigured;
@@ -34,7 +57,8 @@ abstract class IapStoreAdapter {
 }
 
 /// RevenueCat SDK adapter backed by `purchases_flutter` and `purchases_ui_flutter`.
-class RevenueCatStoreAdapter implements IapStoreAdapter {
+class RevenueCatStoreAdapter
+    implements IapStoreAdapter, IapOfferingPriceProvider {
   bool _sdkConfigured = false;
   String? _boundUid;
 
@@ -148,6 +172,90 @@ class RevenueCatStoreAdapter implements IapStoreAdapter {
     final info = await Purchases.restorePurchases();
     return info.entitlements.active.isNotEmpty;
   }
+
+  @override
+  Future<TierOfferingPrice?> getLocalizedPrice(PaywallTier tier) async {
+    if (!isConfigured) return null;
+    try {
+      final ready = await _ensureConfigured();
+      if (!ready) return null;
+      final offerings = await Purchases.getOfferings();
+      final pkg = _findPackageForTier(offerings, tier);
+      if (pkg == null) return null;
+      final price = pkg.storeProduct.priceString.trim();
+      if (price.isEmpty) return null;
+      return TierOfferingPrice(
+        priceString: price,
+        periodLabel: _periodLabelForPackage(pkg),
+      );
+    } catch (e) {
+      debugPrint('RevenueCat getOfferings skipped: $e');
+      return null;
+    }
+  }
+
+  Package? _findPackageForTier(Offerings offerings, PaywallTier tier) {
+    final key = tier.entitlementId;
+    final dedicated = offerings.getOffering(key);
+    if (dedicated != null && dedicated.availablePackages.isNotEmpty) {
+      return dedicated.monthly ??
+          dedicated.annual ??
+          dedicated.availablePackages.first;
+    }
+    final current = offerings.current;
+    if (current != null) {
+      for (final pkg in current.availablePackages) {
+        final id = pkg.identifier.toLowerCase();
+        final prodId = pkg.storeProduct.identifier.toLowerCase();
+        if (id.contains(key) || prodId.contains(key)) {
+          return pkg;
+        }
+      }
+    }
+    return null;
+  }
+
+  String? _periodLabelForPackage(Package pkg) {
+    switch (pkg.packageType) {
+      case PackageType.weekly:
+        return 'week';
+      case PackageType.monthly:
+        return 'month';
+      case PackageType.twoMonth:
+        return '2 months';
+      case PackageType.threeMonth:
+        return '3 months';
+      case PackageType.sixMonth:
+        return '6 months';
+      case PackageType.annual:
+        return 'year';
+      case PackageType.lifetime:
+        return 'lifetime';
+      case PackageType.custom:
+      case PackageType.unknown:
+        return _formatIsoPeriod(pkg.storeProduct.subscriptionPeriod);
+    }
+  }
+
+  String? _formatIsoPeriod(String? iso) {
+    switch (iso?.toUpperCase()) {
+      case 'P1W':
+      case 'P7D':
+        return 'week';
+      case 'P1M':
+        return 'month';
+      case 'P2M':
+        return '2 months';
+      case 'P3M':
+        return '3 months';
+      case 'P6M':
+        return '6 months';
+      case 'P1Y':
+        return 'year';
+      default:
+        return null;
+    }
+  }
 }
 
 class SubscriptionsService extends BaseApiService {
@@ -207,6 +315,15 @@ class SubscriptionsService extends BaseApiService {
       amplitudeUserId: firebaseUid,
       amplitudeDeviceId: amplitudeDeviceId,
     );
+  }
+
+  Future<TierOfferingPrice?> getLocalizedTierPrice(PaywallTier tier) async {
+    if (!storeAdapter.isConfigured) return null;
+    final Object adapter = storeAdapter;
+    if (adapter is IapOfferingPriceProvider) {
+      return adapter.getLocalizedPrice(tier);
+    }
+    return null;
   }
 
   Future<void> unbindStoreUser() async {

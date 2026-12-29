@@ -9,6 +9,7 @@ import 'package:workout_app/config/constants/legal_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/screens/settings/settings_legal_screen.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 
 class SignInScreen extends StatelessWidget {
   final FirebaseAuth? auth;
@@ -65,14 +66,23 @@ class SignInScreen extends StatelessWidget {
       providers.add(GoogleProvider(clientId: providerClientId));
     }
 
-    return fui.SignInScreen(
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final instrument = InstrumentTheme.of(context);
+    final isHosted = AmbientScaffoldShell.isHosted(context);
+    final canvasBase = isDark
+        ? InstrumentPalette.obsidianCanvas
+        : theme.scaffoldBackgroundColor;
+
+    final signInContent = fui.SignInScreen(
       auth: auth,
       providers: providers,
       headerBuilder: (context, constraints, shrinkOffset) {
-        final theme = Theme.of(context);
-        final scheme = theme.colorScheme;
-        final instrument = InstrumentTheme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
+        final headerTheme = Theme.of(context);
+        final headerScheme = headerTheme.colorScheme;
+        final headerInstrument = InstrumentTheme.of(context);
+        final headerIsDark = headerTheme.brightness == Brightness.dark;
+        final l10n = AppLocalizations.of(context);
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: SingleChildScrollView(
@@ -87,41 +97,57 @@ class SignInScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: instrument.workingAura.withValues(alpha: 0.5),
+                      color: headerInstrument.workingAura.withValues(
+                        alpha: headerIsDark ? 0.55 : 0.45,
+                      ),
                       width: 1.5,
                     ),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        instrument.workingAura.withValues(
-                          alpha: isDark ? 0.24 : 0.16,
+                        headerInstrument.workingAura.withValues(
+                          alpha: headerIsDark ? 0.24 : 0.16,
                         ),
-                        isDark
+                        headerIsDark
                             ? InstrumentPalette.obsidianCardLow
-                            : scheme.surface,
+                            : headerScheme.surface,
                       ],
                     ),
+                    boxShadow: headerIsDark
+                        ? [
+                            BoxShadow(
+                              color: headerInstrument.workingAura.withValues(
+                                alpha: 0.16,
+                              ),
+                              blurRadius: 24,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Icon(
                     Icons.fitness_center_rounded,
                     size: 36,
-                    color: instrument.workingAura,
+                    color: headerInstrument.workingAura,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Workout App',
+                  l10n.appTitle,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: headerTheme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  AppLocalizations.of(context).signInTitle,
+                  l10n.signInTitle,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge,
+                  style: headerTheme.textTheme.bodyLarge?.copyWith(
+                    color: headerScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -130,15 +156,33 @@ class SignInScreen extends StatelessWidget {
       },
       subtitleBuilder: (context, action) {
         final l10n = AppLocalizations.of(context);
+        final subTheme = Theme.of(context);
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: action == fui.AuthAction.signIn
-              ? Text(l10n.signInWelcomeBack)
-              : Text(l10n.signInCreateAccount),
+          child: Text(
+            action == fui.AuthAction.signIn
+                ? l10n.signInWelcomeBack
+                : l10n.signInCreateAccount,
+            style: subTheme.textTheme.bodyMedium?.copyWith(
+              color: subTheme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         );
       },
       footerBuilder: (context, action) {
         final l10n = AppLocalizations.of(context);
+        final footerTheme = Theme.of(context);
+        final footerScheme = footerTheme.colorScheme;
+        final footerInstrument = InstrumentTheme.of(context);
+        final footerIsDark = footerTheme.brightness == Brightness.dark;
+        final linkColor = footerIsDark
+            ? footerInstrument.workingAura
+            : footerScheme.primary;
+        final legalLinkStyle = footerTheme.textTheme.bodySmall?.copyWith(
+          color: linkColor,
+          fontWeight: FontWeight.w500,
+        );
+
         void openLegal(LegalDocumentType docType) {
           Navigator.of(context).push(
             MaterialPageRoute(
@@ -150,6 +194,7 @@ class SignInScreen extends StatelessWidget {
         final legalButtonStyle = TextButton.styleFrom(
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 10),
+          foregroundColor: linkColor,
         );
 
         return Padding(
@@ -159,7 +204,9 @@ class SignInScreen extends StatelessWidget {
             children: [
               Text(
                 l10n.signInLegalConsent,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+                style: footerTheme.textTheme.bodySmall?.copyWith(
+                  color: footerScheme.onSurfaceVariant,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
@@ -173,7 +220,7 @@ class SignInScreen extends StatelessWidget {
                     onPressed: () => openLegal(LegalDocumentType.terms),
                     child: Text(
                       l10n.legalTermsOfService,
-                      style: const TextStyle(fontSize: 12),
+                      style: legalLinkStyle,
                     ),
                   ),
                   TextButton(
@@ -181,7 +228,7 @@ class SignInScreen extends StatelessWidget {
                     onPressed: () => openLegal(LegalDocumentType.privacy),
                     child: Text(
                       l10n.legalPrivacyPolicy,
-                      style: const TextStyle(fontSize: 12),
+                      style: legalLinkStyle,
                     ),
                   ),
                   TextButton(
@@ -190,7 +237,7 @@ class SignInScreen extends StatelessWidget {
                         openLegal(LegalDocumentType.healthDisclaimer),
                     child: Text(
                       l10n.legalMedicalDisclaimer,
-                      style: const TextStyle(fontSize: 12),
+                      style: legalLinkStyle,
                     ),
                   ),
                 ],
@@ -199,6 +246,29 @@ class SignInScreen extends StatelessWidget {
           ),
         );
       },
+    );
+
+    if (isHosted) {
+      return signInContent;
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: canvasBase,
+        gradient: RadialGradient(
+          center: const Alignment(0.0, -0.85),
+          radius: 1.15,
+          colors: [
+            instrument.workingAura.withValues(alpha: isDark ? 0.14 : 0.10),
+            canvasBase,
+          ],
+          stops: const [0.0, 0.72],
+        ),
+      ),
+      child: Theme(
+        data: theme.copyWith(scaffoldBackgroundColor: Colors.transparent),
+        child: signInContent,
+      ),
     );
   }
 }

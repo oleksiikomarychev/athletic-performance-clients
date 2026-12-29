@@ -146,7 +146,7 @@ class CalendarPlanCard extends StatelessWidget {
                               text: goal,
                               style: TextStyle(
                                 color: colors.primary,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           if (goal != null && level != null)
@@ -204,9 +204,9 @@ class _PlanMetric extends StatelessWidget {
             style: InstrumentTheme.tabular(
               theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ) ??
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
             ),
           ),
         ),
