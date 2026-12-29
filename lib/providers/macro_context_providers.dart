@@ -23,8 +23,32 @@ final previewContextProvider = FutureProvider.family<PreviewContextData, int>((r
       if (w.id != null) w.id!: w.name
   };
 
+  final uniqueIds = <int>{};
+  for (final w in workouts) {
+    for (final inst in w.exerciseInstances) {
+      uniqueIds.add(inst.exerciseListId);
+    }
+  }
 
-  final defs = await exSvc.getExerciseDefinitions();
+  if (uniqueIds.isEmpty) {
+    for (final w in workouts) {
+      final wid = w.id;
+      if (wid == null) continue;
+      try {
+        final detailed = await woSvc.getWorkoutWithDetails(wid);
+        for (final inst in detailed.exerciseInstances) {
+          uniqueIds.add(inst.exerciseListId);
+        }
+      } catch (_) {}
+    }
+  }
+
+  final defs = uniqueIds.isNotEmpty
+      ? await exSvc.getExercisesByIds(uniqueIds.toList())
+      : await exSvc.getExerciseDefinitions(
+          catalogTiers: const ['core'],
+          limit: 500,
+        );
   final exerciseMap = <int, String>{
     for (final d in defs)
       if (d.id != null) d.id!: d.name

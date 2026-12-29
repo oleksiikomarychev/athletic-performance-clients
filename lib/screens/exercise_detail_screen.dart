@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
@@ -7,12 +6,12 @@ import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
+import 'package:workout_app/widgets/exercise_media_viewer.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
 import 'package:workout_app/widgets/loading_indicator.dart';
 import 'package:workout_app/widgets/offline_snapshot_pill.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 
-import '../config/api_config.dart';
 import '../models/exercise_definition.dart';
 import 'package:workout_app/providers/exercise_pagination_provider.dart'
     show exercisesNotifierProvider;
@@ -98,6 +97,12 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     }
   }
 
+  String _catalogTierLabel(AppLocalizations l10n, ExerciseDefinition exercise) {
+    if (exercise.isCoreTier) return l10n.exerciseTierCore;
+    if (exercise.isCustomTier) return l10n.exerciseTierCustom;
+    return l10n.exerciseTierExtended;
+  }
+
   @override
   Widget build(BuildContext context) {
     final paginatedExercises = ref.watch(paginatedExercisesProvider).exercises;
@@ -108,6 +113,32 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         ? paginatedExercises
         : cachedListExercises;
 
+    ExerciseDefinition? current = _exercise;
+    if (current == null && cachedListExercises.isNotEmpty) {
+      for (final ex in cachedListExercises) {
+        if (ex.id == widget.exerciseId) {
+          current = ex;
+          break;
+        }
+      }
+    }
+
+    final int? parentId = current?.rootExerciseId;
+    final ExerciseDefinition? inMemoryParent = parentId == null
+        ? null
+        : exercises.cast<ExerciseDefinition?>().firstWhere(
+            (x) => x?.id == parentId,
+            orElse: () => null,
+          );
+    final AsyncValue<ExerciseDefinition?>? parentAsync =
+        (parentId != null && inMemoryParent == null)
+            ? ref.watch(exerciseDefinitionByIdProvider(parentId))
+            : null;
+    final ExerciseDefinition? parent =
+        inMemoryParent ?? parentAsync?.valueOrNull;
+    final bool isLoadingParent =
+        parent == null && (parentAsync?.isLoading ?? false);
+
     return AssistantChatHost(
       contextBuilder: () async => {
         'screen': 'exercise_detail',
@@ -115,19 +146,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
+        final locale = Localizations.localeOf(context);
         final topInset = AmbientScaffoldShell.topContentInset(context);
         final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
 
         Widget body;
-        ExerciseDefinition? current = _exercise;
-        if (current == null && cachedListExercises.isNotEmpty) {
-          for (final ex in cachedListExercises) {
-            if (ex.id == widget.exerciseId) {
-              current = ex;
-              break;
-            }
-          }
-        }
         if (_isLoading && current == null) {
           body = Padding(
             padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
@@ -152,13 +175,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
           );
         } else {
           final ExerciseDefinition resolved = current;
-          final int? parentId = resolved.rootExerciseId;
-          final ExerciseDefinition? parent = parentId == null
-              ? null
-              : exercises.cast<ExerciseDefinition?>().firstWhere(
-                  (x) => x?.id == parentId,
-                  orElse: () => null,
-                );
+          final bool hasMedia =
+              (resolved.imageUrl?.trim().isNotEmpty == true) ||
+              (resolved.gifUrl?.trim().isNotEmpty == true);
+          final String? instructions = resolved.localizedInstructions(locale);
+          final List<String> steps = resolved.localizedSteps(locale);
 
           final variants =
               exercises
@@ -168,7 +189,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                         e.rootExerciseId == resolved.id,
                   )
                   .toList()
-                ..sort((a, b) => a.name.compareTo(b.name));
+                ..sort(
+                  (a, b) => a
+                      .localizedName(locale)
+                      .compareTo(b.localizedName(locale)),
+                );
 
           final siblings = parent == null
               ? <ExerciseDefinition>[]
@@ -180,7 +205,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                           e.id != resolved.id,
                     )
                     .toList()
-                  ..sort((a, b) => a.name.compareTo(b.name)));
+                  ..sort(
+                    (a, b) => a
+                        .localizedName(locale)
+                        .compareTo(b.localizedName(locale)),
+                  ));
 
           final theme = Theme.of(context);
           final instrument = InstrumentTheme.of(context);
@@ -223,69 +252,49 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            current.name,
+                            resolved.localizedName(locale),
                             style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (current.imageUrl != null &&
-                        current.imageUrl!.trim().isNotEmpty) ...[
+                    if (hasMedia) ...[
                       Container(height: 1, color: instrument.hairlineBorder),
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.exerciseDetailImageEyebrow,
-                              style: InstrumentTheme.microLabel(context),
-                            ),
-                            const SizedBox(height: 8),
-                            _ExerciseImage(imagePathOrUrl: current.imageUrl!),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (current.gifUrl != null &&
-                        current.gifUrl!.trim().isNotEmpty) ...[
-                      Container(height: 1, color: instrument.hairlineBorder),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.exerciseDetailAnimationEyebrow,
-                              style: InstrumentTheme.microLabel(context),
-                            ),
-                            const SizedBox(height: 8),
-                            _ExerciseImage(imagePathOrUrl: current.gifUrl!),
-                          ],
+                        child: ExerciseMediaViewer(
+                          imageUrl: resolved.imageUrl,
+                          gifUrl: resolved.gifUrl,
+                          attribution: resolved.attribution,
                         ),
                       ),
                     ],
                     Container(height: 1, color: instrument.hairlineBorder),
                     _SpecLineRow(
                       label: l10n.muscleGroupHeader,
-                      value: current.muscleGroup ?? '—',
+                      value: resolved.muscleGroup ?? '—',
                     ),
                     Container(height: 1, color: instrument.hairlineBorder),
                     _SpecLineRow(
                       label: l10n.equipmentHeader,
-                      value: current.equipment ?? '—',
+                      value: resolved.displayEquipment ?? '—',
+                    ),
+                    Container(height: 1, color: instrument.hairlineBorder),
+                    _SpecLineRow(
+                      label: l10n.exerciseCatalogTierHeader,
+                      value: _catalogTierLabel(l10n, resolved),
                     ),
                     Container(height: 1, color: instrument.hairlineBorder),
                     _SpecLineRow(
                       label: l10n.movementTypeHeader,
-                      value: current.movementType ?? '—',
+                      value: resolved.movementType ?? '—',
                     ),
                     Container(height: 1, color: instrument.hairlineBorder),
                     _SpecLineRow(
                       label: l10n.regionHeader,
-                      value: current.region ?? '—',
+                      value: resolved.region ?? '—',
                     ),
                     Container(height: 1, color: instrument.hairlineBorder),
                     Padding(
@@ -295,14 +304,14 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                         children: [
                           _MetaTagsStrip(
                             label: l10n.targetMusclesHeader,
-                            values: current.targetMuscles ?? const <String>[],
+                            values: resolved.targetMuscles ?? const <String>[],
                             accentColor: instrument.workingAura,
                           ),
                           const SizedBox(height: 12),
                           _MetaTagsStrip(
                             label: l10n.synergistMusclesHeader,
                             values:
-                                current.synergistMuscles ?? const <String>[],
+                                resolved.synergistMuscles ?? const <String>[],
                             accentColor: instrument.deloadAura,
                           ),
                         ],
@@ -311,12 +320,52 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   ],
                 ),
               ),
+              if (instructions != null || steps.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _InstructionsModule(
+                  instructions: instructions,
+                  steps: steps,
+                ),
+              ],
               if (parent != null) ...[
                 const SizedBox(height: 14),
                 _RelatedExercisesModule(
                   eyebrow: l10n.parentExerciseEyebrow,
                   title: l10n.baseMovementTitle,
                   items: [parent],
+                ),
+              ] else if (isLoadingParent) ...[
+                const SizedBox(height: 14),
+                InstrumentSurface(
+                  tier: GlassTier.card,
+                  enableTilt: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: instrument.workingAura,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.exerciseDetailLoadingParent,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
               if (variants.isNotEmpty) ...[
@@ -352,6 +401,103 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   }
 }
 
+class _InstructionsModule extends StatelessWidget {
+  final String? instructions;
+  final List<String> steps;
+
+  const _InstructionsModule({
+    required this.instructions,
+    required this.steps,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final instrument = InstrumentTheme.of(context);
+
+    return InstrumentSurface(
+      tier: GlassTier.card,
+      enableTilt: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.exerciseDetailInstructionsEyebrow,
+                  style: InstrumentTheme.microLabel(context),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.exerciseDetailInstructionsTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (instructions != null) ...[
+            Container(height: 1, color: instrument.hairlineBorder),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(instructions!, style: theme.textTheme.bodyMedium),
+            ),
+          ],
+          if (steps.isNotEmpty) ...[
+            Container(height: 1, color: instrument.hairlineBorder),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.exerciseDetailStepsTitle,
+                    style: InstrumentTheme.microLabel(context),
+                  ),
+                  const SizedBox(height: 10),
+                  for (int i = 0; i < steps.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 24),
+                          child: Text(
+                            '${i + 1}.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: instrument.workingAura,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            steps[i],
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _RelatedExercisesModule extends StatelessWidget {
   final String eyebrow;
   final String title;
@@ -368,6 +514,8 @@ class _RelatedExercisesModule extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
 
     return InstrumentSurface(
       tier: GlassTier.card,
@@ -432,14 +580,14 @@ class _RelatedExercisesModule extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              items[i].name,
+                              items[i].localizedName(locale),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${items[i].muscleGroup ?? AppLocalizations.of(context).noMuscleGroup} · ${items[i].equipment ?? AppLocalizations.of(context).noEquipment}',
+                              '${items[i].muscleGroup ?? l10n.noMuscleGroup} · ${items[i].displayEquipment ?? l10n.noEquipment}',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -459,98 +607,6 @@ class _RelatedExercisesModule extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _ExerciseImage extends StatelessWidget {
-  final String imagePathOrUrl;
-
-  const _ExerciseImage({required this.imagePathOrUrl});
-
-  String _toAbsoluteUrl(String pathOrUrl) {
-    final trimmed = pathOrUrl.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-
-    if (trimmed.startsWith('api/')) {
-      return ApiConfig.buildFullUrl(trimmed);
-    }
-
-    if (trimmed.startsWith('/')) {
-      final endpoint = ApiConfig.buildEndpoint(trimmed);
-      return ApiConfig.buildFullUrl(endpoint);
-    }
-
-    return ApiConfig.buildFullUrl(trimmed);
-  }
-
-  Future<String?> _getIdToken() async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return null;
-      return await user.getIdToken();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final url = _toAbsoluteUrl(imagePathOrUrl);
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        color: isDark
-            ? InstrumentPalette.obsidianSlotHigh
-            : theme.colorScheme.surfaceContainerHigh,
-        child: FutureBuilder<String?>(
-          future: _getIdToken(),
-          builder: (context, snapshot) {
-            final token = snapshot.data;
-            final headers = (token == null || token.isEmpty)
-                ? null
-                : <String, String>{'Authorization': 'Bearer $token'};
-
-            return Image.network(
-              url,
-              headers: headers,
-              fit: BoxFit.cover,
-              height: 220,
-              width: double.infinity,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                                loadingProgress.expectedTotalBytes!
-                          : null,
-                    ),
-                  ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: Text(
-                      AppLocalizations.of(context).exerciseDetailFailedLoadImage,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
       ),
     );
   }
@@ -577,7 +633,7 @@ class _SpecLineRow extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -641,7 +697,7 @@ class _MetaTagsStrip extends StatelessWidget {
                   item,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: accentColor,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

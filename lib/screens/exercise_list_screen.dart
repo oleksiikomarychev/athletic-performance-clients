@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
@@ -11,6 +13,7 @@ import 'package:workout_app/src/widgets/snack_utils.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
+import 'package:workout_app/widgets/exercise_media_viewer.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_refresh_indicator.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
@@ -28,11 +31,14 @@ class ExerciseListScreen extends ConsumerStatefulWidget {
 
 class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _equipmentController = TextEditingController();
 
+  Timer? _searchDebounce;
   List<String> _muscleGroups = [];
   String? _selectedMuscleGroup;
+  bool _includeAllTiers = false;
   bool _loadingMuscles = false;
   bool _musclesOfflineFallback = false;
   DateTime? _musclesSavedAt;
@@ -47,20 +53,64 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _loadMuscleGroups();
-        ref.read(paginatedExercisesProvider.notifier).refresh();
+        ref.read(paginatedExercisesProvider.notifier).refresh(
+          filter: _buildFilter(),
+        );
       }
     });
+  }
+
+  ExerciseCatalogFilter _buildFilter() {
+    final trimmed = _searchController.text.trim();
+    return ExerciseCatalogFilter(
+      search: trimmed.isEmpty ? null : trimmed,
+      muscleGroups: _selectedMuscleGroup != null
+          ? [_selectedMuscleGroup!]
+          : null,
+      includeAllTiers: _includeAllTiers,
+    );
+  }
+
+  List<String> _buildMusclePills() {
+    return [
+      'Cardio',
+      ..._muscleGroups.where((g) => g.toLowerCase() != 'cardio'),
+    ];
+  }
+
+  void _onSearchChanged(String _) {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      ref.read(paginatedExercisesProvider.notifier).refresh(
+        filter: _buildFilter(),
+      );
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {});
+    ref.read(paginatedExercisesProvider.notifier).refresh(
+      filter: _buildFilter(),
+    );
+  }
+
+  void _onTierScopeChanged(bool includeAll) {
+    if (_includeAllTiers == includeAll) return;
+    setState(() => _includeAllTiers = includeAll);
+    ref.read(paginatedExercisesProvider.notifier).refresh(
+      filter: _buildFilter(),
+    );
   }
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
-      ref.read(paginatedExercisesProvider.notifier).loadMore(
-        muscleGroups: _selectedMuscleGroup != null
-            ? [_selectedMuscleGroup!]
-            : null,
-      );
+      ref.read(paginatedExercisesProvider.notifier).loadMore();
     }
   }
 
@@ -76,6 +126,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         setState(() {
           _muscleGroups = groups.cast<String>();
           if (_selectedMuscleGroup != null &&
+              _selectedMuscleGroup!.toLowerCase() != 'cardio' &&
               !_muscleGroups.contains(_selectedMuscleGroup)) {
             _selectedMuscleGroup = null;
           }
@@ -110,9 +161,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     try {
       final futures = <Future<void>>[
         ref.read(paginatedExercisesProvider.notifier).refresh(
-          muscleGroups: _selectedMuscleGroup != null
-              ? [_selectedMuscleGroup!]
-              : null,
+          filter: _buildFilter(),
         ),
       ];
       if (_muscleGroups.isEmpty || _musclesOfflineFallback) {
@@ -127,16 +176,19 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   }
 
   void _onMuscleGroupChanged(String? group) {
+    if (_selectedMuscleGroup == group) return;
     setState(() => _selectedMuscleGroup = group);
     ref.read(paginatedExercisesProvider.notifier).refresh(
-      muscleGroups: group != null ? [group] : null,
+      filter: _buildFilter(),
     );
   }
 
   Future<void> _showAddExerciseDialog() async {
     final l10n = AppLocalizations.of(context);
     _clearForm();
-    String? dialogGroup = _selectedMuscleGroup;
+    String? dialogGroup = _muscleGroups.contains(_selectedMuscleGroup)
+        ? _selectedMuscleGroup
+        : null;
 
     final submitted = await showInstrumentDialog<bool>(
       context: context,
@@ -246,13 +298,14 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
       );
       await exerciseService.createExerciseDefinition(exercise);
       if (!mounted) return;
-      if (selectedGroup != null && selectedGroup != _selectedMuscleGroup) {
-        setState(() => _selectedMuscleGroup = selectedGroup);
-      }
+      setState(() {
+        if (selectedGroup != null && selectedGroup != _selectedMuscleGroup) {
+          _selectedMuscleGroup = selectedGroup;
+        }
+        _includeAllTiers = true;
+      });
       ref.read(paginatedExercisesProvider.notifier).refresh(
-        muscleGroups: _selectedMuscleGroup != null
-            ? [_selectedMuscleGroup!]
-            : null,
+        filter: _buildFilter(),
       );
     } catch (e) {
       if (mounted) {
@@ -298,9 +351,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         if (!mounted) return;
         InstrumentHaptics.instance.itemDeleted();
         ref.read(paginatedExercisesProvider.notifier).refresh(
-          muscleGroups: _selectedMuscleGroup != null
-              ? [_selectedMuscleGroup!]
-              : null,
+          filter: _buildFilter(),
         );
       } catch (e) {
         if (mounted) {
@@ -316,7 +367,9 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _scrollController.dispose();
+    _searchController.dispose();
     _nameController.dispose();
     _equipmentController.dispose();
     super.dispose();
@@ -326,6 +379,10 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final exercisesState = ref.watch(paginatedExercisesProvider);
+    final hasSearchText = _searchController.text.trim().isNotEmpty;
+    final showAllTiersHint =
+        hasSearchText || exercisesState.activeFilter.hasSearch;
+    final musclePills = _buildMusclePills();
 
     return AssistantChatHost(
       contextBuilder: () async => {
@@ -333,9 +390,13 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
         'entities': {
           'selected_muscle_group': _selectedMuscleGroup,
           'exercises_count': exercisesState.exercises.length,
+          'include_all_tiers': _includeAllTiers,
+          'has_search': exercisesState.activeFilter.hasSearch,
         },
       },
       builder: (context, openChat) {
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
         final topInset = AmbientScaffoldShell.topContentInset(context);
         final bottomInset = AmbientScaffoldShell.bottomContentInset(context);
 
@@ -364,25 +425,79 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                 bottomInset + 28,
               ),
               children: [
-                if (_muscleGroups.isNotEmpty) ...[
-                  CanvasPillStrip(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    items: [
-                      CanvasPillItem(
-                        label: l10n.allLabel,
-                        selected: _selectedMuscleGroup == null,
-                        onTap: () => _onMuscleGroupChanged(null),
-                      ),
-                      for (final group in _muscleGroups)
-                        CanvasPillItem(
-                          label: group,
-                          selected: _selectedMuscleGroup == group,
-                          onTap: () => _onMuscleGroupChanged(group),
-                        ),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _onSearchChanged,
+                    textInputAction: TextInputAction.search,
+                    decoration: InstrumentTheme.inputDecoration(
+                      context,
+                      labelText: l10n.exerciseSearchLabel,
+                      hintText: l10n.exerciseListSearchHint,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              child: IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                tooltip: l10n.exerciseSearchClearTooltip,
+                                onPressed: _clearSearch,
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                ],
+                ),
+                if (showAllTiersHint)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    child: Text(
+                      l10n.exerciseSearchAllTiersHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                CanvasPillStrip(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  items: [
+                    CanvasPillItem(
+                      label: l10n.exerciseScopeCore,
+                      selected: !_includeAllTiers,
+                      onTap: () => _onTierScopeChanged(false),
+                    ),
+                    CanvasPillItem(
+                      label: l10n.exerciseScopeAll,
+                      selected: _includeAllTiers,
+                      onTap: () => _onTierScopeChanged(true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                CanvasPillStrip(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  items: [
+                    CanvasPillItem(
+                      label: l10n.allLabel,
+                      selected: _selectedMuscleGroup == null,
+                      onTap: () => _onMuscleGroupChanged(null),
+                    ),
+                    for (final group in musclePills)
+                      CanvasPillItem(
+                        label: group.toLowerCase() == 'cardio'
+                            ? l10n.exerciseMuscleCardio
+                            : group,
+                        selected: _selectedMuscleGroup == group,
+                        onTap: () => _onMuscleGroupChanged(group),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 if (exercisesState.isOfflineFallback || _musclesOfflineFallback)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -440,6 +555,21 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
+    final countText = displayedExercises.length.toString();
+    final hasSearch = state.activeFilter.hasSearch;
+    final eyebrowBase = hasSearch
+        ? l10n.exerciseSelectionDirectorySearchCount(countText)
+        : _includeAllTiers
+            ? l10n.exerciseSelectionDirectoryAllCount(countText)
+            : l10n.exerciseSelectionDirectoryCoreCount(countText);
+    final selectedMuscleLabel = _selectedMuscleGroup == null
+        ? null
+        : (_selectedMuscleGroup!.toLowerCase() == 'cardio'
+              ? l10n.exerciseMuscleCardio
+              : _selectedMuscleGroup!);
+    final eyebrowText = selectedMuscleLabel != null
+        ? '$eyebrowBase · $selectedMuscleLabel'
+        : eyebrowBase;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -452,33 +582,25 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _selectedMuscleGroup != null
-                                ? 'FILTER · ${_selectedMuscleGroup!.toUpperCase()}'
-                                : 'EXERCISE CATALOG · ${displayedExercises.length}',
-                            style: InstrumentTheme.microLabel(
-                              context,
-                              color: instrument.workingAura,
-                            ).copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.exerciseListTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                    Text(
+                      eyebrowText,
+                      style: InstrumentTheme.microLabel(
+                        context,
+                        color: instrument.workingAura,
+                      ).copyWith(
+                        fontFeatures: const [
+                          FontFeature.tabularFigures(),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.exerciseListTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -552,12 +674,15 @@ class _ExerciseCatalogRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final instrument = InstrumentTheme.of(context);
+    final locale = Localizations.localeOf(context);
+    final displayName = exercise.localizedName(locale);
+    final equipment = exercise.displayEquipment;
 
     final metaParts = <String>[
       if (exercise.muscleGroup != null && exercise.muscleGroup!.isNotEmpty)
         l10n.exerciseListMuscleGroupPrefix(exercise.muscleGroup!),
-      if (exercise.equipment != null && exercise.equipment!.isNotEmpty)
-        l10n.exerciseListEquipmentPrefix(exercise.equipment!),
+      if (equipment != null && equipment.isNotEmpty)
+        l10n.exerciseListEquipmentPrefix(equipment),
     ];
 
     return InkWell(
@@ -568,12 +693,14 @@ class _ExerciseCatalogRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
           child: Row(
             children: [
+              ExerciseMediaThumb(imageUrl: exercise.imageUrl),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      exercise.name,
+                      displayName,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),

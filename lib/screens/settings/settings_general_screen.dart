@@ -848,7 +848,7 @@ class _ProfileOfflineNotice extends StatelessWidget {
               l10n.settingsProfileOfflineInline,
               style: theme.textTheme.titleSmall?.copyWith(
                 color: scheme.onSurface,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
               softWrap: true,
             ),
@@ -1010,7 +1010,7 @@ class _GeneralNavRow extends StatelessWidget {
                     Text(
                       title,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: enabled
                             ? primaryColor
                             : primaryColor.withValues(alpha: 0.45),
@@ -1077,7 +1077,7 @@ class _GeneralToggleRow extends StatelessWidget {
                 child: Text(
                   title,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: enabled
                         ? scheme.onSurface
                         : scheme.onSurface.withValues(alpha: 0.45),
@@ -1135,7 +1135,7 @@ class _SheetOptionRow extends StatelessWidget {
                     Text(
                       label,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                         color: selected
                             ? instrument.workingAura
                             : scheme.onSurface,

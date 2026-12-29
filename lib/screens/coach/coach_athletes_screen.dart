@@ -677,13 +677,13 @@ class _RpeMiniChart extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 34,
+                    reservedSize: 38,
                     interval: 25,
                     getTitlesWidget: (value, meta) => Text(
                       '${value.toInt()}%',
                       style: InstrumentTheme.tabular(
                         TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
@@ -699,12 +699,12 @@ class _RpeMiniChart extends StatelessWidget {
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 22,
+                    reservedSize: 24,
                     getTitlesWidget: (value, meta) => Text(
                       value.toInt().toString(),
                       style: InstrumentTheme.tabular(
                         TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),

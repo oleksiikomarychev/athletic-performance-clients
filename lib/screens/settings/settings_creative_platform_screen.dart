@@ -474,7 +474,7 @@ class _CreativeNavRow extends StatelessWidget {
                     Text(
                       title,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -536,7 +536,7 @@ class _CreativeToggleRow extends StatelessWidget {
                     Text(
                       title,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -721,7 +721,7 @@ class _SignalChannelRow extends StatelessWidget {
                 clamped.toStringAsFixed(2),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -795,7 +795,7 @@ class _SheetOptionRow extends StatelessWidget {
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: selected
                             ? FontWeight.w700
-                            : FontWeight.w600,
+                            : FontWeight.w500,
                         color: selected
                             ? instrument.workingAura
                             : scheme.onSurface,

@@ -10,6 +10,7 @@ import 'package:workout_app/models/workout_session.dart';
 import 'package:workout_app/providers/providers.dart';
 import 'package:workout_app/screens/session_log_screen.dart';
 import 'package:workout_app/services/api_client.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/empty_state.dart';
 import 'package:workout_app/widgets/error_message.dart';
@@ -140,7 +141,7 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
       },
       builder: (context, openChat) {
         final l10n = AppLocalizations.of(context);
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: l10n.sessionHistoryTitle,
             onTitleTap: openChat,
@@ -149,7 +150,12 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
           body: Column(
             children: [
               Padding(
-                padding: EdgeInsets.all(dimensions.pagePadding),
+                padding: EdgeInsets.fromLTRB(
+                  dimensions.pagePadding,
+                  AmbientScaffoldShell.topContentInset(context),
+                  dimensions.pagePadding,
+                  dimensions.pagePadding,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -259,7 +265,8 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                                       dimensions.pagePadding,
                                       0,
                                       dimensions.pagePadding,
-                                      dimensions.pagePadding,
+                                      MediaQuery.paddingOf(context).bottom +
+                                          dimensions.pagePadding,
                                     ),
                                     itemCount: sessions.length,
                                     separatorBuilder: (_, __) =>

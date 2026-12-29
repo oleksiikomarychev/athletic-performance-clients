@@ -124,6 +124,7 @@ class _ReviewFormDialogState extends State<ReviewFormDialog> {
   }
 
   Future<void> _handleSubmit() async {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _isSubmitting = true;
     });
@@ -139,13 +140,13 @@ class _ReviewFormDialogState extends State<ReviewFormDialog> {
       if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).reviewSubmittedSuccess)),
+          SnackBar(content: Text(l10n.reviewSubmittedSuccess)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to submit review: $e')),
+          SnackBar(content: Text(l10n.reviewSubmitFailed(e.toString()))),
         );
       }
     } finally {

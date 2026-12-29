@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_app/config/constants/theme_constants.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/models/macro.dart';
@@ -428,7 +429,7 @@ class _MacroEditorScreenState extends ConsumerState<MacroEditorScreen> {
                           readOnly: !_editRawJson,
                           maxLines: 14,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
+                            fontFamily: AppTypography.bodyFontFamily,
                             color: _editRawJson
                                 ? scheme.onSurface
                                 : scheme.onSurfaceVariant,

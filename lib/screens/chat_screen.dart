@@ -6,6 +6,7 @@ import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/screens/subscriptions/paywall_screen.dart';
 import 'package:workout_app/services/instrument_haptics.dart';
 import 'package:workout_app/services/subscriptions_service.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/primary_app_bar.dart';
 import 'package:workout_app/widgets/assistant_chat_host.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
@@ -227,14 +228,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return AssistantChatHost(
       builder: (context, openChat) {
-        return Scaffold(
+        return AmbientScaffoldShell(
           appBar: PrimaryAppBar(
             title: AppLocalizations.of(context).chatAssistantTitle,
             onTitleTap: openChat,
           ),
           body: SafeArea(
             top: false,
-            child: content,
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: AmbientScaffoldShell.topContentInset(context, extra: 0),
+              ),
+              child: content,
+            ),
           ),
         );
       },
@@ -743,7 +749,7 @@ void _scrollToBottom() {
               title: Text(
                 command.title,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               subtitle: Text(

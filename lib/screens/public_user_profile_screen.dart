@@ -375,7 +375,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                                 child: Text(
                                   plan.name,
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),

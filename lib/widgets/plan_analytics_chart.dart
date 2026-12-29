@@ -171,10 +171,10 @@ class PlanAnalyticsChart extends StatelessWidget {
 
     final axisStyle = InstrumentTheme.tabular(
       theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10,
+            fontSize: 11,
             color: scheme.onSurfaceVariant,
           ) ??
-          TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
 
     return RepaintBoundary(
@@ -188,6 +188,7 @@ class PlanAnalyticsChart extends StatelessWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
+                reservedSize: 24,
                 interval: 1,
                 getTitlesWidget: (value, meta) {
                   final idx = value.toInt();
@@ -213,7 +214,7 @@ class PlanAnalyticsChart extends StatelessWidget {
               sideTitles: SideTitles(
                 showTitles: !bleedMode,
                 interval: yInterval,
-                reservedSize: bleedMode ? 0 : 44,
+                reservedSize: bleedMode ? 0 : 48,
                 getTitlesWidget: bleedMode
                     ? (_, _) => const SizedBox.shrink()
                     : (value, meta) => SideTitleWidget(
@@ -245,7 +246,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                     InstrumentTheme.tabular(
                       TextStyle(
                         color: scheme.onInverseSurface,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
                       ),
                     ),
@@ -331,10 +332,10 @@ class PlanAnalyticsChart extends StatelessWidget {
 
     final axisStyle = InstrumentTheme.tabular(
       theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10,
+            fontSize: 11,
             color: scheme.onSurfaceVariant,
           ) ??
-          TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
 
     return RepaintBoundary(
@@ -347,7 +348,7 @@ class PlanAnalyticsChart extends StatelessWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: showScatterAxisTitles,
-                reservedSize: showScatterAxisTitles ? 28 : 10,
+                reservedSize: showScatterAxisTitles ? 30 : 10,
                 getTitlesWidget: (value, meta) => !showScatterAxisTitles
                     ? const SizedBox.shrink()
                     : SideTitleWidget(
@@ -359,7 +360,7 @@ class PlanAnalyticsChart extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: showScatterAxisTitles,
-                reservedSize: showScatterAxisTitles ? 40 : 10,
+                reservedSize: showScatterAxisTitles ? 44 : 10,
                 getTitlesWidget: (value, meta) => !showScatterAxisTitles
                     ? const SizedBox.shrink()
                     : SideTitleWidget(
@@ -498,10 +499,10 @@ class PlanAnalyticsChart extends StatelessWidget {
 
     final axisStyle = InstrumentTheme.tabular(
       theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10,
+            fontSize: 11,
             color: scheme.onSurfaceVariant,
           ) ??
-          TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
 
     return Column(
@@ -563,7 +564,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: bleedMode ? 22 : 24,
+                      reservedSize: bleedMode ? 24 : 26,
                       interval: 1,
                       getTitlesWidget: (value, meta) {
                         final idx = value.toInt();
@@ -584,7 +585,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: !bleedMode,
                       interval: yInterval,
-                      reservedSize: bleedMode ? 0 : 44,
+                      reservedSize: bleedMode ? 0 : 48,
                       getTitlesWidget: bleedMode
                           ? (_, _) => const SizedBox.shrink()
                           : (value, meta) => SideTitleWidget(
@@ -624,7 +625,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                           InstrumentTheme.tabular(
                             TextStyle(
                               color: scheme.onInverseSurface,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               fontSize: 12,
                             ),
                           ),
@@ -708,10 +709,10 @@ class PlanAnalyticsChart extends StatelessWidget {
 
     final axisStyle = InstrumentTheme.tabular(
       theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10,
+            fontSize: 11,
             color: scheme.onSurfaceVariant,
           ) ??
-          TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
 
     return Column(
@@ -740,7 +741,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: showScatterAxisTitles,
-                      reservedSize: showScatterAxisTitles ? 28 : 10,
+                      reservedSize: showScatterAxisTitles ? 30 : 10,
                       getTitlesWidget: (value, meta) => !showScatterAxisTitles
                           ? const SizedBox.shrink()
                           : SideTitleWidget(
@@ -755,7 +756,7 @@ class PlanAnalyticsChart extends StatelessWidget {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: showScatterAxisTitles,
-                      reservedSize: showScatterAxisTitles ? 40 : 10,
+                      reservedSize: showScatterAxisTitles ? 44 : 10,
                       getTitlesWidget: (value, meta) => !showScatterAxisTitles
                           ? const SizedBox.shrink()
                           : SideTitleWidget(

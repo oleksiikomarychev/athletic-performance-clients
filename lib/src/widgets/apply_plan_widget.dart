@@ -280,7 +280,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                       style: TextStyle(
                         color: instrument.peakEffortColor,
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -620,7 +620,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                           Text(
                             AppLocalizations.of(context).applyPlanTitle,
                             style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -675,7 +675,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                           style: InstrumentTheme.tabular(
                             theme.textTheme.bodySmall?.copyWith(
                                   color: accent,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ) ??
                                 TextStyle(color: accent, fontSize: 12),
                           ),
@@ -770,7 +770,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                             AppLocalizations.of(context).applyPlanNoExactMatchHint,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: accent,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -813,7 +813,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                                 Text(
                                   AppLocalizations.of(context).applyPlanComputeWeights,
                                   style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 Text(
@@ -942,7 +942,7 @@ class _ApplyPlanWidgetState extends State<ApplyPlanWidget> {
                       : Text(
                           AppLocalizations.of(context).applyPlanTitle,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: isDark
                                 ? const Color(0xFF04131E)
                                 : scheme.onPrimary,
@@ -986,7 +986,7 @@ class _PlanExerciseMaxRow extends StatelessWidget {
                 Text(
                   exercise.exerciseName,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),

@@ -162,10 +162,10 @@ class WorkoutExecutionHeaderBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: InstrumentTheme.tabular(
                     theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: scheme.onSurface,
                         ) ??
-                        const TextStyle(fontWeight: FontWeight.w600),
+                        const TextStyle(fontWeight: FontWeight.w500),
                   ),
                 ),
             ],
@@ -870,7 +870,7 @@ class _CapsuleCellInput extends StatelessWidget {
         ),
         if (isAutoDerived)
           Positioned(
-            top: -6,
+            top: -8,
             right: 4,
             child: IgnorePointer(
               child: Container(
@@ -886,9 +886,9 @@ class _CapsuleCellInput extends StatelessWidget {
                 child: Text(
                   'AUTO',
                   style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
                     color: instrument.derivedColor,
                     height: 1.1,
                   ),

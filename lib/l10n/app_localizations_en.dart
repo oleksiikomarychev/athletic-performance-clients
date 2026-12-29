@@ -400,7 +400,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get macroActionTargetHelp =>
-      'If target is not specified — action applies to all exercises of selected workouts.';
+      'If target is not specified, action applies to all exercises of selected workouts.';
 
   @override
   String get macroConditionGreater => 'greater >';
@@ -3047,7 +3047,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get applyPlanNoExactMatchHint =>
-      'No exact exercise match — showing all your User Maxes:';
+      'No exact exercise match. Showing all your User Maxes:';
 
   @override
   String get applyPlanWorkingWeightsHeader => 'WORKING WEIGHTS CALCULATION';
@@ -3628,7 +3628,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get macroTriggerHintReadiness =>
-      'Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts — deload mesocycle. Use holds_for for consecutive rules.';
+      'Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts: deload mesocycle. Use holds_for for consecutive rules.';
 
   @override
   String get macroTriggerHintSessionRpe =>
@@ -3688,11 +3688,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get macroCondNoteStagnates =>
-      'Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n — integer (windows), epsilon_percent — percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).';
+      'Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n: integer (windows), epsilon_percent: percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).';
 
   @override
   String get macroCondNoteDeviates =>
-      'Trend (deviation): compares latest value to n-window average.\nFormat: n — integer, value_percent — threshold %, direction — positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).';
+      'Trend (deviation): compares latest value to n-window average.\nFormat: n: integer, value_percent: threshold %, direction: positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).';
 
   @override
   String get macroActHelpAdjustWeight =>
@@ -5547,12 +5547,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String myCoachesApprovedPayBefore(String date) {
-    return 'Approved by coach — pay before $date to activate';
+    return 'Approved by coach. Pay before $date to activate';
   }
 
   @override
   String get myCoachesApprovedCompletePayment =>
-      'Approved by coach — complete payment to activate';
+      'Approved by coach. Complete payment to activate';
 
   @override
   String get myCoachesSubscriptionLoading => 'Subscription: loading...';
@@ -6192,4 +6192,190 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsProfileOfflineInline => 'Profile unavailable offline';
+
+  @override
+  String get exerciseScopeCore => 'Core';
+
+  @override
+  String get exerciseScopeAll => 'All';
+
+  @override
+  String get exerciseMuscleCardio => 'Cardio';
+
+  @override
+  String get exerciseSearchAllTiersHint => 'Searching entire catalog';
+
+  @override
+  String get exerciseSearchClearTooltip => 'Clear search';
+
+  @override
+  String get exerciseCatalogTierHeader => 'Catalog tier';
+
+  @override
+  String get exerciseTierCore => 'Core';
+
+  @override
+  String get exerciseTierExtended => 'Extended';
+
+  @override
+  String get exerciseTierCustom => 'Custom';
+
+  @override
+  String get exerciseDetailInstructionsEyebrow => 'TECHNIQUE';
+
+  @override
+  String get exerciseDetailInstructionsTitle => 'Instructions';
+
+  @override
+  String get exerciseDetailStepsTitle => 'Step-by-step';
+
+  @override
+  String get exerciseMediaShowAnimation => 'Play GIF';
+
+  @override
+  String get exerciseMediaShowPreview => 'Show preview';
+
+  @override
+  String get exerciseMediaFailedLoad => 'Failed to load media';
+
+  @override
+  String get exerciseDetailLoadingParent => 'Loading base movement...';
+
+  @override
+  String get exerciseListSearchHint => 'Search exercises, muscles, aliases';
+
+  @override
+  String exerciseSelectionDirectoryCoreCount(String count) {
+    return 'CORE · $count';
+  }
+
+  @override
+  String exerciseSelectionDirectoryAllCount(String count) {
+    return 'ALL · $count';
+  }
+
+  @override
+  String exerciseSelectionDirectorySearchCount(String count) {
+    return 'RESULTS · $count';
+  }
+
+  @override
+  String get heroNoUpcomingWorkouts => 'No upcoming workouts';
+
+  @override
+  String get heroStatusCancelled => 'Cancelled';
+
+  @override
+  String get heroStatusNextInPlan => 'Next in plan';
+
+  @override
+  String get heroDateReady => 'Ready';
+
+  @override
+  String get heroDateToday => 'Today';
+
+  @override
+  String bannerPageSemantics(int current, int total) {
+    return 'Banner $current of $total';
+  }
+
+  @override
+  String get legalManageProfileDeleteAccount =>
+      'Manage profile & account deletion (Settings → General)';
+
+  @override
+  String get paywallUpgradeTitle => 'Upgrade Plan';
+
+  @override
+  String get paywallCoachAiBadge => 'Coach & AI';
+
+  @override
+  String get paywallPersonalAiBadge => 'Personal AI';
+
+  @override
+  String get paywallCoachProSubtitle =>
+      'Unlimited active athletes + full personal & coach AI tools';
+
+  @override
+  String get paywallAiSubscribeSubtitle =>
+      'Full personal AI chat, training plan generation, mass-edit & avatars';
+
+  @override
+  String get paywallCoachProBenefitAthletes =>
+      'Unlimited active athletes in CRM (beyond 3 free slots)';
+
+  @override
+  String get paywallCoachProBenefitAssistant =>
+      'Full Coach AI portfolio & athlete plan assistant';
+
+  @override
+  String get paywallCoachProBenefitIncludesAi =>
+      'Includes all AISubscribe personal AI features';
+
+  @override
+  String get paywallCoachProBenefitCommission =>
+      '0% platform commission on your coaching sessions';
+
+  @override
+  String get paywallAiBenefitChat =>
+      'Expanded monthly AI coach chat & tool assistant';
+
+  @override
+  String get paywallAiBenefitPlanGen =>
+      'AI training plan generation & rationale';
+
+  @override
+  String get paywallAiBenefitMassEdit =>
+      'AI mass-edit & smart schedule adjustments';
+
+  @override
+  String get paywallAiBenefitAvatars => 'AI avatar generation';
+
+  @override
+  String paywallContinueWith(String plan) {
+    return 'Continue with $plan';
+  }
+
+  @override
+  String get paywallRestorePurchases => 'Restore Purchases';
+
+  @override
+  String get paywallAutoRenewDisclaimer =>
+      'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current billing period in your App Store or Google Play account settings.';
+
+  @override
+  String get paywallNotConfigured =>
+      'In-app purchases are not configured in this build yet. Connect App Store / Google Play RevenueCat keys to enable checkout.';
+
+  @override
+  String get paywallPurchaseNotCompleted => 'Purchase was not completed.';
+
+  @override
+  String paywallPurchaseFailed(String error) {
+    return 'Could not complete purchase: $error';
+  }
+
+  @override
+  String get paywallRestoreNotFound =>
+      'No active subscription found to restore.';
+
+  @override
+  String paywallRestoreFailed(String error) {
+    return 'Restore failed: $error';
+  }
+
+  @override
+  String get navCoaches => 'Coaches';
+
+  @override
+  String get athleteDetailUpgradeCoachPro => 'Upgrade to CoachPro';
+
+  @override
+  String get athleteDetailRenewCoachProReason =>
+      'Renew CoachPro to unlock all active athletes beyond the 3 free slots.';
+
+  @override
+  String reviewSubmitFailed(String error) {
+    return 'Failed to submit review: $error';
+  }
 }

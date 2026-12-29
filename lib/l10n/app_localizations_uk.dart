@@ -403,7 +403,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroActionTargetHelp =>
-      'Якщо ціль не вказана — дія застосовується до всіх вправ вибраних тренувань.';
+      'Якщо ціль не вказана, дія застосовується до всіх вправ вибраних тренувань.';
 
   @override
   String get macroConditionGreater => 'більше >';
@@ -3066,7 +3066,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get applyPlanNoExactMatchHint =>
-      'Точного збігу вправ немає — показано всі ваші User Max:';
+      'Точного збігу вправ немає. Показано всі ваші User Max:';
 
   @override
   String get applyPlanWorkingWeightsHeader => 'РОЗРАХУНОК РОБОЧИХ ВАГ';
@@ -3647,7 +3647,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroTriggerHintReadiness =>
-      'Числова оцінка готовності (1–10). За замовчуванням null; заповнюється після тренування. Кейс: < 6 тримається 5 тренувань поспіль — делоад мезоцикл. Для правил поспіль використовуйте holds_for.';
+      'Числова оцінка готовності (1–10). За замовчуванням null; заповнюється після тренування. Кейс: < 6 тримається 5 тренувань поспіль: делоад мезоцикл. Для правил поспіль використовуйте holds_for.';
 
   @override
   String get macroTriggerHintSessionRpe =>
@@ -3667,7 +3667,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroTriggerHintRpeDelta =>
-      'ΔRPE = факт − план (може бути відʼємним). Для тренувань поспіль — holds_for, для підходів поспіль — holds_for_sets.';
+      'ΔRPE = факт − план (може бути відʼємним). Для тренувань поспіль: holds_for, для підходів поспіль: holds_for_sets.';
 
   @override
   String get macroTriggerHintRepsDelta =>
@@ -3695,7 +3695,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroCondHelpDeviates =>
-      'Відхилення від середнього за n вікон. value_percent — поріг у %, direction — напрямок (опціонально).';
+      'Відхилення від середнього за n вікон. value_percent: поріг у %, direction: напрямок (опціонально).';
 
   @override
   String get macroCondHelpHoldsWorkouts =>
@@ -3707,19 +3707,19 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroCondNoteStagnates =>
-      'Тренд (стагнація): беруться останні n значень метрики та порівнюється ширина діапазону з epsilon_percent (%).\nФормат: n — ціле (вікна), epsilon_percent — число у відсотках.\nПриклад: n=5, epsilon_percent=1.0 (зміна ≤ 1% за 5 вікон).';
+      'Тренд (стагнація): беруться останні n значень метрики та порівнюється ширина діапазону з epsilon_percent (%).\nФормат: n: ціле (вікна), epsilon_percent: число у відсотках.\nПриклад: n=5, epsilon_percent=1.0 (зміна ≤ 1% за 5 вікон).';
 
   @override
   String get macroCondNoteDeviates =>
-      'Тренд (відхилення): порівнюється останнє значення із середнім за n вікон.\nФормат: n — ціле, value_percent — поріг у %, direction — positive/negative (опціонально).\nПриклад: n=5, value_percent=3, direction=\"negative\" (падіння ≥ 3%).';
+      'Тренд (відхилення): порівнюється останнє значення із середнім за n вікон.\nФормат: n: ціле, value_percent: поріг у %, direction: positive/negative (опціонально).\nПриклад: n=5, value_percent=3, direction=\"negative\" (падіння ≥ 3%).';
 
   @override
   String get macroActHelpAdjustWeight =>
-      'Змінює вагу та/або інтенсивність на заданий %: позитивне — збільшити, негативне — зменшити. Приклад: -2.5 знизить вагу на 2.5%.';
+      'Змінює вагу та/або інтенсивність на заданий %: позитивне збільшує, негативне зменшує. Приклад: -2.5 знизить вагу на 2.5%.';
 
   @override
   String get macroActHelpAdjustReps =>
-      'Змінює кількість повторень на ±N: позитивне — додати повтор(и), негативне — прибрати.';
+      'Змінює кількість повторень на ±N: позитивне додає повтор(и), негативне прибирає.';
 
   @override
   String get macroActHelpAdjustWeightRpe =>
@@ -3731,7 +3731,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get macroActHelpAdjustSets =>
-      'Додає або видаляє підходи: позитивне — додати (клонується останній сет), негативне — видалити з кінця.';
+      'Додає або видаляє підходи: позитивне додає (клонується останній сет), негативне видаляє з кінця.';
 
   @override
   String get macroActHelpInjectTemplate =>
@@ -5573,12 +5573,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String myCoachesApprovedPayBefore(String date) {
-    return 'Схвалено тренером — оплатіть до $date, щоб активувати';
+    return 'Схвалено тренером. Оплатіть до $date, щоб активувати';
   }
 
   @override
   String get myCoachesApprovedCompletePayment =>
-      'Схвалено тренером — завершіть оплату для активації';
+      'Схвалено тренером. Завершіть оплату для активації';
 
   @override
   String get myCoachesSubscriptionLoading => 'Підписка: завантаження...';
@@ -6221,4 +6221,190 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsProfileOfflineInline => 'Профіль недоступний офлайн';
+
+  @override
+  String get exerciseScopeCore => 'Основні';
+
+  @override
+  String get exerciseScopeAll => 'Усі';
+
+  @override
+  String get exerciseMuscleCardio => 'Кардіо';
+
+  @override
+  String get exerciseSearchAllTiersHint => 'Пошук по всьому каталогу';
+
+  @override
+  String get exerciseSearchClearTooltip => 'Очистити пошук';
+
+  @override
+  String get exerciseCatalogTierHeader => 'Рівень каталогу';
+
+  @override
+  String get exerciseTierCore => 'Основне';
+
+  @override
+  String get exerciseTierExtended => 'Розширене';
+
+  @override
+  String get exerciseTierCustom => 'Власне';
+
+  @override
+  String get exerciseDetailInstructionsEyebrow => 'ТЕХНІКА';
+
+  @override
+  String get exerciseDetailInstructionsTitle => 'Інструкції';
+
+  @override
+  String get exerciseDetailStepsTitle => 'Кроки виконання';
+
+  @override
+  String get exerciseMediaShowAnimation => 'Показати GIF';
+
+  @override
+  String get exerciseMediaShowPreview => 'Показати фото';
+
+  @override
+  String get exerciseMediaFailedLoad => 'Не вдалося завантажити медіа';
+
+  @override
+  String get exerciseDetailLoadingParent => 'Завантаження базової вправи...';
+
+  @override
+  String get exerciseListSearchHint => 'Пошук вправ, м\'язів, синонімів';
+
+  @override
+  String exerciseSelectionDirectoryCoreCount(String count) {
+    return 'ОСНОВНІ · $count';
+  }
+
+  @override
+  String exerciseSelectionDirectoryAllCount(String count) {
+    return 'УСІ · $count';
+  }
+
+  @override
+  String exerciseSelectionDirectorySearchCount(String count) {
+    return 'РЕЗУЛЬТАТИ · $count';
+  }
+
+  @override
+  String get heroNoUpcomingWorkouts => 'Немає запланованих тренувань';
+
+  @override
+  String get heroStatusCancelled => 'Скасовано';
+
+  @override
+  String get heroStatusNextInPlan => 'Наступне в плані';
+
+  @override
+  String get heroDateReady => 'Готово';
+
+  @override
+  String get heroDateToday => 'Сьогодні';
+
+  @override
+  String bannerPageSemantics(int current, int total) {
+    return 'Банер $current з $total';
+  }
+
+  @override
+  String get legalManageProfileDeleteAccount =>
+      'Керування профілем і видалення акаунта (Налаштування → Загальні)';
+
+  @override
+  String get paywallUpgradeTitle => 'Оновити тариф';
+
+  @override
+  String get paywallCoachAiBadge => 'Тренер і AI';
+
+  @override
+  String get paywallPersonalAiBadge => 'Особистий AI';
+
+  @override
+  String get paywallCoachProSubtitle =>
+      'Необмежена кількість активних атлетів + повні особисті та тренерські AI-інструменти';
+
+  @override
+  String get paywallAiSubscribeSubtitle =>
+      'Повний особистий AI-чат, генерація планів, масове редагування та аватари';
+
+  @override
+  String get paywallCoachProBenefitAthletes =>
+      'Необмежена кількість активних атлетів у CRM (понад 3 безкоштовні слоти)';
+
+  @override
+  String get paywallCoachProBenefitAssistant =>
+      'Повний AI-асистент портфоліо тренера та планів атлетів';
+
+  @override
+  String get paywallCoachProBenefitIncludesAi =>
+      'Включає всі особисті AI-функції AISubscribe';
+
+  @override
+  String get paywallCoachProBenefitCommission =>
+      '0% комісія платформи за ваші коучинг-сесії';
+
+  @override
+  String get paywallAiBenefitChat =>
+      'Розширений щомісячний ліміт AI-чату та інструментів';
+
+  @override
+  String get paywallAiBenefitPlanGen =>
+      'AI-генерація тренувальних планів із поясненням';
+
+  @override
+  String get paywallAiBenefitMassEdit =>
+      'AI масове редагування та розумне коригування розкладу';
+
+  @override
+  String get paywallAiBenefitAvatars => 'AI-генерація аватарів';
+
+  @override
+  String paywallContinueWith(String plan) {
+    return 'Продовжити з $plan';
+  }
+
+  @override
+  String get paywallRestorePurchases => 'Відновити покупки';
+
+  @override
+  String get paywallAutoRenewDisclaimer =>
+      'Підписка продовжується автоматично, якщо її не скасувати щонайменше за 24 години до завершення поточного періоду в налаштуваннях App Store або Google Play.';
+
+  @override
+  String get paywallNotConfigured =>
+      'Вбудовані покупки ще не налаштовано в цій збірці. Підключіть ключі RevenueCat (App Store / Google Play), щоб увімкнути оплату.';
+
+  @override
+  String get paywallPurchaseNotCompleted => 'Покупку не завершено.';
+
+  @override
+  String paywallPurchaseFailed(String error) {
+    return 'Не вдалося завершити покупку: $error';
+  }
+
+  @override
+  String get paywallRestoreNotFound =>
+      'Активну підписку для відновлення не знайдено.';
+
+  @override
+  String paywallRestoreFailed(String error) {
+    return 'Не вдалося відновити покупки: $error';
+  }
+
+  @override
+  String get navCoaches => 'Тренери';
+
+  @override
+  String get athleteDetailUpgradeCoachPro => 'Перейти на CoachPro';
+
+  @override
+  String get athleteDetailRenewCoachProReason =>
+      'Поновіть CoachPro, щоб відкрити всіх активних атлетів понад 3 безкоштовні слоти.';
+
+  @override
+  String reviewSubmitFailed(String error) {
+    return 'Не вдалося надіслати відгук: $error';
+  }
 }

@@ -522,8 +522,8 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
     final palette = ActivityHeatmapColors.palette(context);
     final labelStyle = InstrumentTheme.tabular(
       TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
         color: scheme.onSurfaceVariant,
       ),
     );
@@ -655,7 +655,7 @@ class _ActivityDayReadout extends StatelessWidget {
               '${volume.toStringAsFixed(0)} kg',
               style: InstrumentTheme.tabular(
                 (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurface,
                 ),
               ),
@@ -694,7 +694,7 @@ class ActivityHeatmapLegend extends StatelessWidget {
         children: [
           Text(
             l10n.less,
-            style: TextStyle(fontSize: 10, color: onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: onSurfaceVariant),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -714,7 +714,7 @@ class ActivityHeatmapLegend extends StatelessWidget {
           ),
           Text(
             l10n.more,
-            style: TextStyle(fontSize: 10, color: onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: onSurfaceVariant),
           ),
         ],
       ),

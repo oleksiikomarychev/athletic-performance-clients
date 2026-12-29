@@ -45,88 +45,9 @@ class AppColors {
   static const Color darkChrome = Color(0xFF202A2D);
 }
 
-class AppGradients {
-  static const LinearGradient blue = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF0D47A1), Color(0xFF1976D2), Color(0xFF5E35B1)],
-  );
-
-}
-
 abstract final class AppTypography {
   static const String bodyFontFamily = 'e-Ukraine';
   static const String displayFontFamily = 'e-Ukraine Head';
-}
-
-class AppTextStyles {
-  static const TextStyle displayLarge = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 30,
-    fontWeight: FontWeight.bold,
-    letterSpacing: -0.5,
-  );
-
-  static const TextStyle displayMedium = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 26,
-    fontWeight: FontWeight.bold,
-    letterSpacing: -0.5,
-  );
-
-  static const TextStyle displaySmall = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 22,
-    fontWeight: FontWeight.bold,
-  );
-
-  static const TextStyle headlineMedium = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 19,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const TextStyle headlineSmall = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 17,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const TextStyle titleLarge = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const TextStyle titleMedium = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle titleSmall = TextStyle(
-    fontFamily: AppTypography.displayFontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle bodyLarge = TextStyle(
-    fontFamily: AppTypography.bodyFontFamily,
-    fontSize: 15,
-    fontWeight: FontWeight.normal,
-  );
-
-  static const TextStyle bodyMedium = TextStyle(
-    fontFamily: AppTypography.bodyFontFamily,
-    fontSize: 13,
-    fontWeight: FontWeight.normal,
-  );
-
-  static const TextStyle bodySmall = TextStyle(
-    fontFamily: AppTypography.bodyFontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.normal,
-  );
 }
 
 class AppSpacing {

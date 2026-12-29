@@ -5,6 +5,7 @@ import 'package:workout_app/config/constants/route_names.dart';
 import 'package:workout_app/config/theme/instrument_theme.dart';
 import 'package:workout_app/config/theme/responsive.dart';
 import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
 import 'package:workout_app/widgets/instrument_modal.dart';
 import 'package:workout_app/widgets/instrument_surface.dart';
@@ -80,46 +81,12 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
   String _activeLang(BuildContext context) {
     if (_selectedLanguageOverride != null) {
-      return _selectedLanguageOverride!;
+      return LegalDocumentsRepository.resolveLanguageCode(
+        Locale(_selectedLanguageOverride!),
+      );
     }
     final locale = Localizations.maybeLocaleOf(context);
     return LegalDocumentsRepository.resolveLanguageCode(locale);
-  }
-
-  String _screenTitle(String lang) {
-    switch (lang) {
-      case 'uk':
-        return 'Правова інформація';
-      default:
-        return 'Legal & Privacy';
-    }
-  }
-
-  String _placeholderBannerText(String lang) {
-    switch (lang) {
-      case 'uk':
-        return 'Режим без чутливих даних: реквізити оператора/ФОП та адресу винесено в константи LegalConfig (legal_constants.dart) і замінено безпечними плейсхолдерами.';
-      default:
-        return 'Non-sensitive mode: legal entity/operator details and address are centralized in LegalConfig (legal_constants.dart) using safe placeholders.';
-    }
-  }
-
-  String _copyTooltip(String lang) {
-    switch (lang) {
-      case 'uk':
-        return 'Скопіювати текст документа';
-      default:
-        return 'Copy document text';
-    }
-  }
-
-  String _copiedSnackText(String lang) {
-    switch (lang) {
-      case 'uk':
-        return 'Текст документа скопійовано до буфера обміну';
-      default:
-        return 'Document text copied to clipboard';
-    }
   }
 
   String _plainTextForDocument(LegalDocumentData doc) {
@@ -169,6 +136,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
   @override
   Widget build(BuildContext context) {
     final lang = _activeLang(context);
+    final l10n = lookupAppLocalizations(Locale(lang));
     final docs = LegalDocumentsRepository.getAllDocuments(lang);
     final dims = UiDimensions.of(context);
     final theme = Theme.of(context);
@@ -182,7 +150,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
     return AmbientScaffoldShell(
       appBar: PrimaryAppBar.detail(
-        title: _screenTitle(lang),
+        title: l10n.legalTitle,
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Language / Мова',
@@ -204,7 +172,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
                   lang.toUpperCase(),
                   style: InstrumentTheme.tabular(
                     (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
-                      color: Colors.white,
+                      color: instrument.chromeForegroundColor,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -213,7 +181,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
             ),
           ),
           IconButton(
-            tooltip: _copyTooltip(lang),
+            tooltip: l10n.legalCopyDocumentTooltip,
             icon: const Icon(Icons.copy_all_outlined),
             onPressed: () async {
               final currentDoc = docs[_tabController.index];
@@ -222,7 +190,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
               );
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(_copiedSnackText(lang))),
+                  SnackBar(content: Text(l10n.legalDocumentCopied)),
                 );
               }
             },
@@ -257,8 +225,7 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
                   for (final doc in docs)
                     _LegalDocumentBody(
                       document: doc,
-                      languageCode: lang,
-                      placeholderBannerText: _placeholderBannerText(lang),
+                      l10n: l10n,
                       dims: dims,
                       theme: theme,
                     ),
@@ -274,27 +241,16 @@ class _SettingsLegalScreenState extends State<SettingsLegalScreen>
 
 class _LegalDocumentBody extends StatelessWidget {
   final LegalDocumentData document;
-  final String languageCode;
-  final String placeholderBannerText;
+  final AppLocalizations l10n;
   final UiDimensions dims;
   final ThemeData theme;
 
   const _LegalDocumentBody({
     required this.document,
-    required this.languageCode,
-    required this.placeholderBannerText,
+    required this.l10n,
     required this.dims,
     required this.theme,
   });
-
-  String _privacySettingsButtonLabel() {
-    switch (languageCode) {
-      case 'uk':
-        return 'Керування профілем і видалення акаунта (Налаштування → Загальні)';
-      default:
-        return 'Manage profile & account deletion (Settings → General)';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -401,35 +357,6 @@ class _LegalDocumentBody extends StatelessWidget {
           ),
         ),
 
-        if (LegalConfig.hasPlaceholders) ...[
-          SizedBox(height: dims.rowGap + 2),
-          InstrumentSurface(
-            tier: GlassTier.card,
-            padding: EdgeInsets.all(dims.cardPadding),
-            accentColor: instrument.moderateEffortColor,
-            borderRadius: const BorderRadius.all(Radius.circular(18)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: instrument.moderateEffortColor,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    placeholderBannerText,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-
         SizedBox(height: dims.sectionGap),
 
         for (final section in document.sections) ...[
@@ -441,7 +368,7 @@ class _LegalDocumentBody extends StatelessWidget {
           SizedBox(height: dims.rowGap),
           InstrumentActionButton(
             icon: Icons.manage_accounts_outlined,
-            label: _privacySettingsButtonLabel(),
+            label: l10n.legalManageProfileDeleteAccount,
             variant: InstrumentActionVariant.secondary,
             expanded: true,
             onPressed: () {
@@ -600,7 +527,7 @@ class _LegalStructuredTable extends StatelessWidget {
                 Text(
                   rows[i].col1,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: instrument.workingAura,
                   ),
                 ),

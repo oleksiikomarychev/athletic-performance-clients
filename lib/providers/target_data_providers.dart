@@ -9,13 +9,27 @@ final exerciseServiceProvider = Provider<ExerciseService>((ref) => ExerciseServi
 // Legacy provider for backward compatibility
 final exerciseDefinitionsProvider = FutureProvider<List<ExerciseDefinition>>((ref) async {
   final svc = ref.watch(exerciseServiceProvider);
-  return svc.getExerciseDefinitionsLegacy();
+  return svc.getExerciseDefinitions(catalogTiers: const ['core'], limit: 500);
 });
 
 // New paginated exercise provider
 final paginatedExercisesProvider = StateNotifierProvider<PaginatedExercisesNotifier, PaginatedExercisesState>((ref) {
   final service = ref.watch(exerciseServiceProvider);
   return PaginatedExercisesNotifier(service);
+});
+
+// Isolated picker provider
+final exerciseSelectionProvider = StateNotifierProvider.autoDispose<
+    PaginatedExercisesNotifier, PaginatedExercisesState>((ref) {
+  final service = ref.watch(exerciseServiceProvider);
+  return PaginatedExercisesNotifier(service);
+});
+
+// Server-backed detail/parent lookup
+final exerciseDefinitionByIdProvider =
+    FutureProvider.family.autoDispose<ExerciseDefinition?, int>((ref, id) async {
+  final svc = ref.watch(exerciseServiceProvider);
+  return svc.getExerciseDefinition(id);
 });
 
 // Exercise search provider

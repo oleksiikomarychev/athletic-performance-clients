@@ -107,7 +107,7 @@
   "macroActionShiftForward": "Shift forward",
   "macroActionSkipConflict": "Skip on conflict",
   "macroActionTarget": "Target",
-  "macroActionTargetHelp": "If target is not specified — action applies to all exercises of selected workouts.",
+  "macroActionTargetHelp": "If target is not specified, action applies to all exercises of selected workouts.",
   "macroConditionGreater": "greater >",
   "macroConditionLess": "less <",
   "macroConditionEqual": "equal =",
@@ -1473,7 +1473,7 @@
   "applyPlanSelectedCount": "Selected: {count}",
   "applyPlanRecentButton": "Recent",
   "applyPlanNoMaxesHint": "No saved maxes for exercises in this plan. Add a 1RM above.",
-  "applyPlanNoExactMatchHint": "No exact exercise match — showing all your User Maxes:",
+  "applyPlanNoExactMatchHint": "No exact exercise match. Showing all your User Maxes:",
   "applyPlanWorkingWeightsHeader": "WORKING WEIGHTS CALCULATION",
   "applyPlanComputeWeights": "Compute weights",
   "applyPlanComputeWeightsSubtitle": "Auto-calculate by % of selected max",
@@ -1624,7 +1624,7 @@
   "macroTriggerHelpTrend": "Performance trend (increase/decrease) over the last N windows.",
   "macroTriggerHelpRpeDelta": "RPE deviation from plan per set (actual − planned). Used for autoregulation.",
   "macroTriggerHelpRepsDelta": "Reps deviation from plan per set (actual − planned). For under/over-performance rules.",
-  "macroTriggerHintReadiness": "Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts — deload mesocycle. Use holds_for for consecutive rules.",
+  "macroTriggerHintReadiness": "Numeric readiness score (1–10). Null by default; logged after workout. Case: < 6 for 5 consecutive workouts: deload mesocycle. Use holds_for for consecutive rules.",
   "macroTriggerHintSessionRpe": "Session RPE: number 1–10. Use holds_for for consecutive rules.",
   "macroTriggerHintReps": "Total reps (integer). Can be scoped to specific exercises below.",
   "macroTriggerHintE1rm": "Estimated 1RM (kg). Compare with a number or use trend operators in conditions.",
@@ -1639,8 +1639,8 @@
   "macroCondHelpDeviates": "Deviation from n-window average. value_percent is threshold in %, direction is optional.",
   "macroCondHelpHoldsWorkouts": "N consecutive workouts: relation (>, <, >=, <=, ==, !=, in range, out of range) holds N times in a row.",
   "macroCondHelpHoldsSets": "N consecutive sets in workout: relation applies to per-set delta (e.g. Δreps).",
-  "macroCondNoteStagnates": "Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n — integer (windows), epsilon_percent — percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).",
-  "macroCondNoteDeviates": "Trend (deviation): compares latest value to n-window average.\nFormat: n — integer, value_percent — threshold %, direction — positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).",
+  "macroCondNoteStagnates": "Trend (stagnation): compares range width of last n values against epsilon_percent (%).\nFormat: n: integer (windows), epsilon_percent: percentage.\nExample: n=5, epsilon_percent=1.0 (change ≤ 1% over 5 windows).",
+  "macroCondNoteDeviates": "Trend (deviation): compares latest value to n-window average.\nFormat: n: integer, value_percent: threshold %, direction: positive/negative (optional).\nExample: n=5, value_percent=3, direction=\"negative\" (drop ≥ 3%).",
   "macroActHelpAdjustWeight": "Changes weight and/or intensity by %: positive increases, negative decreases. Example: -2.5 lowers weight by 2.5%.",
   "macroActHelpAdjustReps": "Changes reps by ±N: positive adds rep(s), negative removes.",
   "macroActHelpAdjustWeightRpe": "Adjusts intensity/weight to target RPE (1–10) keeping current reps. Uses RPE table.",
@@ -2319,7 +2319,7 @@
       }
     }
   },
-  "myCoachesApprovedPayBefore": "Approved by coach — pay before {date} to activate",
+  "myCoachesApprovedPayBefore": "Approved by coach. Pay before {date} to activate",
   "@myCoachesApprovedPayBefore": {
     "placeholders": {
       "date": {
@@ -2327,7 +2327,7 @@
       }
     }
   },
-  "myCoachesApprovedCompletePayment": "Approved by coach — complete payment to activate",
+  "myCoachesApprovedCompletePayment": "Approved by coach. Complete payment to activate",
   "myCoachesSubscriptionLoading": "Subscription: loading...",
   "myCoachesSubscriptionError": "Subscription error: {error}",
   "@myCoachesSubscriptionError": {
@@ -2759,5 +2759,126 @@
   },
   "offlineSnapshotNoTime": "Offline snapshot",
   "offlineSnapshotRetryTooltip": "Retry",
-  "settingsProfileOfflineInline": "Profile unavailable offline"
+  "settingsProfileOfflineInline": "Profile unavailable offline",
+  "exerciseScopeCore": "Core",
+  "exerciseScopeAll": "All",
+  "exerciseMuscleCardio": "Cardio",
+  "exerciseSearchAllTiersHint": "Searching entire catalog",
+  "exerciseSearchClearTooltip": "Clear search",
+  "exerciseCatalogTierHeader": "Catalog tier",
+  "exerciseTierCore": "Core",
+  "exerciseTierExtended": "Extended",
+  "exerciseTierCustom": "Custom",
+  "exerciseDetailInstructionsEyebrow": "TECHNIQUE",
+  "exerciseDetailInstructionsTitle": "Instructions",
+  "exerciseDetailStepsTitle": "Step-by-step",
+  "exerciseMediaShowAnimation": "Play GIF",
+  "exerciseMediaShowPreview": "Show preview",
+  "exerciseMediaFailedLoad": "Failed to load media",
+  "exerciseDetailLoadingParent": "Loading base movement...",
+  "exerciseListSearchHint": "Search exercises, muscles, aliases",
+  "exerciseSelectionDirectoryCoreCount": "CORE · {count}",
+  "@exerciseSelectionDirectoryCoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectoryAllCount": "ALL · {count}",
+  "@exerciseSelectionDirectoryAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseSelectionDirectorySearchCount": "RESULTS · {count}",
+  "@exerciseSelectionDirectorySearchCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "heroNoUpcomingWorkouts": "No upcoming workouts",
+  "heroStatusCancelled": "Cancelled",
+  "heroStatusNextInPlan": "Next in plan",
+  "heroDateReady": "Ready",
+  "heroDateToday": "Today",
+  "bannerPageSemantics": "Banner {current} of {total}",
+  "@bannerPageSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "legalManageProfileDeleteAccount": "Manage profile & account deletion (Settings → General)",
+  "paywallUpgradeTitle": "Upgrade Plan",
+  "paywallCoachAiBadge": "Coach & AI",
+  "paywallPersonalAiBadge": "Personal AI",
+  "paywallCoachProSubtitle": "Unlimited active athletes + full personal & coach AI tools",
+  "paywallAiSubscribeSubtitle": "Full personal AI chat, training plan generation, mass-edit & avatars",
+  "paywallCoachProBenefitAthletes": "Unlimited active athletes in CRM (beyond 3 free slots)",
+  "paywallCoachProBenefitAssistant": "Full Coach AI portfolio & athlete plan assistant",
+  "paywallCoachProBenefitIncludesAi": "Includes all AISubscribe personal AI features",
+  "paywallCoachProBenefitCommission": "0% platform commission on your coaching sessions",
+  "paywallAiBenefitChat": "Expanded monthly AI coach chat & tool assistant",
+  "paywallAiBenefitPlanGen": "AI training plan generation & rationale",
+  "paywallAiBenefitMassEdit": "AI mass-edit & smart schedule adjustments",
+  "paywallAiBenefitAvatars": "AI avatar generation",
+  "paywallContinueWith": "Continue with {plan}",
+  "@paywallContinueWith": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallRestorePurchases": "Restore Purchases",
+  "paywallAutoRenewDisclaimer": "Subscriptions renew automatically unless canceled at least 24 hours before the end of the current billing period in your App Store or Google Play account settings.",
+  "paywallNotConfigured": "In-app purchases are not configured in this build yet. Connect App Store / Google Play RevenueCat keys to enable checkout.",
+  "paywallPurchaseNotCompleted": "Purchase was not completed.",
+  "paywallPurchaseFailed": "Could not complete purchase: {error}",
+  "@paywallPurchaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallRestoreNotFound": "No active subscription found to restore.",
+  "paywallRestoreFailed": "Restore failed: {error}",
+  "@paywallRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "navCoaches": "Coaches",
+  "@navCoaches": {
+    "description": "Sentence-case label for the Coaches navigation tab and metric cell"
+  },
+  "athleteDetailUpgradeCoachPro": "Upgrade to CoachPro",
+  "@athleteDetailUpgradeCoachPro": {
+    "description": "Button label prompting coach to upgrade to CoachPro"
+  },
+  "athleteDetailRenewCoachProReason": "Renew CoachPro to unlock all active athletes beyond the 3 free slots.",
+  "@athleteDetailRenewCoachProReason": {
+    "description": "Paywall reason shown when an athlete slot is soft-frozen"
+  },
+  "reviewSubmitFailed": "Failed to submit review: {error}",
+  "@reviewSubmitFailed": {
+    "description": "Error snackbar shown when submitting a coach review fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -778,7 +778,7 @@ class SocialFeedScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? 0.68 : 0.44,
       ),
       builder: (dialogCtx) => _PostComposerDialog(
@@ -1175,7 +1175,7 @@ class _SocialPostModule extends ConsumerWidget {
 
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? 0.68 : 0.44,
       ),
       builder: (dialogCtx) => _PostComposerDialog(

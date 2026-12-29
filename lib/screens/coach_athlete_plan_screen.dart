@@ -1197,11 +1197,14 @@ class _CoachAthletePlanScreenState
     final workoutId = workout?.id ?? instance?.workoutId;
     if (workoutId == null) return;
 
+    final locale = Localizations.localeOf(context);
+    final exerciseService = ref.read(exerciseServiceProvider);
     List<ExerciseDefinition> definitions = [];
     try {
-      definitions = await ref
-          .read(exerciseServiceProvider)
-          .getExerciseDefinitions();
+      definitions = await exerciseService.getExerciseDefinitions(
+        catalogTiers: const ['core'],
+        limit: 500,
+      );
     } catch (e) {
       if (mounted) {
         showAppSnackBar(
@@ -1213,7 +1216,17 @@ class _CoachAthletePlanScreenState
       return;
     }
 
-    definitions.sort((a, b) => a.name.compareTo(b.name));
+    final existingId = instance?.exerciseListId;
+    if (existingId != null && !definitions.any((d) => d.id == existingId)) {
+      try {
+        final fetched = await exerciseService.getExercisesByIds([existingId]);
+        definitions = [...definitions, ...fetched];
+      } catch (_) {}
+    }
+
+    definitions.sort(
+      (a, b) => a.localizedName(locale).compareTo(b.localizedName(locale)),
+    );
 
     int? selectedExerciseId =
         instance?.exerciseListId ??

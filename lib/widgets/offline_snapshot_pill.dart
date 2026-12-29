@@ -56,7 +56,7 @@ class OfflineSnapshotPill extends StatelessWidget {
     final textStyle = InstrumentTheme.tabular(
       (theme.textTheme.labelMedium ?? const TextStyle(fontSize: 12)).copyWith(
         color: scheme.onSurface.withValues(alpha: 0.90),
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     );
 

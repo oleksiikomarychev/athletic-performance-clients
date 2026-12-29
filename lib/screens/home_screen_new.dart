@@ -170,8 +170,8 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
       case HomeTab.coaches:
         return BottomNavBarItem(
           icon: Icons.people_outline_rounded,
-          label: l10n.coachesUpperLabel,
-          activeLabel: l10n.coachesUpperLabel,
+          label: l10n.navCoaches,
+          activeLabel: l10n.navCoaches,
         );
       case HomeTab.crm:
         return BottomNavBarItem(
@@ -313,7 +313,7 @@ class _HomeScreenNewState extends ConsumerState<HomeScreenNew> {
                             if (isExpanded) ...[
                               const SizedBox(width: 10),
                               Text(
-                                'Workout App',
+                                AppLocalizations.of(context).appTitle,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),

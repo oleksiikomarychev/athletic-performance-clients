@@ -376,13 +376,17 @@ class _MessagesInboxScreenState extends ConsumerState<MessagesInboxScreen> {
                                   maxLines: 1,
                                   style: InstrumentTheme.tabular(
                                     theme.textTheme.labelSmall?.copyWith(
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.w800,
+                                          color: InstrumentTheme.onAccentColor(
+                                            instrument.workingAura,
+                                          ),
+                                          fontWeight: FontWeight.w700,
                                         ) ??
-                                        const TextStyle(
-                                          color: Colors.black,
+                                        TextStyle(
+                                          color: InstrumentTheme.onAccentColor(
+                                            instrument.workingAura,
+                                          ),
                                           fontSize: 11,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                   ),
                                 ),

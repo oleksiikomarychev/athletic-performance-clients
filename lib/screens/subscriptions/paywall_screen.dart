@@ -1,10 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_app/config/constants/legal_constants.dart';
+import 'package:workout_app/config/theme/instrument_theme.dart';
+import 'package:workout_app/config/theme/responsive.dart';
+import 'package:workout_app/config/theme/ui_dimensions.dart';
+import 'package:workout_app/l10n/app_localizations.dart';
 import 'package:workout_app/screens/settings/settings_legal_screen.dart';
 import 'package:workout_app/services/service_locator.dart';
 import 'package:workout_app/services/subscriptions_service.dart';
 import 'package:workout_app/services/user_analytics_service.dart';
+import 'package:workout_app/widgets/ambient_scaffold_shell.dart';
+import 'package:workout_app/widgets/instrument_modal.dart';
+import 'package:workout_app/widgets/instrument_surface.dart';
+import 'package:workout_app/widgets/interface_maker_sheet.dart';
+import 'package:workout_app/widgets/primary_app_bar.dart';
+import 'package:workout_app/widgets/responsive_container.dart';
 
 class PaywallScreen extends ConsumerStatefulWidget {
   final PaywallTier initialTier;
@@ -45,6 +57,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   late PaywallTier _selectedTier;
   bool _busy = false;
   String? _statusMessage;
+  final Map<PaywallTier, TierOfferingPrice> _prices = {};
 
   @override
   void initState() {
@@ -55,13 +68,56 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       trigger: widget.trigger,
       properties: {
         'has_reason_message':
-            widget.reasonMessage != null && widget.reasonMessage!.trim().isNotEmpty,
+            widget.reasonMessage != null &&
+            widget.reasonMessage!.trim().isNotEmpty,
       },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_loadLocalizedPrices());
+      }
+    });
+  }
+
+  Future<void> _loadLocalizedPrices() async {
+    try {
+      final service = ref.read(subscriptionsServiceProvider);
+      if (!service.storeAdapter.isConfigured) return;
+
+      final results = await Future.wait([
+        service.getLocalizedTierPrice(PaywallTier.coachPro),
+        service.getLocalizedTierPrice(PaywallTier.aiSubscribe),
+      ]);
+      if (!mounted) return;
+      final coachPrice = results[0];
+      final aiPrice = results[1];
+      if (coachPrice == null && aiPrice == null) return;
+      setState(() {
+        if (coachPrice != null) _prices[PaywallTier.coachPro] = coachPrice;
+        if (aiPrice != null) _prices[PaywallTier.aiSubscribe] = aiPrice;
+      });
+    } catch (_) {
+      // Price lookup is best-effort; never block checkout UI when unavailable.
+    }
+  }
+
+  void _selectTier(PaywallTier next) {
+    if (next == _selectedTier) return;
+    final previous = _selectedTier;
+    setState(() {
+      _selectedTier = next;
+      _statusMessage = null;
+    });
+    UserAnalyticsService.instance.trackPaywallTierSwitched(
+      fromTier: previous.entitlementId,
+      toTier: _selectedTier.entitlementId,
+      trigger: widget.trigger,
     );
   }
 
   Future<void> _onPurchase() async {
     if (_busy) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _statusMessage = null;
@@ -81,8 +137,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         );
         if (!mounted) return;
         setState(() {
-          _statusMessage =
-              'In-app purchases are not configured in this build yet. Connect App Store / Google Play RevenueCat keys to enable checkout.';
+          _statusMessage = l10n.paywallNotConfigured;
         });
         return;
       }
@@ -96,7 +151,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         );
         if (!mounted) return;
         setState(() {
-          _statusMessage = 'Purchase was not completed.';
+          _statusMessage = l10n.paywallPurchaseNotCompleted;
         });
         return;
       }
@@ -118,7 +173,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _statusMessage = 'Could not complete purchase: $e';
+        _statusMessage = l10n.paywallPurchaseFailed(e.toString());
       });
     } finally {
       if (mounted) {
@@ -131,6 +186,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   Future<void> _onRestore() async {
     if (_busy) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _statusMessage = null;
@@ -160,7 +216,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           outcome: 'not_found',
         );
         setState(() {
-          _statusMessage = 'No active subscription found to restore.';
+          _statusMessage = l10n.paywallRestoreNotFound;
         });
       }
     } catch (e) {
@@ -172,7 +228,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _statusMessage = 'Restore failed: $e';
+        _statusMessage = l10n.paywallRestoreFailed(e.toString());
       });
     } finally {
       if (mounted) {
@@ -193,184 +249,295 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final instrument = InstrumentTheme.of(context);
+    final dims = UiDimensions.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isCoachPro = _selectedTier == PaywallTier.coachPro;
+    final tierAccent =
+        isCoachPro ? instrument.workingAura : instrument.deloadAura;
+    final hairline =
+        (isDark ? instrument.hairlineBorder : scheme.outlineVariant)
+            .withValues(alpha: isDark ? 0.85 : 0.55);
+    final localizedPrice = _prices[_selectedTier];
+    final linkColor = isDark ? instrument.workingAura : scheme.primary;
+    final legalButtonStyle = TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      foregroundColor: linkColor,
+    );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Upgrade Plan'),
+    final benefits = isCoachPro
+        ? [
+            l10n.paywallCoachProBenefitAthletes,
+            l10n.paywallCoachProBenefitAssistant,
+            l10n.paywallCoachProBenefitIncludesAi,
+            l10n.paywallCoachProBenefitCommission,
+          ]
+        : [
+            l10n.paywallAiBenefitChat,
+            l10n.paywallAiBenefitPlanGen,
+            l10n.paywallAiBenefitMassEdit,
+            l10n.paywallAiBenefitAvatars,
+          ];
+
+    return AmbientScaffoldShell(
+      appBar: PrimaryAppBar.detail(
+        title: l10n.paywallUpgradeTitle,
         leading: IconButton(
+          tooltip: l10n.tooltipClose,
           icon: const Icon(Icons.close),
+          color: instrument.chromeForegroundColor,
           onPressed: () => Navigator.of(context).pop(false),
         ),
       ),
-      body: SafeArea(
+      body: ResponsiveContainer(
+        maxWidth: Breakpoints.maxContentWidthNarrow,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.fromLTRB(
+            dims.pagePadding,
+            AmbientScaffoldShell.topContentInset(context),
+            dims.pagePadding,
+            MediaQuery.paddingOf(context).bottom + 28,
+          ),
           children: [
             if (widget.reasonMessage != null &&
                 widget.reasonMessage!.trim().isNotEmpty) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.45,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  widget.reasonMessage!,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            SegmentedButton<PaywallTier>(
-              segments: const [
-                ButtonSegment(
-                  value: PaywallTier.coachPro,
-                  label: Text('CoachPro'),
-                  icon: Icon(Icons.workspace_premium_outlined),
-                ),
-                ButtonSegment(
-                  value: PaywallTier.aiSubscribe,
-                  label: Text('AISubscribe'),
-                  icon: Icon(Icons.auto_awesome_outlined),
-                ),
-              ],
-              selected: {_selectedTier},
-              onSelectionChanged: (sel) {
-                if (sel.isNotEmpty && sel.first != _selectedTier) {
-                  final previous = _selectedTier;
-                  setState(() {
-                    _selectedTier = sel.first;
-                    _statusMessage = null;
-                  });
-                  UserAnalyticsService.instance.trackPaywallTierSwitched(
-                    fromTier: previous.entitlementId,
-                    toTier: _selectedTier.entitlementId,
-                    trigger: widget.trigger,
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 20),
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
+              InstrumentSurface(
+                tier: GlassTier.card,
+                accentColor: instrument.moderateEffortColor,
+                borderRadius: const BorderRadius.all(Radius.circular(18)),
+                padding: EdgeInsets.all(dims.cardPadding),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isCoachPro ? 'CoachPro' : 'AISubscribe',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: instrument.moderateEffortColor,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.reasonMessage!,
+                        style: theme.textTheme.bodyMedium,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      isCoachPro
-                          ? 'Unlimited active athletes + full personal & coach AI tools'
-                          : 'Full personal AI chat, training plan generation, mass-edit & avatars',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: dims.sectionGap),
+            ],
+            CanvasPillStrip(
+              padding: EdgeInsets.zero,
+              items: [
+                CanvasPillItem(
+                  label: 'CoachPro',
+                  icon: Icons.workspace_premium_outlined,
+                  selected: isCoachPro,
+                  accentColor: instrument.workingAura,
+                  onTap: () => _selectTier(PaywallTier.coachPro),
+                ),
+                CanvasPillItem(
+                  label: 'AISubscribe',
+                  icon: Icons.auto_awesome_outlined,
+                  selected: !isCoachPro,
+                  accentColor: instrument.deloadAura,
+                  onTap: () => _selectTier(PaywallTier.aiSubscribe),
+                ),
+              ],
+            ),
+            SizedBox(height: dims.sectionGap),
+            InstrumentSurface(
+              tier: GlassTier.hero,
+              accentColor: tierAccent,
+              borderRadius: const BorderRadius.all(Radius.circular(22)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(dims.cardPadding + 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InstrumentStatusPill(
+                          label: isCoachPro
+                              ? l10n.paywallCoachAiBadge
+                              : l10n.paywallPersonalAiBadge,
+                          icon: isCoachPro
+                              ? Icons.workspace_premium_outlined
+                              : Icons.auto_awesome_outlined,
+                          color: tierAccent,
+                        ),
+                        SizedBox(height: dims.rowGap + 2),
+                        Text(
+                          isCoachPro ? 'CoachPro' : 'AISubscribe',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (localizedPrice != null) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.end,
+                            spacing: 6,
+                            children: [
+                              Text(
+                                localizedPrice.priceString,
+                                style: InstrumentTheme.tabular(
+                                  (theme.textTheme.headlineMedium ??
+                                          const TextStyle())
+                                      .copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: scheme.onSurface,
+                                      ),
+                                ),
+                              ),
+                              if (localizedPrice.periodLabel != null)
+                                Text(
+                                  '/ ${localizedPrice.periodLabel}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Text(
+                          isCoachPro
+                              ? l10n.paywallCoachProSubtitle
+                              : l10n.paywallAiSubscribeSubtitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    ...(isCoachPro
-                            ? const [
-                                'Unlimited active athletes in CRM (beyond 3 free slots)',
-                                'Full Coach AI portfolio & athlete plan assistant',
-                                'Includes all AISubscribe personal AI features',
-                                '0% platform commission on your coaching sessions',
-                              ]
-                            : const [
-                                'Expanded monthly AI coach chat & tool assistant',
-                                'AI training plan generation & rationale',
-                                'AI mass-edit & smart schedule adjustments',
-                                'AI avatar generation',
-                              ])
-                        .map(
-                      (benefit) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.check_circle_outline,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(child: Text(benefit)),
-                          ],
+                  ),
+                  Container(height: 1, color: hairline),
+                  Padding(
+                    padding: EdgeInsets.all(dims.cardPadding + 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < benefits.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 20,
+                                color: tierAccent,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  benefits[i],
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: dims.sectionGap),
+            if (_statusMessage != null) ...[
+              InstrumentSurface(
+                tier: GlassTier.card,
+                enableTilt: false,
+                accentColor: scheme.error,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                padding: EdgeInsets.all(dims.cardPadding),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: scheme.error,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _statusMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.error,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (_statusMessage != null) ...[
-              Text(
-                _statusMessage!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-              const SizedBox(height: 12),
+              SizedBox(height: dims.rowGap + 2),
             ],
-            FilledButton(
-              onPressed: _busy ? null : _onPurchase,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
+            InstrumentActionButton(
+              label: l10n.paywallContinueWith(
+                isCoachPro ? 'CoachPro' : 'AISubscribe',
               ),
-              child: _busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      isCoachPro
-                          ? 'Continue with CoachPro'
-                          : 'Continue with AISubscribe',
-                    ),
+              accentColor: tierAccent,
+              loading: _busy,
+              expanded: true,
+              onPressed: _busy ? null : _onPurchase,
             ),
             const SizedBox(height: 10),
-            OutlinedButton(
+            InstrumentActionButton(
+              label: l10n.paywallRestorePurchases,
+              variant: InstrumentActionVariant.secondary,
+              expanded: true,
               onPressed: _busy ? null : _onRestore,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
-              child: const Text('Restore Purchases'),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: dims.sectionGap),
             Text(
-              'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current billing period in your App Store or Google Play account settings.',
+              l10n.paywallAutoRenewDisclaimer,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
               children: [
                 TextButton(
+                  style: legalButtonStyle,
                   onPressed: () => _openLegal(LegalDocumentType.terms),
-                  child: const Text('Terms of Use'),
+                  child: Text(
+                    l10n.legalTermsOfService,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: linkColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
-                const Text('•'),
+                Text(
+                  '•',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
                 TextButton(
+                  style: legalButtonStyle,
                   onPressed: () => _openLegal(LegalDocumentType.privacy),
-                  child: const Text('Privacy Policy'),
+                  child: Text(
+                    l10n.legalPrivacyPolicy,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: linkColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),

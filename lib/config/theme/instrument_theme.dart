@@ -87,15 +87,15 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
   });
 
   static const light = InstrumentTheme(
-    lightEffortColor: Color(0xFF00857D),
-    moderateEffortColor: Color(0xFFB45309),
-    peakEffortColor: Color(0xFFDC2626),
-    successColor: Color(0xFF15803D),
+    lightEffortColor: Color(0xFF007A72),
+    moderateEffortColor: Color(0xFFB05109),
+    peakEffortColor: Color(0xFFD32222),
+    successColor: Color(0xFF157D3C),
     derivedColor: Color(0xFF0063B0),
-    deloadAura: Color(0xFF0D9488),
-    workingAura: Color(0xFF0284C7),
-    stormAura: Color(0xFFD97706),
-    executionAccent: Color(0xFF059669),
+    deloadAura: Color(0xFF0B7A70),
+    workingAura: Color(0xFF0272AC),
+    stormAura: Color(0xFFA45A05),
+    executionAccent: Color(0xFF047C57),
     dockBackground: InstrumentPalette.iceSurface,
     glassOrbBackground: InstrumentPalette.iceSurface,
     chromeGlassBackground: InstrumentPalette.iceSurface,
@@ -150,6 +150,20 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     return Theme.of(context).brightness == Brightness.dark ? dark : light;
   }
 
+  /// Returns `#0A0E14` or `Colors.white` based on whichever provides the
+  /// higher WCAG contrast ratio against [accent].
+  static Color onAccentColor(Color accent) {
+    final accentLum = accent.computeLuminance();
+    final darkLum = InstrumentPalette.obsidianCanvas.computeLuminance();
+    final contrastWithDark = accentLum > darkLum
+        ? (accentLum + 0.05) / (darkLum + 0.05)
+        : (darkLum + 0.05) / (accentLum + 0.05);
+    final contrastWithWhite = (1.0 + 0.05) / (accentLum + 0.05);
+    return contrastWithDark >= contrastWithWhite
+        ? InstrumentPalette.obsidianCanvas
+        : Colors.white;
+  }
+
   /// Maps an RPE value (1–10) to the semantic intensity spectrum.
   Color colorForRpe(double? rpe, ColorScheme scheme) {
     if (rpe == null || rpe <= 0) return scheme.onSurfaceVariant;
@@ -166,9 +180,9 @@ class InstrumentTheme extends ThemeExtension<InstrumentTheme> {
     final scheme = Theme.of(context).colorScheme;
     return TextStyle(
       fontFamily: AppTypography.bodyFontFamily,
-      fontSize: 10.5,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.7,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.25,
       color: color ?? scheme.onSurfaceVariant,
     );
   }

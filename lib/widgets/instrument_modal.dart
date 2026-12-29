@@ -248,7 +248,7 @@ class InstrumentSelectablePill extends StatelessWidget {
                                 color: fgColor,
                                 fontWeight: selected
                                     ? FontWeight.w700
-                                    : FontWeight.w600,
+                                    : FontWeight.w500,
                               ),
                         ),
                       ),

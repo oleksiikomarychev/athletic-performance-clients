@@ -24,6 +24,11 @@ class ExerciseService extends BaseApiService {
     String? search,
     List<String>? muscleGroups,
     List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
   }) {
     final queryParams = <String, String>{};
     if (limit != null) queryParams['limit'] = limit.toString();
@@ -34,6 +39,21 @@ class ExerciseService extends BaseApiService {
     }
     if (equipment != null && equipment.isNotEmpty) {
       queryParams['equipment'] = equipment.join(',');
+    }
+    if (equipmentDetails != null && equipmentDetails.isNotEmpty) {
+      queryParams['equipment_detail'] = equipmentDetails.join(',');
+    }
+    if (movementTypes != null && movementTypes.isNotEmpty) {
+      queryParams['movement_type'] = movementTypes.join(',');
+    }
+    if (regions != null && regions.isNotEmpty) {
+      queryParams['region'] = regions.join(',');
+    }
+    if (catalogTiers != null && catalogTiers.isNotEmpty) {
+      queryParams['catalog_tier'] = catalogTiers.join(',');
+    }
+    if (includeInstructions) {
+      queryParams['include_instructions'] = 'true';
     }
     return queryParams;
   }
@@ -56,7 +76,12 @@ class ExerciseService extends BaseApiService {
     int? offset,
     String? search,
     List<String>? muscleGroups,
-    List<String>? equipment
+    List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
   }) async {
     try {
       // Build query parameters
@@ -66,16 +91,22 @@ class ExerciseService extends BaseApiService {
         search: search,
         muscleGroups: muscleGroups,
         equipment: equipment,
+        equipmentDetails: equipmentDetails,
+        movementTypes: movementTypes,
+        regions: regions,
+        catalogTiers: catalogTiers,
+        includeInstructions: includeInstructions,
       );
 
-      final uri = Uri.parse(ApiConfig.exerciseDefinitionsEndpoint)
-          .replace(queryParameters: queryParams);
-      
+      final uri = Uri.parse(ApiConfig.exerciseDefinitionsEndpoint).replace(
+        queryParameters: queryParams.isEmpty ? null : queryParams,
+      );
+
       final response = await _apiClient.get(
         uri.toString(),
         context: 'ExerciseService.getExerciseDefinitionsPaginated',
       );
-      
+
       return _parseExerciseDefinitions(response);
     } catch (e, stackTrace) {
       handleError('Failed to get exercise definitions', e, stackTrace);
@@ -88,6 +119,11 @@ class ExerciseService extends BaseApiService {
     String? search,
     List<String>? muscleGroups,
     List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
     bool emitExpired = true,
     bool skipNetworkIfFresh = false,
   }) async* {
@@ -100,6 +136,11 @@ class ExerciseService extends BaseApiService {
         search: search,
         muscleGroups: muscleGroups,
         equipment: equipment,
+        equipmentDetails: equipmentDetails,
+        movementTypes: movementTypes,
+        regions: regions,
+        catalogTiers: catalogTiers,
+        includeInstructions: includeInstructions,
       );
       yield SwrSnapshot<List<ExerciseDefinition>>(
         data: results,
@@ -116,11 +157,26 @@ class ExerciseService extends BaseApiService {
       offset: offset,
       muscleGroups: muscleGroups,
       equipment: equipment,
+      equipmentDetails: equipmentDetails,
+      movementTypes: movementTypes,
+      regions: regions,
+      catalogTiers: catalogTiers,
+      includeInstructions: includeInstructions,
     );
     final hasFilters =
         (muscleGroups != null && muscleGroups.isNotEmpty) ||
-        (equipment != null && equipment.isNotEmpty);
-    final isDefaultPageZero = !hasFilters && (offset == null || offset == 0);
+        (equipment != null && equipment.isNotEmpty) ||
+        (equipmentDetails != null && equipmentDetails.isNotEmpty) ||
+        (movementTypes != null && movementTypes.isNotEmpty) ||
+        (regions != null && regions.isNotEmpty) ||
+        includeInstructions;
+    final isCoreOrDefaultTier =
+        catalogTiers == null ||
+        catalogTiers.isEmpty ||
+        (catalogTiers.length == 1 &&
+            catalogTiers.first.trim().toLowerCase() == 'core');
+    final isDefaultPageZero =
+        !hasFilters && (offset == null || offset == 0) && isCoreOrDefaultTier;
 
     await for (final snapshot in _apiClient.getSWRWithMeta(
       ApiConfig.exerciseDefinitionsEndpoint,
@@ -149,6 +205,11 @@ class ExerciseService extends BaseApiService {
     String? search,
     List<String>? muscleGroups,
     List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
     bool emitExpired = true,
     bool skipNetworkIfFresh = false,
   }) async* {
@@ -158,6 +219,11 @@ class ExerciseService extends BaseApiService {
       search: search,
       muscleGroups: muscleGroups,
       equipment: equipment,
+      equipmentDetails: equipmentDetails,
+      movementTypes: movementTypes,
+      regions: regions,
+      catalogTiers: catalogTiers,
+      includeInstructions: includeInstructions,
       emitExpired: emitExpired,
       skipNetworkIfFresh: skipNetworkIfFresh,
     )) {
@@ -167,26 +233,14 @@ class ExerciseService extends BaseApiService {
   }
 
   // Legacy method for backward compatibility
-  Future<List<ExerciseDefinition>> getExerciseDefinitionsLegacy() async {
-    try {
-      final response = await _apiClient.get(
-        ApiConfig.exerciseDefinitionsEndpoint,
-        context: 'ExerciseService.getExerciseDefinitions',
-      );
-      if (response is List) {
-        return response
-            .whereType<Map<String, dynamic>>()
-            .map((json) => ExerciseDefinition.fromJson(json))
-            .toList();
-      } else {
-        handleError(
-          'Invalid response format for exercise definitions',
-          Exception('Expected a list of exercise definitions'),
-        );
-      }
-    } catch (e, stackTrace) {
-      handleError('Failed to get exercise definitions', e, stackTrace);
-    }
+  @Deprecated(
+    'Use getExerciseDefinitions with explicit catalogTiers/limit or getExercisesByIds instead.',
+  )
+  Future<List<ExerciseDefinition>> getExerciseDefinitionsLegacy() {
+    return getExerciseDefinitions(
+      limit: 500,
+      catalogTiers: const ['core'],
+    );
   }
 
   Future<ExerciseDefinition> uploadExerciseGif({
@@ -287,25 +341,29 @@ class ExerciseService extends BaseApiService {
 
   Future<List<ExerciseDefinition>> getExercisesByIds(List<int> ids) async {
     try {
-      if (ids.isEmpty) return [];
+      final uniqueIds = ids.toSet().toList();
+      if (uniqueIds.isEmpty) return [];
 
-      final endpoint = '${ApiConfig.exerciseDefinitionsEndpoint}?ids=${ids.join(',')}';
-      _logger.d('Fetching exercise definitions | endpoint=$endpoint');
+      const chunkSize = 200;
+      final results = <ExerciseDefinition>[];
+      for (var i = 0; i < uniqueIds.length; i += chunkSize) {
+        final end = (i + chunkSize < uniqueIds.length)
+            ? i + chunkSize
+            : uniqueIds.length;
+        final chunk = uniqueIds.sublist(i, end);
+        final endpoint =
+            '${ApiConfig.exerciseDefinitionsEndpoint}?ids=${chunk.join(',')}';
+        _logger.d('Fetching exercise definitions | endpoint=$endpoint');
 
-      final response = await _apiClient.get(
-        endpoint,
-        context: 'ExerciseService.getExercisesByIds',
-      );
+        final response = await _apiClient.get(
+          endpoint,
+          context: 'ExerciseService.getExercisesByIds',
+        );
 
-      if (response is List) {
-        return response
-            .whereType<Map<String, dynamic>>()
-            .map((json) => ExerciseDefinition.fromJson(json))
-            .toList();
-      } else {
-        handleError('Invalid response format for exercise definitions',
-            Exception('Expected a list of exercise definitions'));
+        results.addAll(_parseExerciseDefinitions(response));
       }
+
+      return results;
     } catch (e, stackTrace) {
       handleError('Failed to get exercise definitions by IDs', e, stackTrace);
     }

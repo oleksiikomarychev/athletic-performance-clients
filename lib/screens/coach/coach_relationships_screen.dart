@@ -367,7 +367,7 @@ class _RelationshipModule extends ConsumerWidget {
                         : l10n.coachRelationshipsAwaitingPayment,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: instrument.workingAura,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],

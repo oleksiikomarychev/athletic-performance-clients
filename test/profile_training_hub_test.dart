@@ -82,6 +82,11 @@ class _FakeExerciseService extends Fake implements ExerciseService {
     String? search,
     List<String>? muscleGroups,
     List<String>? equipment,
+    List<String>? equipmentDetails,
+    List<String>? movementTypes,
+    List<String>? regions,
+    List<String>? catalogTiers,
+    bool includeInstructions = false,
   }) async => definitions;
 
   @override
@@ -105,15 +110,12 @@ class _StubPaginatedNotifier extends PaginatedExercisesNotifier {
   _StubPaginatedNotifier(super.service);
 
   @override
-  Future<void> refresh({
-    String? search,
-    List<String>? muscleGroups,
-    List<String>? equipment,
-  }) async {
-    state = const PaginatedExercisesState(
-      exercises: [],
+  Future<void> refresh({ExerciseCatalogFilter? filter}) async {
+    state = PaginatedExercisesState(
+      exercises: const [],
       isLoading: false,
       hasMore: false,
+      activeFilter: filter ?? state.activeFilter,
     );
   }
 }

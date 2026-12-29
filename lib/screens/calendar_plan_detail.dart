@@ -729,10 +729,11 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
     bool submitting = false;
     String? error;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: isDark ? 0.68 : 0.44),
+      barrierColor: theme.colorScheme.scrim.withValues(alpha: isDark ? 0.68 : 0.44),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (dialogContext, setModalState) {
@@ -818,14 +819,15 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
   }
 
   Future<void> _applyPlan(BuildContext context, WidgetRef ref) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     try {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: isDark ? 0.64 : 0.40),
+        barrierColor: theme.colorScheme.scrim.withValues(alpha: isDark ? 0.64 : 0.40),
         builder: (context) => ApplyPlanWidget(
           plan: _currentPlan,
           userMaxList: _userMaxList,
@@ -1120,10 +1122,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                     runSpacing: 8,
                     children: _TimeBucket.values
                         .map((bucket) {
-                          return ChoiceChip(
-                            label: Text(_timeBucketLabel(bucket)),
+                          return InstrumentSelectablePill(
+                            label: _timeBucketLabel(bucket),
                             selected: _timeBucket == bucket,
-                            onSelected: (_) {
+                            onTap: () {
                               setState(() => _timeBucket = bucket);
                               _applyFilters();
                               setSheetState(() {});
@@ -2048,10 +2050,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                 '$index.',
                 style: InstrumentTheme.tabular(
                   theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: colors.primary,
                       ) ??
-                      const TextStyle(fontWeight: FontWeight.w800),
+                      const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 8),
@@ -2091,8 +2093,8 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
                         ? colors.tertiary
                         : colors.onSurfaceVariant,
                     fontWeight: latestUserMax != null
-                        ? FontWeight.w600
-                        : FontWeight.w500,
+                        ? FontWeight.w500
+                        : FontWeight.w400,
                   ) ??
                   const TextStyle(fontSize: 12),
             ),
@@ -2184,10 +2186,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
               textAlign: TextAlign.center,
               style: InstrumentTheme.tabular(
                 theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: colors.onSurface,
                     ) ??
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -2197,10 +2199,10 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
               textAlign: TextAlign.center,
               style: InstrumentTheme.tabular(
                 theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: colors.onSurface,
                     ) ??
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -2323,7 +2325,7 @@ class _CalendarPlanDetailState extends State<CalendarPlanDetail> {
               Text(
                 mesocycle.name,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                 ),
               ),

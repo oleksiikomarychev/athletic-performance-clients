@@ -220,7 +220,10 @@ class _WorkoutBannerCarouselState extends State<WorkoutBannerCarousel> {
                   return Semantics(
                     button: true,
                     selected: active,
-                    label: 'Banner ${i + 1} of ${widget.items.length}',
+                    label: AppLocalizations.of(context).bannerPageSemantics(
+                      i + 1,
+                      widget.items.length,
+                    ),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _goToPage(i),
@@ -359,7 +362,7 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'NO UPCOMING WORKOUTS',
+                      AppLocalizations.of(context).heroNoUpcomingWorkouts,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: InstrumentTheme.microLabel(
@@ -402,7 +405,9 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
     final status = (w.status ?? '').toLowerCase();
     final isCancelled =
         status == 'cancelled' || status == 'canceled' || status == 'dropped';
-    final statusLabel = isCancelled ? 'CANCELLED' : 'NEXT IN PLAN';
+    final l10n = AppLocalizations.of(context);
+    final statusLabel =
+        isCancelled ? l10n.heroStatusCancelled : l10n.heroStatusNextInPlan;
     final statusColor = isCancelled ? scheme.error : accent;
 
     final scheduled = w.scheduledFor?.toLocal();
@@ -412,10 +417,8 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
         scheduled.month == now.month &&
         scheduled.day == now.day;
     final dateLabel = scheduled == null
-        ? 'READY'
-        : (isToday
-            ? 'TODAY'
-            : DateFormat('MMM d').format(scheduled).toUpperCase());
+        ? l10n.heroDateReady
+        : (isToday ? l10n.heroDateToday : DateFormat('MMM d').format(scheduled));
 
     final stats = _computeStats(w);
     final activeSlot = _activeSlot;
@@ -468,50 +471,16 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                           Flexible(
                             child: ParallaxDepthChild(
                               depth: 0.85,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: accent,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      env.localizedBadgeLabel(
-                                        AppLocalizations.of(context),
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: InstrumentTheme.microLabel(
-                                        context,
-                                        color: accent,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: IconButton(
-                              tooltip: AppLocalizations.of(context).homeOpenCalendarPlanTooltip,
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                tapTargetSize: MaterialTapTargetSize.padded,
-                              ),
-                              onPressed: widget.onOpenPlan,
-                              icon: Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
+                              child: Text(
+                                env.localizedBadgeLabel(
+                                  AppLocalizations.of(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: InstrumentTheme.microLabel(
+                                  context,
+                                  color: accent,
+                                ),
                               ),
                             ),
                           ),
@@ -531,7 +500,7 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontSize: 21,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   letterSpacing: -0.4,
                                 ),
                               ),
@@ -556,7 +525,8 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                               onPressed: widget.onOpenWorkout,
                               style: FilledButton.styleFrom(
                                 backgroundColor: accent,
-                                foregroundColor: _foregroundForAccent(accent),
+                                foregroundColor:
+                                    InstrumentTheme.onAccentColor(accent),
                                 minimumSize: const Size(48, 48),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -592,6 +562,22 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
                           );
                         },
                       ),
+                      if (widget.showBriefing) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          env.localizedBriefing(
+                            AppLocalizations.of(context),
+                            snarky: widget.snarkyVoice,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w400,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -620,10 +606,6 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
     );
   }
 
-  static Color _foregroundForAccent(Color accent) {
-    return accent.computeLuminance() > 0.45 ? const Color(0xFF0A0E14) : Colors.white;
-  }
-
   static List<InstrumentMetricCellData> _buildMatrixCells({
     required BuildContext context,
     required Workout workout,
@@ -633,6 +615,7 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
     required InstrumentTheme instrument,
     required ColorScheme scheme,
   }) {
+    final l10n = AppLocalizations.of(context);
     final effectiveSlots = slots.isNotEmpty
         ? slots
         : const [
@@ -656,7 +639,7 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
           return InstrumentMetricCellData(
             slot: slot,
             value: stats.peakE1rm != null
-                ? '${stats.peakE1rm!.round()} kg'
+                ? l10n.unitKgValue(stats.peakE1rm!.round().toString())
                 : '—',
           );
         case MetricSlot.peakRpe:
@@ -679,7 +662,7 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
           return InstrumentMetricCellData(
             slot: slot,
             value: stats.totalVolume > 0
-                ? '${_formatNumber(stats.totalVolume)} kg'
+                ? l10n.unitKgValue(_formatNumber(stats.totalVolume))
                 : '—',
           );
         case MetricSlot.kpsh:
@@ -696,7 +679,9 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
           final exCount = workout.exerciseInstances.length;
           return InstrumentMetricCellData(
             slot: slot,
-            value: exCount > 0 ? '$exCount ex' : '—',
+            value: exCount > 0
+                ? l10n.unitExercisesShort(exCount.toString())
+                : '—',
           );
         case MetricSlot.durationWeeks:
           final minutes = workout.durationSeconds != null
@@ -704,13 +689,13 @@ class _WorkoutHeroInstrumentCardState extends State<WorkoutHeroInstrumentCard> {
               : null;
           return InstrumentMetricCellData(
             slot: slot,
-            label: AppLocalizations.of(context).metricTimeShort,
+            label: l10n.metricTimeShort,
             value: minutes != null ? '${minutes}m' : '—',
           );
         case MetricSlot.frequencyPerWeek:
           return InstrumentMetricCellData(
             slot: slot,
-            label: AppLocalizations.of(context).metricExercisesShort,
+            label: l10n.metricExercisesShort,
             value: '${workout.exerciseInstances.length}',
           );
       }
@@ -1244,7 +1229,7 @@ class WorkoutLibraryInstrumentModule extends StatelessWidget {
                           Text(
                             l10n.sessionLogEmptyTitle,
                             style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -1350,7 +1335,7 @@ class _SessionInstrumentRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: -0.2,
                     ),
                   ),

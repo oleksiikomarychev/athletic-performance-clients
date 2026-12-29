@@ -506,7 +506,10 @@ class _ActivePlanScreenState extends ConsumerState<ActivePlanScreen> {
       }
 
       final exSvc = ref.read(exerciseServiceProvider);
-      final defs = await exSvc.getExerciseDefinitions();
+      final defs = await exSvc.getExerciseDefinitions(
+        catalogTiers: const ['core'],
+        limit: 200,
+      );
       if (defs.isNotEmpty) {
         final items = <Map<String, dynamic>>[];
         for (final d in defs) {
@@ -1277,7 +1280,7 @@ extension _APAnalytics on _ActivePlanScreenState {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.4,
                     ),
                   ),

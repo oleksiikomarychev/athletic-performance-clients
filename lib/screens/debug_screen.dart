@@ -184,7 +184,7 @@ class DebugScreen extends StatelessWidget {
                                   child: Text(
                                     entries[i].key,
                                     style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ),

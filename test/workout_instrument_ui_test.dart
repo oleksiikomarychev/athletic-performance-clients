@@ -71,12 +71,40 @@ class _FakeAnalyticsApiClient extends ApiClient {
   }
 
   @override
+  Stream<SwrSnapshot<dynamic>> getSWRWithMeta(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    String? context,
+    required int ttlSeconds,
+    List<String> groups = const [],
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+    bool pinned = false,
+    Duration timeout = const Duration(seconds: ApiConfig.receiveTimeout),
+  }) async* {
+    final data = await get(
+      endpoint,
+      queryParams: queryParams,
+      context: context,
+      timeout: timeout,
+    );
+    yield SwrSnapshot<dynamic>(
+      data: data,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+      savedAt: DateTime.now(),
+    );
+  }
+
+  @override
   Future<void> setCachedGet(
     String endpoint,
     dynamic data, {
     int ttlSeconds = 60,
     List<String> groups = const [],
     Map<String, dynamic>? queryParams,
+    bool pinned = false,
   }) async {}
 }
 
@@ -110,6 +138,33 @@ class _FakeAnalyticsService extends AnalyticsService {
         {'date': '2026-11-03', 'value': 105.0},
       ],
     };
+  }
+
+  @override
+  Stream<SwrSnapshot<Map<String, dynamic>>> fetchMetricsSWRWithMeta({
+    required int planId,
+    required String metricX,
+    required String metricY,
+    DateTime? dateFrom,
+    DateTime? dateTo,
+    int ttlSeconds = 600,
+    bool emitExpired = true,
+    bool skipNetworkIfFresh = false,
+  }) async* {
+    final data = await fetchMetrics(
+      planId: planId,
+      metricX: metricX,
+      metricY: metricY,
+      dateFrom: dateFrom,
+      dateTo: dateTo,
+    );
+    yield SwrSnapshot<Map<String, dynamic>>(
+      data: data,
+      fromCache: false,
+      isExpired: false,
+      isOfflineFallback: false,
+      savedAt: DateTime.now(),
+    );
   }
 }
 
@@ -719,7 +774,10 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               locale: const Locale('en'),
               home: MediaQuery(
-                data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+                data: const MediaQueryData(
+                  textScaler: TextScaler.linear(2.0),
+                  disableAnimations: true,
+                ),
                 child: const AnalyticsScreen(),
               ),
             ),
@@ -747,7 +805,11 @@ void main() {
           -150,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.ensureVisible(dateToggle);
+        await Scrollable.ensureVisible(
+          tester.element(dateToggle),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(dateToggle);
         await tester.pumpAndSettle();
         expect(find.byType(TableCalendar<dynamic>), findsOneWidget);
@@ -858,7 +920,10 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.darkTheme(density: UiDensity.compact),
             home: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+              data: const MediaQueryData(
+                textScaler: TextScaler.linear(2.0),
+                disableAnimations: true,
+              ),
               child: PlanMicrocycleEditor(microcycle: micro),
             ),
           ),
@@ -1161,9 +1226,7 @@ void main() {
         );
         expect(
           navPlansStyle.style.color,
-          InstrumentTheme.light.chromeMutedForegroundColor.withValues(
-            alpha: 0.72,
-          ),
+          InstrumentTheme.light.chromeMutedForegroundColor,
         );
 
         final headerTitle = tester.widget<Text>(find.text('Workouts').first);

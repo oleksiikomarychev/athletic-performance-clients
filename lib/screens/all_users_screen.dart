@@ -308,7 +308,7 @@ class _AllUsersScreenState extends ConsumerState<AllUsersScreen> {
                     ),
                     InstrumentMetricCellData(
                       slot: MetricSlot.frequencyPerWeek,
-                      label: AppLocalizations.of(context).coachesUpperLabel,
+                      label: AppLocalizations.of(context).navCoaches,
                       value: '$coachCount',
                     ),
                     InstrumentMetricCellData(
